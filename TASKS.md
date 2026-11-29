@@ -6,14 +6,14 @@ Not written yet.
 
 ## Handover
 
-The Number Game and the Block Game are finished. The Survivor Game is built and waits for playtesting and tuning (T-112).
+The Number Game and the Block Game are finished. The Survivor Game was extracted into its own project during Phase 20, so this repository now has two games.
 
 Phase 19 is done, and `AUDIT.md` has no open findings left. What the next session needs to know:
 
 - The web app part of the maintainability audit only read the three play screens. A deeper pass over the rest of `apps/web/src` may find more.
 - The play screens still have no component tests. The shared timed state helper is unit tested, but how each screen uses it is only checked by the type check and lint.
 - The Number Game summary parser does not refuse unknown fields, while the Block Game and Survivor Game summaries do. It was left as it is in T-121, since changing it would change behaviour.
-- The web app reads only three error codes by name: `save-gone`, `opened-elsewhere`, and `room-not-found`, marked in the error code table of `API.md`. The audit had listed six other codes as read by the web app, which was wrong.
+- The web app reads only two error codes by name: `save-gone` and `opened-elsewhere`, marked in the error code table of `API.md`.
 - A small known nit: `runMigrations` registers `fold_player_id` with a `String()` conversion of its argument.
 - Earlier audit results that were ruled out are listed under Ruled out in `AUDIT.md`, so they need not be reported again.
 
@@ -197,7 +197,7 @@ Removes the third game to make room for a real time multiplayer game, and clears
 
 ### Phase 17: Survivor Game Version 1
 
-Adds the first room game. The rules are in `REQUIREMENTS/survivor-game/`.
+Adds the first room game. The rules are in `REQUIREMENTS/survivor-game/`. The game was later extracted in Phase 20, so that folder and its code are no longer in this repository.
 
 - [x] T-98: Describe room games in `ARCHITECTURE.md`: the second game interface on the server and in the browser, rooms, the WebSocket connection, and how a step travels. (PL-21, PL-22, SG-58 to SG-60)
 - [x] T-99: Create `packages/survivor-game` with the run state type, the player input type, and the balance file that holds every value of `balance.md`. Register it in the workspace list and the `Dockerfile`. (SB-01 to SB-11)
@@ -232,3 +232,12 @@ Findings from the requirement, test, bug, and maintainability audits of 2026-11-
 - [x] T-121: Move the check that refuses unknown fields into `stored-values` and use it in the five parsers. (audit finding M-4)
 - [x] T-122: Give the board grid line width and the effect times one source each, shared with the CSS that must match them. (audit finding M-5)
 - [x] T-123: Share the timed message and timed effect code of the three play screens. (audit finding M-1)
+
+### Phase 20: Extract the Survivor Game
+
+Moves the room game out of the dashboard so it can run as its own project.
+
+- [x] T-124: Create the separate Survivor Game project with its rules package, room code, play screen, and requirements.
+- [x] T-125: Give the separate project its own database, its own settings, and port 3001, with no game selection.
+- [x] T-126: Remove the Survivor Game and the room-game code from the dashboard, and delete its rows with a database migration.
+- [x] T-127: Update the dashboard requirements and documentation for two saved games.

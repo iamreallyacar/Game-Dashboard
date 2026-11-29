@@ -91,7 +91,7 @@ export const MIGRATIONS: readonly string[] = [
   DELETE FROM save_slots WHERE game_id = 'disk-game';
   DELETE FROM high_scores WHERE game_id = 'disk-game';
   `,
-  // A result can name several players (PS-23), so who is on a result moves to its own table, with
+  // A result can name several players, so who is on a result moves to its own table, with
   // one row for each player in the order they joined. Every existing result gets one row for its
   // player. The player column is dropped by rebuilding high_scores. The players are staged first
   // because dropping the old table must happen before the new table can hold the foreign key.
@@ -145,6 +145,12 @@ export const MIGRATIONS: readonly string[] = [
   // next numbered move starts, so a browser that opens one begins counting from there.
   `
   ALTER TABLE save_slots ADD COLUMN move_count INTEGER NOT NULL DEFAULT 0;
+  `,
+  // The Survivor Game moved to its own project. It had no save slots, but its team results were
+  // stored here, and no code in this project can read them any more.
+  `
+  DELETE FROM save_slots WHERE game_id = 'survivor-game';
+  DELETE FROM high_scores WHERE game_id = 'survivor-game';
   `,
 ];
 

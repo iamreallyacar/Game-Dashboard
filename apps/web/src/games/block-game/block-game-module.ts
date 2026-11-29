@@ -3,7 +3,6 @@ import type { SavedBrowserGame } from '../browser-game.js';
 import { describeBlockGameDetails } from './describe-block-game-details.js';
 
 export const blockGameBrowserModule: SavedBrowserGame = {
-  kind: 'saved',
   id: BLOCK_GAME_ID,
   name: 'Block Game',
   description:

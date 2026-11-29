@@ -2,6 +2,8 @@
 
 This file records four audits, all from 2026-11-19. Each finding was checked again against the files by the main agent, and findings that did not hold up are listed under Ruled out.
 
+The Survivor Game was later extracted into its own project. Findings about it are kept here as history; its code no longer lives in this repository.
+
 - A requirement audit, which checked whether the requirements in `REQUIREMENTS/` contradict each other.
 - A test audit, which checked whether the tests check correct behaviour.
 - A bug hunt, split into four parts: the puzzle packages, the Survivor Game package, the server, and the web app.

@@ -14,7 +14,7 @@ export default defineConfig(({ mode }) => {
     plugins: [svelte()],
     // Sound clips stay separate files, so the player can fetch and decode them like any other.
     build: { assetsInlineLimit: 0 },
-    // Room games keep a WebSocket open under /api, so the proxy must pass upgrades as well.
+    // The dev server sends every /api call to the local game server.
     server: { proxy: { '/api': { target: `http://localhost:${serverPort}`, ws: true } } },
   };
 });

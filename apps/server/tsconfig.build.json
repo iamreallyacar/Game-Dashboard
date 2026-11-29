@@ -5,10 +5,5 @@
     "rootDir": "src",
     "outDir": "dist"
   },
-  "exclude": [
-    "src/**/*.test.ts",
-    "src/test-support.ts",
-    "src/counter-test-game.ts",
-    "src/fake-room-test-game.ts"
-  ]
+  "exclude": ["src/**/*.test.ts", "src/test-support.ts", "src/counter-test-game.ts"]
 }

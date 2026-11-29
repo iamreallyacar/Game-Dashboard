@@ -268,6 +268,44 @@ describe('runMigrations', () => {
     expect(players).toHaveLength(3);
   });
 
+  it('deletes the saves and high scores of the removed Survivor Game and keeps other games', () => {
+    const database = new DatabaseSync(':memory:');
+    database.exec('PRAGMA foreign_keys = ON');
+    database.function('fold_player_id', (playerId) => String(playerId).toLowerCase());
+    for (const migration of MIGRATIONS.slice(0, 9)) {
+      database.exec(migration);
+    }
+    database.exec('PRAGMA user_version = 9');
+    database.exec(`
+      INSERT INTO players (player_id, player_key, created_at)
+        VALUES ('Sam', 'sam', '2026-01-01');
+      INSERT INTO save_slots
+        (game_id, slot_number, save_id, player_id, state_json, state_version, locked_device_id,
+         last_played_at, move_count)
+      VALUES
+        ('survivor-game', 1, 'save-survivor', 'Sam', '{}', 1, 'device-aaaa', '2026-01-01', 0),
+        ('number-game', 1, 'save-number', 'Sam', '{}', 1, 'device-aaaa', '2026-01-01', 0);
+      INSERT INTO high_scores
+        (high_score_id, game_id, score, category, details_json, details_version, finished_at)
+      VALUES
+        (1, 'survivor-game', 500, '2', '{}', 1, '2026-01-01'),
+        (2, 'number-game', 100, 'normal', '{}', 1, '2026-01-01');
+      INSERT INTO high_score_players (high_score_id, player_id, position)
+        VALUES (1, 'Sam', 0), (2, 'Sam', 0);
+    `);
+
+    runMigrations(database);
+
+    const keptSaves = database.prepare('SELECT save_id FROM save_slots ORDER BY save_id').all();
+    expect(keptSaves.map((row) => row['save_id'])).toEqual(['save-number']);
+    const keptScores = database.prepare('SELECT score FROM high_scores ORDER BY score').all();
+    expect(keptScores.map((row) => row['score'])).toEqual([100]);
+    const keptPlayers = database
+      .prepare('SELECT high_score_id FROM high_score_players ORDER BY high_score_id')
+      .all();
+    expect(keptPlayers.map((row) => row['high_score_id'])).toEqual([2]);
+  });
+
   it('gives every save that existed before move numbers a move count of 0', () => {
     const database = new DatabaseSync(':memory:');
     // Migration 8 calls this function, which runMigrations registers when it runs them itself.

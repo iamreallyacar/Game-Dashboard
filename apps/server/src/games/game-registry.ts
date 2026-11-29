@@ -9,7 +9,6 @@ import {
   readStoredSummaryDetails,
   type StoredSummaryDetails,
 } from './read-stored-json.js';
-import type { RegisteredRoomGame } from './room-game.js';
 import { currentFormatVersion } from './stored-format.js';
 
 export type GameMoveOutcome<State> =
@@ -61,26 +60,18 @@ export type RegisteredMoveOutcome =
     }
   | { readonly accepted: false; readonly reason: string };
 
-/** What every kind of game offers, which is all the high score routes need. */
-export interface GameBasics {
-  readonly id: string;
-  readonly categories: readonly string[];
-  readSummaryDetails(stored: StoredSummaryDetails): SummaryDetails;
-}
-
-/** A game of either kind. Check `kind` to tell them apart. */
-export type AnyRegisteredGame = RegisteredGame | RegisteredRoomGame;
-
 /**
  * A saved game as the shared server code sees it. It works on stored JSON, so games with different
  * state types can sit in one registry.
  */
-export interface RegisteredGame extends GameBasics {
-  readonly kind: 'saved';
+export interface RegisteredGame {
+  readonly id: string;
+  readonly categories: readonly string[];
   startGame(options: unknown, seed: number): StartedGame;
   readState(stored: StoredGameState): unknown;
   applyMove(stored: StoredGameState, move: unknown): RegisteredMoveOutcome;
   summarize(stored: StoredGameState): GameSummary;
+  readSummaryDetails(stored: StoredSummaryDetails): SummaryDetails;
 }
 
 function describeSchemaError(schema: TSchema, value: unknown): string {
@@ -92,7 +83,7 @@ function describeSchemaError(schema: TSchema, value: unknown): string {
   return `${location} ${firstError.message}`;
 }
 
-/** Wraps a game definition so the registry can hold it next to games with other state types. */
+/** Wraps a game definition so the registry can hold games with different state types. */
 export function defineServerGame<
   State,
   NewGameOptionsSchema extends TSchema,
@@ -116,7 +107,6 @@ export function defineServerGame<
   }
 
   return {
-    kind: 'saved',
     id: definition.id,
     categories: definition.categories,
 
@@ -162,40 +152,22 @@ export function defineServerGame<
   };
 }
 
-/** Holds every game the server knows, of both kinds, looked up by game id (PL-05, PL-21). */
+/** Holds every saved game the server knows, looked up by game id (PL-05). */
 export class GameRegistry {
-  private readonly gamesById = new Map<string, AnyRegisteredGame>();
+  private readonly gamesById = new Map<string, RegisteredGame>();
 
-  register(game: AnyRegisteredGame): void {
+  register(game: RegisteredGame): void {
     if (this.gamesById.has(game.id)) {
       throw new Error(`A game with id '${game.id}' is already registered`);
     }
     this.gamesById.set(game.id, game);
   }
 
-  /** Finds a game of either kind. Throws a 404 error for an unknown id, as it comes from the URL. */
-  getGame(gameId: string): AnyRegisteredGame {
+  /** Finds a saved game. Throws a 404 error for an unknown id, as it comes from the URL. */
+  getSavedGame(gameId: string): RegisteredGame {
     const game = this.gamesById.get(gameId);
     if (game === undefined) {
       throw new HttpError(404, 'unknown-game', `There is no game with id '${gameId}'`);
-    }
-    return game;
-  }
-
-  /** Like getGame, but refuses a room game with 400 and 'wrong-game-kind'. */
-  getSavedGame(gameId: string): RegisteredGame {
-    const game = this.getGame(gameId);
-    if (game.kind !== 'saved') {
-      throw new HttpError(400, 'wrong-game-kind', `${gameId} is a room game, not a saved game`);
-    }
-    return game;
-  }
-
-  /** Like getGame, but refuses a saved game with 400 and 'wrong-game-kind'. */
-  getRoomGame(gameId: string): RegisteredRoomGame {
-    const game = this.getGame(gameId);
-    if (game.kind !== 'room') {
-      throw new HttpError(400, 'wrong-game-kind', `${gameId} is a saved game, not a room game`);
     }
     return game;
   }

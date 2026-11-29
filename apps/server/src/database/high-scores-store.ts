@@ -3,7 +3,7 @@ import { readIntegerColumn, readTextColumn } from './row-values.js';
 
 /**
  * One finished game. `category` is what high scores are filtered by, such as the difficulty.
- * `playerIds` names everyone on the result in the order they joined, one for a saved game (PS-23).
+ * `playerIds` names everyone on the result in the order they joined. A saved game writes one.
  */
 export interface StoredGameResult {
   readonly gameId: string;

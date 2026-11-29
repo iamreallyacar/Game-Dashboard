@@ -28,17 +28,7 @@ export interface PlayScreenProps {
   readonly dashboardPath: string;
 }
 
-export interface RoomPlayScreenProps {
-  readonly gameId: string;
-  readonly roomId: string;
-  /** The player ID exactly as the server returned it in the room, since the socket matches it exactly. */
-  readonly playerId: string;
-  /** The game page, where the rooms are listed. */
-  readonly gamePagePath: string;
-  readonly dashboardPath: string;
-}
-
-/** What every game gives, whatever its kind. */
+/** What every game gives the browser app (PL-05). The game id must match the server module. */
 interface BrowserGameBase {
   readonly id: string;
   readonly name: string;
@@ -48,24 +38,13 @@ interface BrowserGameBase {
   describeDetails(details: SummaryDetails): readonly DetailField[];
 }
 
-/** A game played by one player in a save slot, one move at a time (PL-21). */
+/** A game played by one player in a save slot, one move at a time. */
 export interface SavedBrowserGame extends BrowserGameBase {
-  readonly kind: 'saved';
   /** Downloads the form only when it is first needed, so the dashboard loads fast. */
   loadNewGameOptionsForm(): Promise<Component<NewGameOptionsFormProps>>;
   /** Downloads the play screen only when it is first needed, so the dashboard loads fast. */
   loadPlayScreen(): Promise<Component<PlayScreenProps>>;
 }
 
-/** A game played live by one or more players in a room, with no save slots (PL-21). */
-export interface RoomBrowserGame extends BrowserGameBase {
-  readonly kind: 'room';
-  /** Downloads the play screen only when a run starts, so the dashboard loads fast. */
-  loadPlayScreen(): Promise<Component<RoomPlayScreenProps>>;
-}
-
-/**
- * Everything a game gives the browser app (PL-05). The game id must match the server module.
- * Shared pages only use these fields and never look inside a game state (PL-06).
- */
-export type BrowserGame = SavedBrowserGame | RoomBrowserGame;
+/** The only kind of game the dashboard offers now. */
+export type BrowserGame = SavedBrowserGame;

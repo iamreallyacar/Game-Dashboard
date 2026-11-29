@@ -10,8 +10,8 @@ This file describes how the project is tested. The command that runs every check
 
 ## Helpers and fixtures
 
-- `apps/server/src/test-support.ts`: the test server, save builders, and the `ManualScheduler` that moves time by hand, so the step loop, the connection checks, and the waiting room expiry are tested without waiting. Left out of the build.
-- `apps/server/src/counter-test-game.ts` and `apps/server/src/fake-room-test-game.ts`: a tiny saved game and a tiny room game used by the tests of shared code, so those tests do not depend on the rules of a real game. Left out of the build.
+- `apps/server/src/test-support.ts`: the test server, save builders, and the counter test game. Left out of the build.
+- `apps/server/src/counter-test-game.ts`: a tiny saved game used by the tests of shared code, so those tests do not depend on the rules of a real game. Left out of the build.
 - `apps/web/src/test-support/`: helpers for the browser app tests, such as a local storage kept in memory.
 
 ## Known gaps

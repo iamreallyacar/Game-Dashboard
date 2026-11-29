@@ -27,7 +27,7 @@ Without Docker, install Node.js 24 or newer in the VM or container and follow th
 
 ### Playing from a phone
 
-The phone or laptop must be on the same network as the server. In the Survivor Game, every player joins the same server from their own device.
+The phone or laptop must be on the same network as the server.
 
 1. Find the server address by running `hostname -I` inside the VM or container. The first address is usually the right one, such as `192.168.1.50`. It is also shown in the Proxmox web interface under the VM or container summary.
 2. Open `http://<server address>:<PORT>` in the phone browser, such as `http://192.168.1.50:3000`.
@@ -45,7 +45,6 @@ The server reads these settings from environment variables. Copy `.env.example` 
 | `PORT` | `3000` | Port the server listens on |
 | `DATA_DIR` | `./data` | Folder where the SQLite database with players, saves, and high scores is stored |
 | `SAVE_SLOTS_PER_GAME` | `10` | Number of save slots each game has, from 1 to 100. If it is lowered, saves in the slots above the new number are kept but cannot be reached until it is raised again |
-| `MAX_ROOM_GAME_RUNS` | `4` | Most rooms of room games, from 1 to 1000, that exist at once, counting waiting rooms and runs in progress, shared by every room game. Each run is stepped many times a second, so raise it only as far as the server machine can keep up |
 
 With Docker, `compose.yaml` reads the same `.env` file, but some settings mean something slightly different:
 
@@ -55,7 +54,6 @@ With Docker, `compose.yaml` reads the same `.env` file, but some settings mean s
 | `PORT` | Port on the host that the game is reachable on. Inside the container the server always uses port 3000 |
 | `DATA_DIR` | Folder on the host that holds the database. It is mounted into the container as `/data` |
 | `SAVE_SLOTS_PER_GAME` | Same as without Docker |
-| `MAX_ROOM_GAME_RUNS` | Same as without Docker |
 
 ## Developer setup
 
@@ -75,7 +73,7 @@ Requires Node.js 24 or newer.
 | ESLint | Strict type-aware lint rules from `typescript-eslint` |
 | Prettier | Code formatting. Markdown files are skipped because they follow the documentation style guide in `CLAUDE.md` |
 | TypeBox | The shared request and answer schemas. They check server requests and give route handlers their types, and the browser app uses them to check server answers |
-| Vite | Builds the browser app and runs its dev server, which sends `/api` calls, WebSocket upgrades included, to the server on `PORT` |
+| Vite | Builds the browser app and runs its dev server, which sends `/api` calls to the server on `PORT` |
 | svelte-check | Type checks the Svelte components with the same strict settings |
 | Docker | Packages the server and the built browser app into one image, run with docker compose |
 

@@ -7,7 +7,7 @@ import {
 import { Type } from 'typebox';
 import type { HighScoresStore, StoredGameResult } from '../database/high-scores-store.js';
 import type { PlayersStore } from '../database/players-store.js';
-import type { AnyRegisteredGame, GameRegistry } from '../games/game-registry.js';
+import type { GameRegistry, RegisteredGame } from '../games/game-registry.js';
 import { HttpError } from '../http-error.js';
 import { gameParamsSchema } from '../request-schemas.js';
 import type { TypedFastify } from '../typed-fastify.js';
@@ -22,7 +22,7 @@ export interface HighScoreRouteDependencies {
 const DEFAULT_HIGH_SCORE_LIMIT = 20;
 const MAX_HIGH_SCORE_LIMIT = 100;
 
-function describeResult(game: AnyRegisteredGame, result: StoredGameResult): GameResult {
+function describeResult(game: RegisteredGame, result: StoredGameResult): GameResult {
   return {
     playerIds: [...result.playerIds],
     score: result.score,
@@ -32,7 +32,7 @@ function describeResult(game: AnyRegisteredGame, result: StoredGameResult): Game
   };
 }
 
-function checkCategory(game: AnyRegisteredGame, category: string): void {
+function checkCategory(game: RegisteredGame, category: string): void {
   if (!game.categories.includes(category)) {
     throw new HttpError(
       400,
@@ -63,7 +63,7 @@ export function registerHighScoreRoutes(
       },
     },
     (request) => {
-      const game = games.getGame(request.params.gameId);
+      const game = games.getSavedGame(request.params.gameId);
       const { category, limit } = request.query;
       if (category !== undefined) {
         checkCategory(game, category);
@@ -82,7 +82,7 @@ export function registerHighScoreRoutes(
       },
     },
     (request) => {
-      const game = games.getGame(request.params.gameId);
+      const game = games.getSavedGame(request.params.gameId);
       const playerId = requirePlayerId(players, request.params.playerId);
       const personalBests = highScores
         .listPersonalBests(game.id, playerId)
