@@ -1,8 +1,8 @@
-# Number Game
+# Game Dashboard
 
 ## Project overview
 
-- Title: Number Game
+- Title: Game Dashboard
 - Description: A small self-hosted game dashboard that runs on a home server (such as a Proxmox VM or container) and is played from a phone or laptop browser on the local network. The dashboard has three games: the Number Game, a grid puzzle where you clear pairs of numbers, the Block Game, a grid puzzle where you place shapes to fill and clear rows and columns, and the Survivor Game, a real-time team game where one to four players, each on their own device, fight off waves of enemies together.
 - Stack: TypeScript (strict), Svelte with Vite, Node.js with Fastify, SQLite, Docker compose
 

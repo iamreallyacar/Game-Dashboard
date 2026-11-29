@@ -6,7 +6,7 @@
 
 This is the easiest way to host the game. It needs Docker with the compose plugin.
 
-1. Clone the repository and open its folder: `git clone <repository url> number-game` and then `cd number-game`.
+1. Clone the repository and open its folder: `git clone <repository url> game-dashboard` and then `cd game-dashboard`.
 2. Optional: copy `.env.example` to `.env` and change the settings. See Configuration below for what each one means with Docker.
 3. Create the data folder and give it to user id 1000, which the server runs as inside the container: `mkdir -p data` and then `sudo chown 1000:1000 data`. Leave out `sudo` if you are already root. If you skip this step, Docker creates the folder owned by root and the server stops with an error saying the data folder is not writable.
 4. Build and start the game: `docker compose up -d --build`.
