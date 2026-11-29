@@ -12,6 +12,19 @@ export function readStoredFields(value: unknown): Map<string, unknown> | null {
   return new Map<string, unknown>(Object.entries(value));
 }
 
+/** Returns the first field name that is not in the known names, or null when every field is known. */
+export function findUnknownField(
+  fields: ReadonlyMap<string, unknown>,
+  knownNames: readonly string[],
+): string | null {
+  for (const name of fields.keys()) {
+    if (!knownNames.includes(name)) {
+      return name;
+    }
+  }
+  return null;
+}
+
 export function isWholeNumberAtLeast(value: unknown, minimum: number): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= minimum;
 }

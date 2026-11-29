@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { POP_UP_LONGEST_MS } from './pop-up-timing.js';
+
   interface Props {
     readonly pointsEarned: number;
     /** The Chinese words of the cheer that plays with the points, or null when no cheer plays. */
@@ -18,6 +20,7 @@
   class="pop-up"
   style:--text-cell-share={textCellShare}
   style:--rise-cells={riseCells}
+  style:--cheer-duration="{String(POP_UP_LONGEST_MS)}ms"
   aria-hidden="true"
 >
   <span class="points">+{pointsEarned}</span>
@@ -49,7 +52,7 @@
   .cheer-words {
     font-size: 1.6em;
     opacity: 0;
-    animation: linger-up 2s ease-out;
+    animation: linger-up var(--cheer-duration) ease-out;
   }
 
   @keyframes float-up {

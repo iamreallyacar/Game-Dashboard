@@ -24,6 +24,7 @@
   import SurvivorOfferCards from './SurvivorOfferCards.svelte';
   import SurvivorStatusHud from './SurvivorStatusHud.svelte';
   import { computeViewTransform } from './view-transform.js';
+  import { createTimedValue } from '../timed-state.svelte.js';
 
   const { gameId, roomId, playerId, gamePagePath, dashboardPath }: RoomPlayScreenProps = $props();
 
@@ -39,7 +40,7 @@
   let latestState: RunStateReport | null = $state.raw(null);
   let ended: RunEndedMessage | null = $state.raw(null);
   let connectionStatus: ConnectionStatus = $state.raw({ kind: 'connecting' });
-  let refusalText: string | null = $state(null);
+  const refusal = createTimedValue<string>(REFUSAL_SHOW_MS);
   let canvas: HTMLCanvasElement | undefined = $state();
   let playArea: HTMLElement | undefined = $state();
 
@@ -55,7 +56,6 @@
 
   let connection: RunConnection | undefined;
   let direction: DirectionSender | undefined;
-  let refusalTimer: ReturnType<typeof setTimeout> | undefined;
 
   function chooseCard(cardIndex: number): void {
     if (ownPlayer === null || ended !== null) {
@@ -66,14 +66,6 @@
       // The choice never left this page, so the player may try again.
       offerGuard.clear();
     }
-  }
-
-  function showRefusal(text: string): void {
-    refusalText = text;
-    clearTimeout(refusalTimer);
-    refusalTimer = setTimeout(() => {
-      refusalText = null;
-    }, REFUSAL_SHOW_MS);
   }
 
   function leaveRun(): void {
@@ -137,7 +129,7 @@
       onRefused: (message) => {
         // The choice was not taken, so the player may choose again.
         offerGuard.clear();
-        showRefusal(message.message);
+        refusal.show(message.message);
       },
       onStatus: (status) => {
         connectionStatus = status;
@@ -184,7 +176,7 @@
 
     return () => {
       cancelAnimationFrame(frameRequest);
-      clearTimeout(refusalTimer);
+      refusal.dispose();
       stopKeyboard();
       stopPointer();
       unlockPage();
@@ -214,8 +206,8 @@
     {#if connectionStatus.kind !== 'open' && ended === null}
       <SurvivorConnectionNotice status={connectionStatus} {gamePagePath} {dashboardPath} />
     {/if}
-    {#if refusalText !== null}
-      <p class="refusal" role="status">{refusalText}</p>
+    {#if refusal.current !== null}
+      <p class="refusal" role="status">{refusal.current}</p>
     {/if}
   </div>
   {#if ended !== null}

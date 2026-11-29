@@ -9,21 +9,18 @@ This file records four audits, all from 2026-11-19. Each finding was checked aga
 
 ## Open
 
-These maintainability findings are not yet dealt with.
-
-| Id | Where | Problem | Risk | Size of fix |
-| --- | --- | --- | --- | --- |
-| M-1 | `NumberGamePlayScreen.svelte:30-125`, `BlockGamePlayScreen.svelte:42-160`, `SurvivorGamePlayScreen.svelte:30-75` | Each play screen has its own copy of "show a message for a while", "show an effect and remove it later", the timers behind them, and their cleanup. `FEEDBACK_SHOW_MS = 2500` is defined twice. | A timer fix in one screen does not reach the others, and a new saved game would copy it a third time. | Medium: one small shared `.svelte.ts` helper |
-| M-2 | `API.md` | The error codes `unknown-slot`, `unknown-category`, `invalid-move`, `move-refused`, `invalid-options`, and `player-exists` are sent by the server and read by the web app, but `API.md` does not list them. Only the room routes have an Errors column. | A code can be renamed without anyone noticing that the web app depends on it. | Small: one error code table in `API.md` |
-| M-3 | `apps/server/src/routes/save-slot-routes.ts:28`, `room-routes.ts:26` | `RANDOM_SEED_LIMIT = 2 ** 32` is defined in both files. `API.md` says room seeds are picked like save seeds. | Changing one leaves the other on the old range. | Small: one shared constant |
-| M-4 | `block-game/src/summary.ts:44`, `block-game/src/parse-game-state.ts:82`, `number-game/src/parse-game-state.ts:89`, `survivor-game/src/summary.ts:54`, `survivor-game/src/read-message-fields.ts:20` | The "refuse unknown fields" loop is written five times. | A change to how strict stored values are has to be made in five places. | Small: one helper in `stored-values` |
-| M-5 | `BlockGamePlayScreen.svelte:42` and `:46`, `NumberGamePlayScreen.svelte:34` | `BOARD_GRID_LINE_PX` and the 2000 ms effect times must match CSS in other files, which only a comment says. | Editing the CSS gap or animation length silently breaks drop targets or effect timing. | Small: take the value from one place, such as a CSS variable |
+No findings are open.
 
 ## Resolved
 
 | Ids | What was found | What was done |
 | --- | --- | --- |
+| M-1 | Each play screen had its own copy of the timed message, timed effect, timers and cleanup, and `FEEDBACK_SHOW_MS` was defined twice. | `games/timed-state.svelte.ts` now holds `createTimedValue`, `createTimedList` and one `FEEDBACK_SHOW_MS`, used by all three screens with the same behaviour. The root vitest config got the Svelte plugin so the runes compile in tests. |
+| M-5 | `BOARD_GRID_LINE_PX` and the 2000 ms effect times had to match CSS in other files, which only a comment said. | Each now has one TypeScript source (`components/board-grid-line.ts`, `components/pop-up-timing.ts`) that the CSS reads through the `--grid-line` and `--cheer-duration` custom properties, so the CSS and the play screen maths share the value. |
+| M-2 | The error codes sent by the server were listed in `API.md` only for the room routes. | Added an Error codes table to `API.md` with every code, its status, which routes send it, and the three the web app reads. The room routes' Errors column was removed so the codes live in one place. |
 | B-1 | Player IDs that differed only in the case of a non-ASCII letter could both exist, which broke OQ-18. | Fixed with migration 8 and a `player_key` column, covered by tests in `player-routes.test.ts`. |
+| M-3 | `RANDOM_SEED_LIMIT` was defined in both `save-slot-routes.ts` and `room-routes.ts`. | Moved into `apps/server/src/random-seed.ts` as `pickRandomSeed()`, used by both routes. |
+| M-4 | The "refuse unknown fields" loop was written five times. | Moved into `findUnknownField` in `stored-values`, used by the five copies with unchanged error messages. |
 | R-1 to R-6 | Requirement docs that disagreed with each other or with the code: SG-09, BG-22, SG-43, the README purpose, and the `SAVE_SLOTS_PER_GAME` range. None had led to wrong code. | The docs were reworded to match. R-2, about the rope in SG-14, needed no change, because the overshoot measured below 0.0001. |
 | T-1 to T-16 | Tests that would still pass if the behaviour they are named after broke, or that read expected values from the code's own constants. No test checked for wrong behaviour. | Each test was strengthened, and each one was shown to fail when the code was broken on purpose. |
 | B-2 to B-6 | Bugs from the bug hunt: a repeated Survivor Game offer that could not be chosen, a move saved twice after a lost answer, a sound left silent after a failed load, a room poll overwriting Join and Start, and a bullet hit spent on a beaten enemy. | Each was fixed after a test that failed first. B-3 added migration 9 and a move number on every move, described in `API.md`. |

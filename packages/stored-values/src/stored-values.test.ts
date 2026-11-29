@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isWholeNumberAtLeast, readStoredFields } from './stored-values.js';
+import { findUnknownField, isWholeNumberAtLeast, readStoredFields } from './stored-values.js';
 
 describe('readStoredFields', () => {
   it('returns the fields of an object', () => {
@@ -17,6 +17,26 @@ describe('readStoredFields', () => {
 
   it.each([null, undefined, 5, 'text', [1, 2]])('returns null for %j', (value) => {
     expect(readStoredFields(value)).toBeNull();
+  });
+});
+
+describe('findUnknownField', () => {
+  it('returns null when every field is known', () => {
+    const fields = new Map<string, unknown>([['score', 1]]);
+    expect(findUnknownField(fields, ['score', 'stage'])).toBeNull();
+  });
+
+  it('returns the name of a field that is not known', () => {
+    const fields = new Map<string, unknown>([
+      ['score', 1],
+      ['cheat', true],
+    ]);
+    expect(findUnknownField(fields, ['score', 'stage'])).toBe('cheat');
+  });
+
+  it('does not treat built-in property names as known', () => {
+    const fields = new Map<string, unknown>([['toString', 1]]);
+    expect(findUnknownField(fields, ['score'])).toBe('toString');
   });
 });
 

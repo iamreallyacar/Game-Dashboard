@@ -1,4 +1,4 @@
-import { isWholeNumberAtLeast, readStoredFields } from '@local/stored-values';
+import { findUnknownField, isWholeNumberAtLeast, readStoredFields } from '@local/stored-values';
 import { STEP_RATE } from './balance.js';
 import { MAX_PLAYERS_PER_ROOM, MIN_PLAYERS_PER_ROOM } from './room-limits.js';
 import type { RunState } from './run-state.js';
@@ -49,10 +49,9 @@ const DETAIL_FIELDS: readonly string[] = ['secondsSurvived', 'levelReached'];
 /** Checks summary details read back from storage or from the server, and returns them typed. */
 export function parseSummaryDetails(value: unknown): SurvivorGameSummaryDetails {
   const record = readStoredFields(value) ?? fail('expected an object');
-  for (const key of record.keys()) {
-    if (!DETAIL_FIELDS.includes(key)) {
-      fail(`unknown field '${key}'`);
-    }
+  const unknownField = findUnknownField(record, DETAIL_FIELDS);
+  if (unknownField !== null) {
+    fail(`unknown field '${unknownField}'`);
   }
   const secondsSurvived = record.get('secondsSurvived');
   if (!isWholeNumberAtLeast(secondsSurvived, 0)) {

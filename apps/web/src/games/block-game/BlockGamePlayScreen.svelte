@@ -26,6 +26,8 @@
   import BlockGameBoard from './BlockGameBoard.svelte';
   import BlockGameShape from './BlockGameShape.svelte';
   import BlockGameSlots from './BlockGameSlots.svelte';
+  import { BOARD_GRID_LINE_PX } from '../../components/board-grid-line.js';
+  import { POP_UP_LONGEST_MS } from '../../components/pop-up-timing.js';
   import type { ClearEffect } from './clear-effect.js';
   import {
     cellPitchOf,
@@ -37,13 +39,10 @@
   } from './drop-target.js';
   import { buildPlacementPreview, type PlacementPreview } from './placement-preview.js';
   import { PLACEMENT_REFUSAL_MESSAGES } from './placement-refusal-messages.js';
+  import { createTimedList, createTimedValue, FEEDBACK_SHOW_MS } from '../timed-state.svelte.js';
 
-  // Must match the gap between cells in BlockGameBoard.svelte.
-  const BOARD_GRID_LINE_PX = 1;
   const RETURNED_SLOT_SHOW_MS = 400;
-  const FEEDBACK_SHOW_MS = 2500;
-  // Matches the longest animation in BlockGameClearEffect.svelte.
-  const CLEAR_EFFECT_SHOW_MS = 2000;
+  const CLEAR_EFFECT_SHOW_MS = POP_UP_LONGEST_MS;
 
   /** A shape on its way from a slot to the board. */
   interface ActiveDrag {
@@ -68,11 +67,10 @@
 
   let gameState: GameState = $state.raw(readStoredState());
   let drag: ActiveDrag | null = $state.raw(null);
-  let returnedSlotIndex: number | null = $state(null);
-  let feedback: string | null = $state(null);
-  let clearEffects: readonly ClearEffect[] = $state.raw([]);
+  const returnedSlotIndex = createTimedValue<number>(RETURNED_SLOT_SHOW_MS);
+  const feedback = createTimedValue<string>(FEEDBACK_SHOW_MS);
+  const clearEffects = createTimedList<ClearEffect>(CLEAR_EFFECT_SHOW_MS);
   let boardElement: HTMLElement | undefined = $state();
-  let nextClearEffectId = 0;
 
   const soundPlayer = getSoundPlayer();
   soundPlayer.preload(BLOCK_GAME_PRELOADED_SOUNDS);
@@ -96,33 +94,11 @@
     return buildPlacementPreview(gameState, activeDrag.shapeId, activeDrag.target);
   }
 
-  let returnedSlotTimer: ReturnType<typeof setTimeout> | undefined;
-  let feedbackTimer: ReturnType<typeof setTimeout> | undefined;
-  let clearEffectTimers: readonly ReturnType<typeof setTimeout>[] = [];
-
   onDestroy(() => {
-    clearTimeout(returnedSlotTimer);
-    clearTimeout(feedbackTimer);
-    for (const timer of clearEffectTimers) {
-      clearTimeout(timer);
-    }
+    returnedSlotIndex.dispose();
+    feedback.dispose();
+    clearEffects.dispose();
   });
-
-  function showFeedback(text: string): void {
-    feedback = text;
-    clearTimeout(feedbackTimer);
-    feedbackTimer = setTimeout(() => {
-      feedback = null;
-    }, FEEDBACK_SHOW_MS);
-  }
-
-  function showReturnedSlot(slotIndex: number): void {
-    returnedSlotIndex = slotIndex;
-    clearTimeout(returnedSlotTimer);
-    returnedSlotTimer = setTimeout(() => {
-      returnedSlotIndex = null;
-    }, RETURNED_SLOT_SHOW_MS);
-  }
 
   function positionOf(index: CellIndex): BoardPosition {
     return { row: rowOf(index), column: columnOf(index) };
@@ -145,20 +121,13 @@
     pointsEarned: number,
     cheerWords: string | null,
   ): void {
-    const effect: ClearEffect = {
-      id: nextClearEffectId,
+    clearEffects.add((id) => ({
+      id,
       clearedCells: clearedCellIndexes.map(positionOf),
       pointsAt: middleOf(placedCellIndexes),
       pointsEarned,
       cheerWords,
-    };
-    nextClearEffectId += 1;
-    clearEffects = [...clearEffects, effect];
-    const timer = setTimeout(() => {
-      clearEffectTimers = clearEffectTimers.filter((shownTimer) => shownTimer !== timer);
-      clearEffects = clearEffects.filter((shownEffect) => shownEffect.id !== effect.id);
-    }, CLEAR_EFFECT_SHOW_MS);
-    clearEffectTimers = [...clearEffectTimers, timer];
+    }));
   }
 
   /** Where the board cells are on the screen right now. Measured again on every move, since the
@@ -260,8 +229,8 @@
     const result = applyPlacement(gameState, slotIndex, target.topRow, target.leftColumn);
     if (!result.accepted) {
       // The shape goes back to its slot (BG-06).
-      showReturnedSlot(slotIndex);
-      showFeedback(PLACEMENT_REFUSAL_MESSAGES[result.reason]);
+      returnedSlotIndex.show(slotIndex);
+      feedback.show(PLACEMENT_REFUSAL_MESSAGES[result.reason]);
       soundPlayer.play(BLOCK_GAME_SOUNDS.invalidDrop);
       return;
     }
@@ -296,13 +265,15 @@
 <div class="play-screen">
   <StatusBar fields={statusFields} />
   <!-- Always takes up its line, so a message coming and going does not move the board mid-drag. -->
-  <p class="feedback" class:shown={feedback !== null} role="status">{feedback ?? ''}</p>
+  <p class="feedback" class:shown={feedback.current !== null} role="status">
+    {feedback.current ?? ''}
+  </p>
 
   <BlockGameBoard
     cells={gameState.cells}
     {preview}
     previewColour={drag === null ? null : getShape(drag.shapeId).colour}
-    {clearEffects}
+    clearEffects={clearEffects.items}
     bind:boardElement
   />
 
@@ -319,7 +290,7 @@
       slots={gameState.slots}
       {slotFits}
       draggedSlotIndex={drag?.slotIndex ?? null}
-      {returnedSlotIndex}
+      returnedSlotIndex={returnedSlotIndex.current}
       onPickUp={handlePickUp}
     />
   {/if}

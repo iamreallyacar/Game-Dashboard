@@ -1,4 +1,4 @@
-import { isWholeNumberAtLeast, readStoredFields } from '@local/stored-values';
+import { findUnknownField, isWholeNumberAtLeast, readStoredFields } from '@local/stored-values';
 import type { GameState } from './game-state.js';
 
 /** The one high score category, since every game uses the same board (BG-21). */
@@ -39,10 +39,9 @@ function fail(message: string): never {
 /** Checks summary details read back from storage or from the server, and returns them typed. */
 export function parseSummaryDetails(value: unknown): BlockGameSummaryDetails {
   const record = readStoredFields(value) ?? fail('expected an object');
-  for (const key of record.keys()) {
-    if (key !== 'linesCleared') {
-      fail(`unknown field '${key}'`);
-    }
+  const unknownField = findUnknownField(record, ['linesCleared']);
+  if (unknownField !== null) {
+    fail(`unknown field '${unknownField}'`);
   }
   const linesCleared = record.get('linesCleared');
   if (!isWholeNumberAtLeast(linesCleared, 0)) {

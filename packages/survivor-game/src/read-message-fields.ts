@@ -1,4 +1,4 @@
-import { readStoredFields } from '@local/stored-values';
+import { findUnknownField, readStoredFields } from '@local/stored-values';
 
 export class InvalidMessageError extends Error {
   override readonly name = 'InvalidMessageError';
@@ -15,10 +15,9 @@ export function readExactFields(
   expectedNames: readonly string[],
 ): Map<string, unknown> {
   const fields = readStoredFields(value) ?? failMessage(what, 'expected an object');
-  for (const name of fields.keys()) {
-    if (!expectedNames.includes(name)) {
-      failMessage(what, `unknown field '${name}'`);
-    }
+  const unknownName = findUnknownField(fields, expectedNames);
+  if (unknownName !== null) {
+    failMessage(what, `unknown field '${unknownName}'`);
   }
   for (const name of expectedNames) {
     if (!fields.has(name)) {

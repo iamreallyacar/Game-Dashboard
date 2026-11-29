@@ -7,6 +7,7 @@
     type CellPair,
     type Digit,
   } from '@local/number-game';
+  import { BOARD_GRID_LINE_PX } from '../../components/board-grid-line.js';
   import type { MatchEffect } from './match-effect.js';
   import NumberGameMatchEffect from './NumberGameMatchEffect.svelte';
 
@@ -46,7 +47,7 @@
 
 <!-- The board grows downwards without a limit and the page scrolls with it (NG-03).
      The lines between cells are the board background showing through the gaps (NG-29). -->
-<div class="board" style:--board-width={width}>
+<div class="board" style:--board-width={width} style:--grid-line="{String(BOARD_GRID_LINE_PX)}px">
   {#each cells as cell, index (index)}
     {#if cell === null}
       <span class="cell empty" aria-hidden="true"></span>
@@ -77,7 +78,7 @@
     container-type: inline-size;
     display: grid;
     grid-template-columns: repeat(var(--board-width), minmax(0, 1fr));
-    gap: 1px;
+    gap: var(--grid-line);
     width: 100%;
     max-width: calc(var(--board-width) * 3.5rem);
     margin: 0 auto;

@@ -21,17 +21,17 @@
   import type { BoardPosition } from '../board-position.js';
   import type { DetailField, PlayScreenProps } from '../browser-game.js';
   import { DIFFICULTY_LABELS } from './difficulty-labels.js';
+  import { POP_UP_LONGEST_MS } from '../../components/pop-up-timing.js';
   import type { MatchEffect } from './match-effect.js';
   import { MATCH_REFUSAL_MESSAGES } from './match-refusal-messages.js';
   import NumberGameActionBar from './NumberGameActionBar.svelte';
   import NumberGameBoard from './NumberGameBoard.svelte';
   import { NUMBER_GAME_PRELOADED_SOUNDS, NUMBER_GAME_SOUNDS } from './number-game-sounds.js';
   import { tapCell } from './tap-cell.js';
+  import { createTimedList, createTimedValue, FEEDBACK_SHOW_MS } from '../timed-state.svelte.js';
 
   const REJECTED_PAIR_SHOW_MS = 400;
-  const FEEDBACK_SHOW_MS = 2500;
-  // Matches the longest animation in NumberGameMatchEffect.svelte.
-  const MATCH_EFFECT_SHOW_MS = 2000;
+  const MATCH_EFFECT_SHOW_MS = POP_UP_LONGEST_MS;
 
   interface Feedback {
     readonly text: string;
@@ -48,10 +48,9 @@
   let gameState: GameState = $state.raw(readStoredState());
   let selectedIndex: CellIndex | null = $state(null);
   let hintPair: CellPair | null = $state(null);
-  let rejectedPair: CellPair | null = $state(null);
-  let feedback: Feedback | null = $state(null);
-  let matchEffects: readonly MatchEffect[] = $state.raw([]);
-  let nextMatchEffectId = 0;
+  const rejectedPair = createTimedValue<CellPair>(REJECTED_PAIR_SHOW_MS);
+  const feedback = createTimedValue<Feedback>(FEEDBACK_SHOW_MS);
+  const matchEffects = createTimedList<MatchEffect>(MATCH_EFFECT_SHOW_MS);
 
   const soundPlayer = getSoundPlayer();
   soundPlayer.preload(NUMBER_GAME_PRELOADED_SOUNDS);
@@ -69,35 +68,17 @@
     tone: 'info',
   };
   // The stuck warning stays until the player acts on it (NG-25). Other messages show over it.
-  const shownMessage = $derived(feedback ?? (stuck ? STUCK_MESSAGE : null));
+  const shownMessage = $derived(feedback.current ?? (stuck ? STUCK_MESSAGE : null));
   const hintsAllowed = $derived(DIFFICULTY_PRESETS[gameState.difficulty].hintsPerStage !== 0);
 
-  let rejectedPairTimer: ReturnType<typeof setTimeout> | undefined;
-  let feedbackTimer: ReturnType<typeof setTimeout> | undefined;
-  let matchEffectTimers: readonly ReturnType<typeof setTimeout>[] = [];
-
   onDestroy(() => {
-    clearTimeout(rejectedPairTimer);
-    clearTimeout(feedbackTimer);
-    for (const timer of matchEffectTimers) {
-      clearTimeout(timer);
-    }
+    rejectedPair.dispose();
+    feedback.dispose();
+    matchEffects.dispose();
   });
 
   function showFeedback(text: string, tone: Feedback['tone']): void {
-    feedback = { text, tone };
-    clearTimeout(feedbackTimer);
-    feedbackTimer = setTimeout(() => {
-      feedback = null;
-    }, FEEDBACK_SHOW_MS);
-  }
-
-  function showRejectedPair(pair: CellPair): void {
-    rejectedPair = pair;
-    clearTimeout(rejectedPairTimer);
-    rejectedPairTimer = setTimeout(() => {
-      rejectedPair = null;
-    }, REJECTED_PAIR_SHOW_MS);
+    feedback.show({ text, tone });
   }
 
   function positionOf(index: CellIndex): BoardPosition {
@@ -111,20 +92,13 @@
     nextScore: number,
     cheerWords: string | null,
   ): void {
-    const effect: MatchEffect = {
-      id: nextMatchEffectId,
+    matchEffects.add((id) => ({
+      id,
       firstCell: positionOf(firstIndex),
       secondCell: positionOf(secondIndex),
       pointsEarned: nextScore - gameState.score,
       cheerWords,
-    };
-    nextMatchEffectId += 1;
-    matchEffects = [...matchEffects, effect];
-    const timer = setTimeout(() => {
-      matchEffectTimers = matchEffectTimers.filter((shownTimer) => shownTimer !== timer);
-      matchEffects = matchEffects.filter((shownEffect) => shownEffect.id !== effect.id);
-    }, MATCH_EFFECT_SHOW_MS);
-    matchEffectTimers = [...matchEffectTimers, timer];
+    }));
   }
 
   /**
@@ -157,7 +131,7 @@
         return;
       case 'refused':
         selectedIndex = null;
-        showRejectedPair({ firstIndex: outcome.firstIndex, secondIndex: outcome.secondIndex });
+        rejectedPair.show({ firstIndex: outcome.firstIndex, secondIndex: outcome.secondIndex });
         showFeedback(MATCH_REFUSAL_MESSAGES[outcome.reason], 'error');
         soundPlayer.play(NUMBER_GAME_SOUNDS.wrongMatch);
         return;
@@ -226,8 +200,8 @@
     width={BOARD_WIDTH}
     {selectedIndex}
     {hintPair}
-    {rejectedPair}
-    {matchEffects}
+    rejectedPair={rejectedPair.current}
+    matchEffects={matchEffects.items}
     disabled={gameOver}
     onTap={handleTap}
   />

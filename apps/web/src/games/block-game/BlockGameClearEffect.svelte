@@ -24,9 +24,9 @@
 
 <style>
   .over-cell {
-    /* The distance from one cell to the next: the board width plus the 1px grid lines between
+    /* The distance from one cell to the next: the board width plus the grid lines between
        cells, shared out between the columns. */
-    --cell-pitch: calc((100cqi + 1px) / var(--board-size));
+    --cell-pitch: calc((100cqi + var(--grid-line)) / var(--board-size));
     position: absolute;
     left: calc((var(--column) + 0.5) * var(--cell-pitch));
     top: calc((var(--row) + 0.5) * var(--cell-pitch));

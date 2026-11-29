@@ -1,5 +1,6 @@
 <script lang="ts">
   import { BOARD_SIZE, type BoardCell, type CellIndex, type ShapeColour } from '@local/block-game';
+  import { BOARD_GRID_LINE_PX } from '../../components/board-grid-line.js';
   import { BLOCK_COLOURS } from './block-colours.js';
   import BlockGameClearEffect from './BlockGameClearEffect.svelte';
   import type { ClearEffect } from './clear-effect.js';
@@ -30,6 +31,7 @@
 <div
   class="board"
   style:--board-size={BOARD_SIZE}
+  style:--grid-line="{String(BOARD_GRID_LINE_PX)}px"
   bind:this={boardElement}
   role="img"
   aria-label={`Board, ${String(BOARD_SIZE)} by ${String(BOARD_SIZE)}, ${String(filledCount)} cells filled`}
@@ -56,7 +58,7 @@
     container-type: inline-size;
     display: grid;
     grid-template-columns: repeat(var(--board-size), minmax(0, 1fr));
-    gap: 1px;
+    gap: var(--grid-line);
     /* Wide enough to play comfortably, but never wider than the screen, and short enough on a
        phone that the slots still fit below it. */
     width: min(100%, 30rem, 58svh);

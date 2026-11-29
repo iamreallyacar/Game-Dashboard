@@ -10,4 +10,4 @@ Everything is exported through `src/index.ts`. The checks never throw. They repo
 
 | File | Job |
 | --- | --- |
-| `stored-values.ts` | The `StoredFormatUpgrade` type, reading the fields of a stored object, and the whole number check |
+| `stored-values.ts` | The `StoredFormatUpgrade` type, reading the fields of a stored object, finding a field a game does not know, and the whole number check |

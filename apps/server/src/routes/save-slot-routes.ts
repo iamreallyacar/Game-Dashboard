@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import {
   openedSaveResponseSchema,
   slotListResponseSchema,
@@ -9,6 +9,7 @@ import type { PlayersStore } from '../database/players-store.js';
 import type { SaveSlotsStore, StoredSave } from '../database/save-slots-store.js';
 import type { GameRegistry, RegisteredGame } from '../games/game-registry.js';
 import { HttpError } from '../http-error.js';
+import { pickRandomSeed } from '../random-seed.js';
 import {
   deviceHeadersSchema,
   gameParamsSchema,
@@ -24,8 +25,6 @@ export interface SaveSlotRouteDependencies {
   readonly saves: SaveSlotsStore;
   readonly saveSlotsPerGame: number;
 }
-
-const RANDOM_SEED_LIMIT = 2 ** 32;
 
 function describeOpenSave(game: RegisteredGame, save: StoredSave): OpenedSave {
   return {
@@ -83,7 +82,7 @@ export function registerSaveSlotRoutes(
     async (request, reply) => {
       const { game, slotNumber } = findGameSlot(dependencies, request.params);
       const playerId = requirePlayerId(players, request.body.playerId);
-      const startedGame = game.startGame(request.body.options, randomInt(RANDOM_SEED_LIMIT));
+      const startedGame = game.startGame(request.body.options, pickRandomSeed());
       const save: StoredSave = {
         gameId: game.id,
         slotNumber,

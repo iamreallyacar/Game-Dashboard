@@ -1,4 +1,3 @@
-import { randomInt } from 'node:crypto';
 import {
   leaveRoomResponseSchema,
   roomListResponseSchema,
@@ -10,6 +9,7 @@ import {
 import type { PlayersStore } from '../database/players-store.js';
 import type { GameRegistry } from '../games/game-registry.js';
 import type { RegisteredRoomGame } from '../games/room-game.js';
+import { pickRandomSeed } from '../random-seed.js';
 import { gameParamsSchema, roomParamsSchema } from '../request-schemas.js';
 import type { RoomRunner } from '../rooms/room-runner.js';
 import { hostOf, type Room, type RoomStore } from '../rooms/room-store.js';
@@ -22,8 +22,6 @@ export interface RoomRouteDependencies {
   readonly rooms: RoomStore;
   readonly runner: RoomRunner;
 }
-
-const RANDOM_SEED_LIMIT = 2 ** 32;
 
 function disconnectedPlayerIdsOf(room: Room): string[] {
   return room.status === 'running'
@@ -148,7 +146,7 @@ export function registerRoomRoutes(
       const game = games.getRoomGame(request.params.gameId);
       const room = rooms.require(game.id, request.params.roomId);
       rooms.requireStartable(game, room, requirePlayerId(players, request.body.playerId));
-      runner.startRun(game, room, randomInt(RANDOM_SEED_LIMIT));
+      runner.startRun(game, room, pickRandomSeed());
       return { room: describeRoom(game, room) };
     },
   );

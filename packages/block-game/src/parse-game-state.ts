@@ -1,5 +1,5 @@
 import { isRandomState } from '@local/seeded-random';
-import { isWholeNumberAtLeast, readStoredFields } from '@local/stored-values';
+import { findUnknownField, isWholeNumberAtLeast, readStoredFields } from '@local/stored-values';
 import { countFullLines, findFullLines } from './board.js';
 import { isShapeColour, type BoardCell } from './board-cell.js';
 import { BOARD_SIZE, SLOT_COUNT, type GameState, type ShapeSlots } from './game-state.js';
@@ -77,10 +77,9 @@ function readSlots(value: unknown): ShapeSlots {
  */
 export function parseGameState(value: unknown): GameState {
   const record = readStoredFields(value) ?? fail('expected an object');
-  for (const key of record.keys()) {
-    if (!GAME_STATE_KEYS.some((knownKey) => knownKey === key)) {
-      fail(`unknown field '${key}'`);
-    }
+  const unknownField = findUnknownField(record, GAME_STATE_KEYS);
+  if (unknownField !== null) {
+    fail(`unknown field '${unknownField}'`);
   }
 
   const cells = readCells(record.get('cells'));

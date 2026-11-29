@@ -4,7 +4,7 @@ This file describes how the project is tested. The command that runs every check
 
 ## Levels
 
-- Unit tests: Vitest runs them, written next to the code as `*.test.ts` files. The rules packages, the server, and the browser app's routing, server calls, saving, and game logic helpers have them.
+- Unit tests: Vitest runs them, written next to the code as `*.test.ts` files. The rules packages, the server, and the browser app's routing, server calls, saving, and game logic helpers have them. Browser helpers that use Svelte runes, in `*.svelte.ts` files, can be tested the same way, because `vitest.config.ts` loads the Svelte plugin.
 - Server tests: they use the app from `app.ts` with an in-memory database.
 - Type checks: `svelte-check` checks the Svelte components with the same strict settings as the rest.
 

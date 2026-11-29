@@ -4,7 +4,7 @@ This file holds the interfaces of the server: routes, messages, answer shapes, t
 
 ## Conventions
 
-- Error shape: every error response has the shape `{ "error": "<code>", "message": "<text>" }`. A refused move also has a `reason` field, such as `not-a-pair`.
+- Error shape: the codes are listed under Error codes. Every error response has the shape `{ "error": "<code>", "message": "<text>" }`. A refused move also has a `reason` field, such as `not-a-pair`.
 - Game lookup: a lookup with an unknown game id is refused with 404 and `unknown-game`. The slot, move, and room routes each work only for their own kind of game, and refuse the other kind with 400 and `wrong-game-kind`. The high score routes work for both kinds. (PL-21)
 - Save id: the slot list, the start answer, and the open answer all carry the save id. Open, move, and delete name the save in the URL. If the slot is empty or holds a different save, they are refused with status 410 and the error `save-gone`, and nothing changes. This check comes before the lock check, so a stale page is never offered to take the lock of a newer game. (PS-19, PS-21)
 - Device ID: requests that start, open, or make a move in a save must send an `x-device-id` header. The browser makes up a random device ID once and keeps it. Opening a save moves its lock to that device, and moves from any other device are refused with the error `opened-elsewhere`. Delete sends no device ID and ignores the lock. (PS-18)
@@ -29,6 +29,39 @@ This file holds the interfaces of the server: routes, messages, answer shapes, t
 | `GET /api/games/:gameId/personal-bests/:playerId` | A player's best result per category. Works for both kinds of game |
 | `/api/games/:gameId/rooms` routes and the WebSocket at `/api/games/:gameId/rooms/:roomId/socket` | List, create, read, join, leave, and start rooms of a room game, and connect to its run. Described under Room routes and WebSocket connection |
 
+## Error codes
+
+Every error response carries one of these codes in its `error` field (see Conventions for the shape). The Web column marks the codes the browser app reads by name, so renaming one of them breaks the app. The browser treats every other code as a plain failure and shows the `message`. The WebSocket sends none of these, and refuses a connection with a close code instead (see WebSocket connection).
+
+| Code | Status | Meaning | Sent by | Web |
+| --- | --- | --- | --- | --- |
+| `invalid-request` | 400, or the 4xx Fastify chose | The request failed its schema check, or Fastify refused it itself, such as a broken JSON body | Every route | |
+| `internal-error` | 500 | An unexpected failure. The details are only in the server log | Every route | |
+| `not-found` | 404 | The path is not a route, or is an unknown path under `/api/` | Any path that matches no route | |
+| `unknown-game` | 404 | There is no game with that id | Every `/api/games/:gameId/` route | |
+| `wrong-game-kind` | 400 | The route is for the other kind of game, saved or room | Slot, move, and room routes | |
+| `unknown-slot` | 404 | The slot number is above the number of slots | Start, open, delete, and move | |
+| `slot-in-use` | 409 | The slot already holds a save | Start | |
+| `save-gone` | 410 | The slot is empty or holds a different save | Open, delete, and move | Yes |
+| `opened-elsewhere` | 409 | The save is locked to another device | Move | Yes |
+| `move-out-of-order` | 409 | The `moveNumber` is neither the next number nor a repeat of the last one | Move | |
+| `invalid-options` | 400 | The game's new game options failed the game's own check | Start | |
+| `invalid-move` | 400 | The move failed the game's own check | Move | |
+| `move-refused` | 422 | The move is well formed but breaks the rules of the game. The `reason` field says why | Move | |
+| `broken-save` | 500 | A stored game state is newer than the server knows or fails its check | Slot list, open, and move | |
+| `broken-high-score` | 500 | A stored high score detail is newer than the server knows or fails its check | High score and personal best routes | |
+| `unknown-category` | 400 | The `category` is not a category of the game | High scores | |
+| `unknown-player` | 404 | The player ID does not exist | Start, personal bests, and every room route that takes a player ID except the room list | |
+| `player-exists` | 409 | The player ID is taken in any letter case | Create player | |
+| `room-not-found` | 404 | There is no room with that id | Every room route with a `:roomId` | Yes |
+| `player-in-room` | 409 | The player is already in a room, counting waiting and running rooms (SG-05) | Create room and join | |
+| `too-many-runs` | 409 | `MAX_ROOM_GAME_RUNS` rooms are open. The message says how many (SG-09) | Create room | |
+| `room-started` | 409 | The run has already started (SG-06) | Join, leave, and start | |
+| `room-full` | 409 | The room has `maxPlayers` players | Join | |
+| `not-in-room` | 404 | The player is not in the room | Leave | |
+| `not-host` | 403 | Only the host can start the run | Start | |
+| `not-enough-players` | 409 | The room has fewer players than the game's `minPlayers` | Start | |
+
 ## High scores
 
 High scores store a `category` used for filtering and a `details` object shown next to the score, and name one or more player IDs. For the Number Game, the category is the difficulty, and the details are the stage and difficulty. For the Block Game, every result is in one category, and the details are the lines cleared. For the Survivor Game, the category is the number of players, and the details are the time survived and the level reached. (SG-49)
@@ -48,14 +81,14 @@ Every room route is under `/api/games/:gameId/rooms` and works only for a room g
 | `disconnectedPlayerIds` | The player IDs of a running room whose character has no connection. Always empty while waiting |
 | `maxPlayers` | The most players the room takes |
 
-| Method and path | Body | Answer | Errors |
-| --- | --- | --- | --- |
-| `GET /api/games/:gameId/rooms` | None | `{ "rooms": [room] }`. Every waiting room, and every running room that has a disconnected player so it can be rejoined (SG-05, SG-45) | |
-| `POST /api/games/:gameId/rooms` | `{ "playerId" }` | 201 and `{ "room": room }`. The caller is the host and the only player | 409 `player-in-room`, 409 `too-many-runs` |
-| `GET /api/games/:gameId/rooms/:roomId` | None. Optional query `playerId`, the player who asks | `{ "room": room }`. The room page polls it every second with its player ID, which notes that player as seen (see `apps/server/README.md`). A page with no player ID yet leaves the query out. The list of rooms does not note anyone | 404 `room-not-found`, 404 `unknown-player` |
-| `POST /api/games/:gameId/rooms/:roomId/join` | `{ "playerId" }` | `{ "room": room }` | 404 `room-not-found`, 409 `room-started` (SG-06), 409 `room-full`, 409 `player-in-room` |
-| `POST /api/games/:gameId/rooms/:roomId/leave` | `{ "playerId" }` | `{ "closed": boolean }`. `closed` is true when the room was deleted because nobody is left. A host who leaves hands the room to the player who joined next | 404 `room-not-found`, 404 `not-in-room`, 409 `room-started` |
-| `POST /api/games/:gameId/rooms/:roomId/start` | `{ "playerId" }` | `{ "room": room }` with status `running`. The run is created with a random seed (picked by the server, like the seeds of the saved games), and the step loop starts | 404 `room-not-found`, 403 `not-host`, 409 `room-started`, 409 `not-enough-players` (fewer players than the game's `minPlayers`) |
+| Method and path | Body | Answer |
+| --- | --- | --- |
+| `GET /api/games/:gameId/rooms` | None | `{ "rooms": [room] }`. Every waiting room, and every running room that has a disconnected player so it can be rejoined (SG-05, SG-45) |
+| `POST /api/games/:gameId/rooms` | `{ "playerId" }` | 201 and `{ "room": room }`. The caller is the host and the only player |
+| `GET /api/games/:gameId/rooms/:roomId` | None. Optional query `playerId`, the player who asks | `{ "room": room }`. The room page polls it every second with its player ID, which notes that player as seen (see `apps/server/README.md`). A page with no player ID yet leaves the query out. The list of rooms does not note anyone |
+| `POST /api/games/:gameId/rooms/:roomId/join` | `{ "playerId" }` | `{ "room": room }` |
+| `POST /api/games/:gameId/rooms/:roomId/leave` | `{ "playerId" }` | `{ "closed": boolean }`. `closed` is true when the room was deleted because nobody is left. A host who leaves hands the room to the player who joined next |
+| `POST /api/games/:gameId/rooms/:roomId/start` | `{ "playerId" }` | `{ "room": room }` with status `running`. The run is created with a random seed (picked by the server, like the seeds of the saved games), and the step loop starts |
 
 A player ID is in at most one room at a time, counting waiting and running rooms (SG-05). `player-in-room` is the error for joining or creating a room while already in another one, or joining the same room twice. Joining a running room again is not a join: it is the rejoin described under Dropping and rejoining. Leaving a running room is not a route either: a player leaves a run by closing the page, which drops the player. A waiting room has no connection, so its members are tracked by the routes alone. A player leaves it by calling leave, which the browser does when the page is left, or by expiring (SG-61, see `apps/server/README.md`).
 

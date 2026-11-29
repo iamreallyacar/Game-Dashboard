@@ -8,7 +8,7 @@ import {
 } from './difficulty.js';
 import { BOARD_WIDTH, type GameState } from './game-state.js';
 import { isRandomState } from '@local/seeded-random';
-import { isWholeNumberAtLeast, readStoredFields } from '@local/stored-values';
+import { findUnknownField, isWholeNumberAtLeast, readStoredFields } from '@local/stored-values';
 
 export class InvalidGameStateError extends Error {
   override readonly name = 'InvalidGameStateError';
@@ -84,10 +84,9 @@ function readHintsLeft(value: unknown, difficulty: DifficultyId): HintAllowance 
  */
 export function parseGameState(value: unknown): GameState {
   const record = readStoredFields(value) ?? fail('expected an object');
-  for (const key of record.keys()) {
-    if (!GAME_STATE_KEYS.some((knownKey) => knownKey === key)) {
-      fail(`unknown field '${key}'`);
-    }
+  const unknownField = findUnknownField(record, GAME_STATE_KEYS);
+  if (unknownField !== null) {
+    fail(`unknown field '${unknownField}'`);
   }
 
   const cells = readCells(record.get('cells'));
