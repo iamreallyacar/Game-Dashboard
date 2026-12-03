@@ -1,8 +1,8 @@
-import { Type } from 'typebox';
+import { Type, type Static } from 'typebox';
 
-// Phase 6 stub: the status literal is implemented in Phase 7.
-export const healthResponseSchema = Type.Unknown();
+/** The JSON body returned by GET /api/health. */
+export const healthResponseSchema = Type.Object({
+  status: Type.Literal('ok'),
+});
 
-export interface HealthResponse {
-  readonly status: 'ok';
-}
+export type HealthResponse = Static<typeof healthResponseSchema>;

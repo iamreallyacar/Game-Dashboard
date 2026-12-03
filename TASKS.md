@@ -69,7 +69,7 @@
   - Component: API Contract
   - Unit tests: contract-check: returns ok with the typed value when a value matches a contract schema; contract-check: returns a failure naming the JSON pointer path for a nested mismatch and `value` for a root or null mismatch; error-body: accepts `{ error, message }` with or without an optional `reason` and rejects missing required fields or wrong types; request-identifiers: accepts valid 8 to 64 character `x-device-id` headers and rejects missing, out-of-range, or invalid-character headers; request-identifiers: accepts lowercase UUID values for `saveIdSchema` and rejects uppercase or non-UUID strings
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-2: Add health and player contract schemas and exports
+- [x] T-2: Add health and player contract schemas and exports
   - Milestone: M1
   - Component: API Contract
   - Unit tests: health-schemas: accepts `{ status: 'ok' }` and rejects any other status or missing field; player-schemas: accepts valid 1 to 24 character Unicode player IDs with `_`, `.`, `-`, and single internal spaces, and accepts player list and create response shapes; player-schemas: rejects empty, leading-space, trailing-space, double-space, over-24-character, or disallowed-symbol player IDs
