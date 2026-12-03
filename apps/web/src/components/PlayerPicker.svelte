@@ -18,7 +18,7 @@
     createError = null;
     isCreating = true;
     try {
-      onPick(await createPlayer(newPlayerId.trim()));
+      onPick(await createPlayer(newPlayerId));
     } catch (error) {
       // The server explains what is wrong, such as a taken ID or a character that is not allowed.
       createError = describeError(error);
