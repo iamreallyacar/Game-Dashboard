@@ -25,6 +25,7 @@ export interface ApiRequest {
   readonly method: 'GET' | 'POST' | 'DELETE';
   readonly path: string;
   readonly body?: unknown;
+  readonly requestSchema?: TSchema;
   readonly deviceId?: string;
 }
 

@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- Current phase: Phase 6 (Tests)
+- Current phase: Phase 7 (Implementation)
 - Active milestone: M1
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
@@ -11,6 +11,7 @@
   - Phase 3 (Architecture): 2026-12-03
   - Phase 4 (Milestones): 2026-12-03
   - Phase 5 (Module design, M1): 2026-12-03
+  - Phase 6 (Tests, M1): 2026-12-03
 
 ## MILESTONES
 
@@ -58,8 +59,8 @@
 
 ## HANDOVER
 
-- Stopped at: Phase 5 (Module design) for M1 is approved and committed (`MODULES/api-contract.md`, `MODULES/game-server.md`, `MODULES/web-app.md`, and `TASK LIST` T-1 through T-9 in `TASKS.md`).
-- Next step: Begin Phase 6 (Tests) for M1: update `TESTING.md`, set up the Svelte component and Playwright acceptance test harnesses, write failing tests covering M1's unit, component, integration, system, and acceptance criteria, and run `testing-reviewer`.
+- Stopped at: Phase 6 (Tests) for M1 is approved and committed (`TESTING.md`, the V3 tests under `tests/`, the Svelte component and Playwright harnesses, and the minimal Phase 6 contract stubs).
+- Next step: Begin Phase 7 (Implementation) for M1: implement T-1 through T-9 task by task, replacing the Phase 6 stubs and making the 12 expected-red Vitest tests and 8 expected-red Playwright REQ-2 tests pass without weakening any existing or backfill test, then run `implementation-reviewer`.
 
 ## TASK LIST
 

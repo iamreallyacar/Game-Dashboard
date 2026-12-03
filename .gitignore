@@ -1,6 +1,9 @@
 node_modules/
 dist/
 coverage/
+.playwright-data/
+test-results/
+playwright-report/
 .env
 data/
 DIAGRAMS/

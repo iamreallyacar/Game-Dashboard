@@ -1,6 +1,8 @@
 // The request and answer shapes of the server API, shared by the server and the browser app so
 // the two cannot drift apart. The routes are listed in API.md.
+export { checkContractValue, type ContractCheckResult } from './contract-check.js';
 export { apiErrorBodySchema, type ApiErrorBody } from './error-body.js';
+export { healthResponseSchema, type HealthResponse } from './health-schemas.js';
 export type { GameSummary, SummaryDetails } from './game-summary-schemas.js';
 export {
   highScoresResponseSchema,
@@ -15,8 +17,13 @@ export {
   playerListResponseSchema,
 } from './player-schemas.js';
 export {
-  openedSaveResponseSchema,
+  deviceHeadersSchema,
+  deviceIdSchema,
   saveIdSchema,
+  type DeviceHeaders,
+} from './request-identifiers.js';
+export {
+  openedSaveResponseSchema,
   slotListResponseSchema,
   startGameRequestSchema,
   type OpenedSave,
