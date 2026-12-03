@@ -71,9 +71,9 @@ A player can see when a save has been opened on another device so that two devic
 
 Acceptance criteria:
 
-- REQ-6.1: Given slot 1 is open on a phone, when the same save is opened on a laptop, then the laptop holds the save and the phone is told the game was opened elsewhere.
-- REQ-6.2: Given the phone has been told the game was opened elsewhere, when the player makes a move on the phone, then the move is not saved and the message that the game was opened elsewhere stays.
-- REQ-6.3: Given the laptop holds the save, when the player on the phone selects slot 1 again, then the phone holds the save and the laptop is told the game was opened elsewhere.
+- REQ-6.1: Given slot 1 is open on a phone, when the same save is opened on a laptop, then the laptop holds the save, and when the player next makes a move on the phone, the phone is told the game was opened elsewhere.
+- REQ-6.2: Given the phone has been told the game was opened elsewhere, when the player makes another move on the phone, then the move is not saved and the message that the game was opened elsewhere stays.
+- REQ-6.3: Given the laptop holds the save, when the player on the phone selects slot 1 again, then the phone holds the save, and when the player next makes a move on the laptop, the laptop is told the game was opened elsewhere.
 - REQ-6.4: Given a save is open on a phone, when a laptop opens the save slot list without selecting that save, then the phone still holds the save.
 
 ### REQ-7: Delete saves and follow old links without touching another game
