@@ -64,7 +64,7 @@
 
 ## TASK LIST
 
-- [ ] T-1: Add contract validation and base error and identifier schemas
+- [x] T-1: Add contract validation and base error and identifier schemas
   - Milestone: M1
   - Component: API Contract
   - Unit tests: contract-check: returns ok with the typed value when a value matches a contract schema; contract-check: returns a failure naming the JSON pointer path for a nested mismatch and `value` for a root or null mismatch; error-body: accepts `{ error, message }` with or without an optional `reason` and rejects missing required fields or wrong types; request-identifiers: accepts valid 8 to 64 character `x-device-id` headers and rejects missing, out-of-range, or invalid-character headers; request-identifiers: accepts lowercase UUID values for `saveIdSchema` and rejects uppercase or non-UUID strings
