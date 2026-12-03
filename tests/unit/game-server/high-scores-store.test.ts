@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+import {
+  HighScoresStore,
+  type StoredGameResult,
+} from '../../../apps/server/src/database/high-scores-store.js';
+import { openInMemoryDatabase } from '../../../apps/server/src/database/open-database.js';
+import { PlayersStore } from '../../../apps/server/src/database/players-store.js';
+
+function setUp() {
+  const database = openInMemoryDatabase();
+  const players = new PlayersStore(database);
+  for (const playerId of ['Sam', 'Ana', 'Lee']) {
+    players.createPlayer(playerId, '2026-01-01T00:00:00.000Z');
+  }
+  return { database, store: new HighScoresStore(database) };
+}
+
+function result(overrides: Partial<StoredGameResult> = {}): StoredGameResult {
+  return {
+    gameId: 'number-game',
+    playerIds: ['Sam'],
+    score: 10,
+    category: 'normal',
+    detailsJson: '{"stage":1,"difficulty":"normal"}',
+    detailsVersion: 2,
+    finishedAt: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+describe('database/high-scores-store', () => {
+  it('database_high-scores-store_inserts_one_result_with_its_player_rows_and_reads_it_back', () => {
+    const { store } = setUp();
+    store.insertResult(result({ playerIds: ['Sam'], score: 840 }));
+    expect(store.listTopResults('number-game', null)).toEqual([
+      expect.objectContaining({ playerIds: ['Sam'], score: 840, category: 'normal' }),
+    ]);
+  });
+
+  it('database_high-scores-store_orders_by_score_then_earlier_finish', () => {
+    const { store } = setUp();
+    store.insertResult(result({ score: 5, finishedAt: '2026-01-01T00:00:00.000Z' }));
+    store.insertResult(result({ score: 9, finishedAt: '2026-01-03T00:00:00.000Z' }));
+    store.insertResult(result({ score: 9, finishedAt: '2026-01-02T00:00:00.000Z' }));
+    expect(
+      store.listTopResults('number-game', null).map((entry) => [entry.score, entry.finishedAt]),
+    ).toEqual([
+      [9, '2026-01-02T00:00:00.000Z'],
+      [9, '2026-01-03T00:00:00.000Z'],
+      [5, '2026-01-01T00:00:00.000Z'],
+    ]);
+  });
+
+  it('database_high-scores-store_returns_a_players_result_only_when_they_are_first', () => {
+    const { store } = setUp();
+    store.insertResult(result({ playerIds: ['Sam', 'Ana'], score: 900 }));
+    store.insertResult(result({ playerIds: ['Ana', 'Sam'], score: 800 }));
+    store.insertResult(result({ playerIds: ['Sam'], score: 700 }));
+
+    expect(store.listPlayerResults('number-game', 'Sam').map((entry) => entry.score)).toEqual([
+      900, 700,
+    ]);
+    expect(store.listPlayerResults('number-game', 'Ana').map((entry) => entry.score)).toEqual([
+      800,
+    ]);
+  });
+
+  it('database_high-scores-store_rolls_back_when_a_player_row_cannot_be_written', () => {
+    const { store } = setUp();
+    expect(() => {
+      store.insertResult(result({ playerIds: ['Sam', 'Nobody'] }));
+    }).toThrow();
+    expect(store.listTopResults('number-game', null)).toEqual([]);
+  });
+
+  it('database_high-scores-store_refuses_a_result_with_no_players', () => {
+    const { store } = setUp();
+    expect(() => {
+      store.insertResult(result({ playerIds: [] }));
+    }).toThrow(RangeError);
+  });
+});

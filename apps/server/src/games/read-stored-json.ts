@@ -3,6 +3,14 @@ import type { StoredFormatUpgrade } from '@local/stored-values';
 import { HttpError } from '../http-error.js';
 import { upgradeStoredValue } from './stored-format.js';
 
+/**
+ * Phase 6 stub: Phase 7 throws this for summary details that cannot be read, so the high score
+ * route can omit that one result instead of failing the whole answer.
+ */
+export class BrokenStoredValueError extends Error {
+  override readonly name = 'BrokenStoredValueError';
+}
+
 /** Summary details as they are kept with a high score. */
 export interface StoredSummaryDetails {
   readonly detailsJson: string;

@@ -17,12 +17,13 @@ The acceptance command needs Chromium for Playwright. Install it once with `npx 
 
 ## LAYOUT AND NAMING
 
-- Acceptance tests live in `tests/acceptance/` and their names include the criterion they check, such as `REQ_1_1`. Playwright runs them in a real Chromium browser at the phone and laptop viewports.
-- System tests live in `tests/system/` and their names include the system item they check, such as `SYS_26`. They exercise the server from outside through its HTTP interface or Fastify injection, and they spawn the built entry point where startup behavior is under test.
-- Integration tests live in `tests/integration/` and their names include the connection they check, such as `CON_1`. They wire two real components together rather than replacing either with a mock.
+- Acceptance tests live in `tests/acceptance/` and their names include the criterion they check, such as `REQ_3_1`. Playwright runs them in a real Chromium browser at the phone and laptop viewports.
+- System tests live in `tests/system/` and their names include the system item they check, such as `SYS_28`. They exercise the server from outside through its HTTP interface or Fastify injection, and they spawn the built entry point where startup behavior is under test.
+- Integration tests live in `tests/integration/` and their names include the connection they check, such as `CON_5`. They wire two real components together rather than replacing either with a mock.
 - Unit tests live in `tests/unit/` and their names start with the module name from `MODULES/<component>.md` and a short behavior, such as `contract-check_returns_ok_with_the_typed_value_when_a_value_matches`.
-- Svelte component tests live in `tests/components/` and their names start with the component file and a short behavior, such as `pages_DashboardPage_renders_both_games_with_names_descriptions_and_links`.
+- Svelte component tests live in `tests/components/` and their names start with the component file and a short behavior, such as `pages_GamePage_renders_the_title_description_leaderboard_and_slot_list`.
 - Component tests declare their browser environment with `// @vitest-environment jsdom` at the top of the file. Plain unit tests run in the Node environment.
+- M2 test files are grouped by the planned task list: API Contract unit tests for T-10 and T-11, Game Server unit and route tests for T-12 to T-16, Web App and component tests for T-17 to T-23, Stored Value Checks for T-24, Number Game Rules for T-25 and T-26, and Block Game Rules for T-27 and T-28.
 
 ## BROWNFIELD TESTS
 
@@ -33,20 +34,30 @@ The existing tests next to the source stay in place and keep running. They do no
 - `apps/server/src/routes/**/*.test.ts` map to the V3 system level for the server, even though they live beside the code.
 - `apps/web/src/**/*.test.ts` map to the V3 unit and Svelte component levels, depending on whether they mount a component.
 
-The new V3 tests in `tests/` are the traceability source for M1. Existing tests are kept as extra regression coverage and must not be edited, weakened, or deleted.
+The new V3 tests in `tests/` are the traceability source for the milestones. Existing tests are kept as extra regression coverage and must not be edited, weakened, or deleted.
+
+The one approved M1 to M2 transition is the game page flow. `tests/components/GamePage.test.ts` replaces the temporary M1 page-level `PlayerPicker` assertions with the M2 leaderboard, save slot list, and new-game setup flow while keeping the title, description, and no-sign-in checks. `tests/acceptance/M1_players.spec.ts` opens an empty slot's New game setup before reaching `PlayerPicker`; every REQ-2.1 to REQ-2.4 check and every `components/PlayerPicker.svelte` assertion stays intact. No other M1 or brownfield test is edited.
 
 ## PASS AND FAIL EXPECTATIONS
 
-The M1 test run is a brownfield split, not a greenfield all-red run.
+The M2 test run is a brownfield split, not a greenfield all-red run.
 
-- New tests for M1 behavior that is still missing must fail because the behavior is absent, not because of a syntax, import, or fixture error. In M1 this includes `checkContractValue`, the shared request identifier and health schemas, outgoing browser request validation, the `/api` JSON not-found boundary, the game page player picker, and the acceptance player flow.
-- Backfill tests for behavior that already works must pass immediately. This includes the existing server routes, player storage, configuration, data folder setup, migrations, browser routing, device identity, browser game registry, dashboard page, and not-found page.
+- New tests for M2 behavior that is still missing must fail because the behavior is absent, not because of a syntax, import, or fixture error. The M2 expected-red set covers the one-player `playerId` result shape, including the `TopResultsTable` row, the broken-save marker, omitting unreadable and orphan high scores before the limit, the lock-only save method, the `BrokenStoredValueError` boundary, the M2 high score query contract, the outgoing browser start and move contract checks, the exact Number Game summary detail fields, the lazy new-game options download, and the GamePage save slot, leaderboard, and new-game wiring.
+- Backfill tests for behavior that already works must pass immediately. This includes browser play routes, device identity, the move sync retry schedule, save slot and move persistence, game registry validation, stored value checks, Number Game matching and game over, Block Game placement and game over, player bests, the play page notices, and every brownfield and M1 test outside the approved GamePage and M1_players navigation transition.
+- The lock-only open route already leaves `lastPlayedAt` unchanged because the current update path reuses the stored value, so that HTTP assertion is expected green. The missing part is the dedicated `SaveSlotsStore.lockSave` method, whose unit test is expected red.
 - A backfill test that fails is a regression in the test harness or test code, not an expected red test.
+- The M2 acceptance tests also stay red until the M2 game page wiring exists. Their failures must point at the missing save slot list, leaderboard, new-game setup, or play link behavior, never at a broken selector or fixture.
 
 ## FIXTURES AND NOTES
 
 - `tests/helpers/server.ts` builds the real server with an isolated in-memory database, starts it on a real HTTP port, serves a temporary browser build, and spawns the built entry point for configuration and persistence checks.
+- `tests/helpers/m2.ts` holds the M2 builders: a valid Number Game state, a valid Block Game state, one-save insertion, one-result insertion, and fixed device and save identifiers. It uses the production stores so fixture rows move through the same foreign keys and check constraints as real data.
+- `tests/acceptance/m2-helpers.ts` holds the Playwright helpers: unique player names, slot clearing, starting either game through the API, paired cell clicks, a Block Game drag, and direct SQLite seeding for saves, broken saves, and high scores.
+- Playwright starts the built server with `DATA_DIR=.playwright-data`, which is ignored by git and cleared before each acceptance run. Acceptance fixtures open `.playwright-data/number-game-dashboard.sqlite` directly to place a readable save, a broken save, or a high score that the API has no route to create. They delete the rows they made before the test ends.
+- Acceptance tests use a unique player name per test, clear the slots they use, and reset saves and high scores after every test through `resetGameData`. They never assume slot 1 is free unless the test clears it first.
 - `apps/web/src/test-support/memory-storage.ts` is the in-memory local storage used by device identity and component tests.
-- Playwright starts the built server with `DATA_DIR=.playwright-data`, which is ignored by git and cleared before each acceptance run.
 - Tests that import `@local/game-server-api` use its built `dist` output, the same as the apps. Build the workspaces before running those tests.
 - Tests that mount Svelte components use `@testing-library/svelte` and jsdom. Each component test file cleans up with `cleanup()` after every test.
+- `tests/components/PlayPage.test.ts` replaces the shared sound player with a no-op mock, because jsdom has no `AudioContext` and the save queue is what the test checks.
+- The high score store read takes an optional limit for the high score route. Unit tests call it without a limit so unreadable-result filtering and the limit stay in the route, as `MODULES/game-server.md` describes.
+- The Phase 6 stubs are deliberately incomplete so the red tests run instead of failing to import: `SaveSlotsStore.lockSave`, `HighScoresStore.listPlayerResults`, `BrokenStoredValueError`, and the M2 high score query schemas. Phase 7 replaces each stub with its real behavior.

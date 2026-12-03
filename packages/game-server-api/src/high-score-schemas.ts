@@ -17,3 +17,10 @@ export const personalBestsResponseSchema = Type.Object({
 });
 
 export type GameResult = Static<typeof gameResultSchema>;
+
+// Phase 6 stubs for the M2 high score query contract. Phase 7 replaces them with the category
+// filter and the 1 to 100 limit, so the contract tests fail until that behavior exists.
+export const highScoresQuerySchema = Type.Object({});
+
+// Phase 6 stub for the M2 personal best route parameters. Phase 7 checks the player ID here.
+export const personalBestsParamsSchema = Type.Object({});

@@ -102,6 +102,13 @@ export class SaveSlotsStore {
     }
   }
 
+  /** Phase 6 stub: Phase 7 moves only the device lock and leaves the rest of the save alone. */
+  lockSave(_saveId: string, _lockedDeviceId: string): void {
+    throw new Error(
+      `SaveSlotsStore.lockSave is not implemented yet for ${_saveId} on ${_lockedDeviceId}`,
+    );
+  }
+
   deleteSave(saveId: string): void {
     const result = this.database.prepare('DELETE FROM save_slots WHERE save_id = ?').run(saveId);
     if (readChangedRowCount(result) !== 1) {

@@ -43,14 +43,14 @@ describe('high score routes', () => {
     expect(response.json()).toEqual({
       highScores: [
         {
-          playerIds: ['Ana'],
+          playerId: 'Ana',
           score: 50,
           category: 'to-5',
           details: { count: 1 },
           finishedAt: '2026-01-03T00:00:00.000Z',
         },
         {
-          playerIds: ['Sam'],
+          playerId: 'Sam',
           score: 10,
           category: 'to-5',
           details: { count: 1 },
@@ -90,8 +90,8 @@ describe('high score routes', () => {
     });
     expect(response.json()).toMatchObject({
       personalBests: [
-        { playerIds: ['Sam'], score: 90, category: 'to-3' },
-        { playerIds: ['Sam'], score: 10, category: 'to-5' },
+        { playerId: 'Sam', score: 90, category: 'to-3' },
+        { playerId: 'Sam', score: 10, category: 'to-5' },
       ],
     });
   });
@@ -106,7 +106,7 @@ describe('high score routes', () => {
     expect(response.json()).toMatchObject({ error: 'unknown-player' });
   });
 
-  it('names every player of a team result and counts it for each of them', async () => {
+  it('names the first stored player of a legacy multi-player result and counts it only for them', async () => {
     const { app, database } = await startServerWithResults();
     await createPlayer(app, 'Lee');
     new HighScoresStore(database).insertResult({
@@ -121,14 +121,21 @@ describe('high score routes', () => {
 
     const top = await app.inject({ method: 'GET', url: `${HIGH_SCORES_URL}?limit=1` });
     expect(top.json()).toMatchObject({
-      highScores: [{ score: 500, playerIds: ['Lee', 'Sam', 'Ana'] }],
+      highScores: [{ score: 500, playerId: 'Lee' }],
     });
-    for (const playerId of ['lee', 'sam', 'ana']) {
+    const leeBests = await app.inject({
+      method: 'GET',
+      url: `${COUNTER_URL}/personal-bests/lee`,
+    });
+    expect(leeBests.json<{ personalBests: { score: number }[] }>().personalBests).toContainEqual(
+      expect.objectContaining({ score: 500 }),
+    );
+    for (const playerId of ['sam', 'ana']) {
       const bests = await app.inject({
         method: 'GET',
         url: `${COUNTER_URL}/personal-bests/${playerId}`,
       });
-      expect(bests.json<{ personalBests: { score: number }[] }>().personalBests).toContainEqual(
+      expect(bests.json<{ personalBests: { score: number }[] }>().personalBests).not.toContainEqual(
         expect.objectContaining({ score: 500 }),
       );
     }

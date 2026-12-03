@@ -70,8 +70,16 @@ export class HighScoresStore {
     }
   }
 
-  /** Best results first. Ties go to whoever got there first. A null category means all of them. */
-  listTopResults(gameId: string, category: string | null, limit: number): StoredGameResult[] {
+  /**
+   * Best results first. Ties go to whoever got there first. A null category means all of them.
+   * Without a limit the caller gets every stored result; the high score route applies its own
+   * limit after removing unreadable results.
+   */
+  listTopResults(
+    gameId: string,
+    category: string | null,
+    limit = Number.MAX_SAFE_INTEGER,
+  ): StoredGameResult[] {
     const rows = this.database
       .prepare(
         `SELECT * FROM high_scores
@@ -81,6 +89,13 @@ export class HighScoresStore {
       )
       .all(gameId, category, category, limit);
     return this.attachPlayers(rows);
+  }
+
+  /** Phase 6 stub: Phase 7 returns every result whose first stored player is this player. */
+  listPlayerResults(_gameId: string, _playerId: string): StoredGameResult[] {
+    throw new Error(
+      `HighScoresStore.listPlayerResults is not implemented yet for ${_playerId} in ${_gameId}`,
+    );
   }
 
   /** The best result in each category among the results the player is on. */

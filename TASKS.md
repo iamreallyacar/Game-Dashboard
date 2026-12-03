@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- Current phase: Phase 6 (Tests)
+- Current phase: Phase 7 (Implementation)
 - Active milestone: M2
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
@@ -14,6 +14,7 @@
   - Phase 6 (Tests, M1): 2026-12-03
   - Phase 7 (Implementation, M1): 2026-12-03
   - Phase 5 (Module design, M2): 2026-12-03
+  - Phase 6 (Tests, M2): 2026-12-03
 
 ## MILESTONES
 
@@ -61,10 +62,9 @@
 
 ## HANDOVER
 
-- Stopped at: M2 Phase 5 (Module design) is approved on 2026-12-03 and committed. STATUS now reads Phase 6 (Tests); no Phase 6 test work has started.
-- Review status: API Contract, Game Server, Stored Value Checks, and Number Game Rules passed their fresh reviews. Web App and Block Game Rules reached the three-review cap; the user accepted their small verified fixes without a fourth review. The Block Game fix was the missing shape-catalogue unit-test bullet; the Web App fix was planning the M2 GamePage flow that replaces the temporary M1 page-level player picker.
-- Approved test transition: during M2 Phase 6, replace the temporary M1 page-level PlayerPicker assertions in `tests/components/GamePage.test.ts` with the M2 save slots, leaderboard, and NewGameSetup flow, and update the navigation step in `tests/acceptance/M1_players.spec.ts` to open an empty slot and reach NewGameSetup's PlayerPicker. Keep all REQ-2.1 through REQ-2.4 checks, the title, description, no-sign-in checks, and every `components/PlayerPicker.svelte` assertion in `tests/components/PlayerPicker.test.ts` intact.
-- Next step: begin Phase 6 (Tests) for M2 by writing the failing V3 tests for T-10 through T-28 against the approved module designs, then run `testing-reviewer`.
+- Stopped at: M2 Phase 6 (Tests) is approved on 2026-12-03 and committed (`TESTING.md`, M2 unit, Svelte component, integration, system, and Playwright acceptance tests under `tests/`, the approved M1 GamePage and `M1_players.spec.ts` transitions, the aligned one-player `playerId` assertions in legacy `apps/server/src/routes/high-score-routes.test.ts` and `apps/server/src/routes/move-routes.test.ts`, and minimal Phase 6 stubs).
+- Review status: `testing-reviewer` ran three fresh rounds; all six real findings from Round 3 were fixed and verified before approval (typecheck, lint, format:check green; all remaining test failures are expected-red missing M2 behaviors).
+- Next step: Begin Phase 7 (Implementation) for M2: implement T-10 through T-28 one task at a time with one atomic commit per task, replacing the Phase 6 stubs and making every M2, M1, and brownfield test pass without editing or weakening any test file, then run `implementation-reviewer`.
 
 ## TASK LIST
 

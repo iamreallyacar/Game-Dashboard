@@ -3,9 +3,16 @@
 export { checkContractValue, type ContractCheckResult } from './contract-check.js';
 export { apiErrorBodySchema, type ApiErrorBody } from './error-body.js';
 export { healthResponseSchema, type HealthResponse } from './health-schemas.js';
-export type { GameSummary, SummaryDetails } from './game-summary-schemas.js';
 export {
+  gameSummarySchema,
+  type GameSummary,
+  type SummaryDetails,
+} from './game-summary-schemas.js';
+export {
+  gameResultSchema,
+  highScoresQuerySchema,
   highScoresResponseSchema,
+  personalBestsParamsSchema,
   personalBestsResponseSchema,
   type GameResult,
 } from './high-score-schemas.js';
