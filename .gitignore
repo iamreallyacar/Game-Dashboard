@@ -3,3 +3,6 @@ dist/
 coverage/
 .env
 data/
+DIAGRAMS/
+session-*.md
+session-*.json
