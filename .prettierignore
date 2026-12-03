@@ -2,5 +2,5 @@ dist/
 coverage/
 data/
 package-lock.json
-# Markdown follows the documentation style guide in CLAUDE.md, which Prettier would rewrite.
+# Markdown follows the documentation style guide in AGENTS.md, which Prettier would rewrite.
 *.md
