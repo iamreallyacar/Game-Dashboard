@@ -1,3 +1,5 @@
+import { checkContractValue, deviceIdSchema } from '@local/game-server-api';
+
 const DEVICE_ID_STORAGE_KEY = 'game-dashboard.device-id';
 const DEVICE_ID_BYTE_COUNT = 16;
 // The format this browser makes, which the server accepts. A stored ID in any other format is
@@ -10,7 +12,11 @@ const DEVICE_ID_PATTERN = /^[0-9a-f]{32}$/;
  */
 export function getDeviceId(storage: Storage = window.localStorage): string {
   const storedId = storage.getItem(DEVICE_ID_STORAGE_KEY);
-  if (storedId !== null && DEVICE_ID_PATTERN.test(storedId)) {
+  if (
+    storedId !== null &&
+    DEVICE_ID_PATTERN.test(storedId) &&
+    checkContractValue(deviceIdSchema, storedId).ok
+  ) {
     return storedId;
   }
   // crypto.randomUUID only works on HTTPS pages, and the game is served over plain HTTP on the

@@ -1,5 +1,6 @@
 // One function per server route. The request and answer shapes are shared with the server.
 import {
+  createPlayerRequestSchema,
   createPlayerResponseSchema,
   highScoresResponseSchema,
   moveResponseSchema,
@@ -48,7 +49,12 @@ export async function listPlayerIds(): Promise<readonly string[]> {
 /** Creates a player ID and returns it as the server stored it. */
 export async function createPlayer(playerId: string): Promise<string> {
   const response = await requestJson(
-    { method: 'POST', path: '/api/players', body: { playerId } },
+    {
+      method: 'POST',
+      path: '/api/players',
+      body: { playerId },
+      requestSchema: createPlayerRequestSchema,
+    },
     createPlayerResponseSchema,
   );
   return response.playerId;

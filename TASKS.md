@@ -94,7 +94,7 @@
   - Component: Web App
   - Unit tests: routing/routes: parses `/`, `/games/:gameId`, and compatibility paths `/new`, `/load`, and `/high-scores`, and round-trips `routePath`; routing/routes: maps unknown paths and broken percent-encoding to `not-found`; routing/router: intercepts plain same-origin link clicks, ignores modified or external links, responds to `popstate`, updates history via `navigate`, and cleans up global listeners on stop
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-7: Validate browser requests, device IDs, and player calls against API Contract
+- [x] T-7: Validate browser requests, device IDs, and player calls against API Contract
   - Milestone: M1
   - Component: Web App
   - Unit tests: api/device-id: generates and persists a valid 32-hex device ID matching `deviceIdSchema` and replaces an invalid stored ID; api/device-id: propagates storage errors without swallowing them when reading or writing fails; api/api-request: sends JSON bodies and validated `x-device-id` headers, validates responses, formats errors via `describeError`, and rejects invalid outgoing request bodies or device IDs before calling `fetch`; api/api-request: maps error JSON bodies to `ApiError` (with optional `reason`), non-JSON error responses to `unexpected-error`, malformed success bodies to a contract error, and fetch failures to `NetworkError`; api/game-server-api: lists player IDs, creates valid player IDs, rejects invalid player IDs locally before `fetch`, and propagates `409 player-exists` as `ApiError`

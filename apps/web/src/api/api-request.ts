@@ -1,4 +1,4 @@
-import { apiErrorBodySchema } from '@local/game-server-api';
+import { apiErrorBodySchema, checkContractValue, deviceIdSchema } from '@local/game-server-api';
 import type { Static, TSchema } from 'typebox';
 import { Value } from 'typebox/value';
 
@@ -73,24 +73,43 @@ async function throwApiError(response: Response, request: ApiRequest): Promise<n
   );
 }
 
+function checkOutgoingRequest(request: ApiRequest): void {
+  if (request.deviceId !== undefined) {
+    const deviceId = checkContractValue(deviceIdSchema, request.deviceId);
+    if (!deviceId.ok) {
+      throw new Error(`The device ID is invalid: ${deviceId.problem}`);
+    }
+  }
+  if (request.body !== undefined && request.requestSchema !== undefined) {
+    const body = checkContractValue(request.requestSchema, request.body);
+    if (!body.ok) {
+      throw new Error(`The request body for ${request.path} is invalid: ${body.problem}`);
+    }
+  }
+}
+
 /** Sends a request and checks the answer against the schema, so a wrong answer fails loudly. */
 export async function requestJson<ResponseSchema extends TSchema>(
   request: ApiRequest,
   responseSchema: ResponseSchema,
 ): Promise<Static<ResponseSchema>> {
+  checkOutgoingRequest(request);
   const response = await sendRequest(request);
   if (!response.ok) {
     return throwApiError(response, request);
   }
-  const body = await readJson(response, request);
-  if (!Value.Check(responseSchema, body)) {
-    throw new Error(`The server sent an answer of the wrong shape for ${request.path}`);
+  const body = checkContractValue(responseSchema, await readJson(response, request));
+  if (!body.ok) {
+    throw new Error(
+      `The server sent an answer of the wrong shape for ${request.path}: ${body.problem}`,
+    );
   }
-  return body;
+  return body.value;
 }
 
 /** Sends a request whose successful answer has no body. */
 export async function requestWithoutBody(request: ApiRequest): Promise<void> {
+  checkOutgoingRequest(request);
   const response = await sendRequest(request);
   if (!response.ok) {
     await throwApiError(response, request);
