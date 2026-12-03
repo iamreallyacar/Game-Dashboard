@@ -74,7 +74,7 @@
   - Component: API Contract
   - Unit tests: health-schemas: accepts `{ status: 'ok' }` and rejects any other status or missing field; player-schemas: accepts valid 1 to 24 character Unicode player IDs with `_`, `.`, `-`, and single internal spaces, and accepts player list and create response shapes; player-schemas: rejects empty, leading-space, trailing-space, double-space, over-24-character, or disallowed-symbol player IDs
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-3: Verify server configuration, data folder setup, and migrations
+- [x] T-3: Verify server configuration, data folder setup, and migrations
   - Milestone: M1
   - Component: Game Server
   - Unit tests: config: applies documented defaults when environment variables are unset and parses valid settings including boundary values; config: throws `ConfigError` naming the setting and range for empty values, non-integers, out-of-range `PORT`, or out-of-range `SAVE_SLOTS_PER_GAME`; database/open-database: creates a missing nested data folder and database file, opens an isolated in-memory database with migrations applied, and persists players across close and reopen; database/open-database: throws an error naming the folder and user ID when the data folder is not writable; database/migrations: runs migrations idempotently to the latest version and refuses a database with a newer schema version
