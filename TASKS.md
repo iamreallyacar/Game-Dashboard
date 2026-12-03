@@ -89,7 +89,7 @@
   - Component: Game Server
   - Unit tests: routes/health-routes: serves `GET /api/health` with `200 {"status":"ok"}` without authentication; routes/player-routes: lists players, creates valid player IDs with `201`, rejects duplicates in any letter case with `409 player-exists`, and rejects invalid player IDs or malformed JSON with `400 invalid-request`; routes/web-app-routes: serves built static assets and returns `index.html` for non-API `GET` paths; routes/web-app-routes: returns JSON `404 not-found` for `/api`, unknown `/api/...` paths, non-GET requests outside `/api/`, and non-API `GET` requests when no browser build exists while logging a warning and keeping API routes working; app: builds the Fastify instance with error handling, health, player, and web app routes and serves requests with no authentication checks
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-6: Connect browser route parsing and history router
+- [x] T-6: Connect browser route parsing and history router
   - Milestone: M1
   - Component: Web App
   - Unit tests: routing/routes: parses `/`, `/games/:gameId`, and compatibility paths `/new`, `/load`, and `/high-scores`, and round-trips `routePath`; routing/routes: maps unknown paths and broken percent-encoding to `not-found`; routing/router: intercepts plain same-origin link clicks, ignores modified or external links, responds to `popstate`, updates history via `navigate`, and cleans up global listeners on stop
