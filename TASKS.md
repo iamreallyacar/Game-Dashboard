@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- Current phase: Phase 5 (Module design)
+- Current phase: Phase 6 (Tests)
 - Active milestone: M1
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
@@ -10,6 +10,7 @@
   - Phase 2 (System design): 2026-12-03
   - Phase 3 (Architecture): 2026-12-03
   - Phase 4 (Milestones): 2026-12-03
+  - Phase 5 (Module design, M1): 2026-12-03
 
 ## MILESTONES
 
@@ -57,9 +58,53 @@
 
 ## HANDOVER
 
-- Stopped at: Phases 0 to 4 are approved and committed. TASKS.md now records the Phase 4 approval and moves to Phase 5 (Module design) for M1.
-- Next step: Design the M1 modules with the approved Svelte component tests and Playwright end-to-end tests, then continue with the Phase 5 review and approval.
+- Stopped at: Phase 5 (Module design) for M1 is approved and committed (`MODULES/api-contract.md`, `MODULES/game-server.md`, `MODULES/web-app.md`, and `TASK LIST` T-1 through T-9 in `TASKS.md`).
+- Next step: Begin Phase 6 (Tests) for M1: update `TESTING.md`, set up the Svelte component and Playwright acceptance test harnesses, write failing tests covering M1's unit, component, integration, system, and acceptance criteria, and run `testing-reviewer`.
 
 ## TASK LIST
 
-None yet. Populated during Phase 5 for the active milestone.
+- [ ] T-1: Add contract validation and base error and identifier schemas
+  - Milestone: M1
+  - Component: API Contract
+  - Unit tests: contract-check: returns ok with the typed value when a value matches a contract schema; contract-check: returns a failure naming the JSON pointer path for a nested mismatch and `value` for a root or null mismatch; error-body: accepts `{ error, message }` with or without an optional `reason` and rejects missing required fields or wrong types; request-identifiers: accepts valid 8 to 64 character `x-device-id` headers and rejects missing, out-of-range, or invalid-character headers; request-identifiers: accepts lowercase UUID values for `saveIdSchema` and rejects uppercase or non-UUID strings
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-2: Add health and player contract schemas and exports
+  - Milestone: M1
+  - Component: API Contract
+  - Unit tests: health-schemas: accepts `{ status: 'ok' }` and rejects any other status or missing field; player-schemas: accepts valid 1 to 24 character Unicode player IDs with `_`, `.`, `-`, and single internal spaces, and accepts player list and create response shapes; player-schemas: rejects empty, leading-space, trailing-space, double-space, over-24-character, or disallowed-symbol player IDs
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-3: Verify server configuration, data folder setup, and migrations
+  - Milestone: M1
+  - Component: Game Server
+  - Unit tests: config: applies documented defaults when environment variables are unset and parses valid settings including boundary values; config: throws `ConfigError` naming the setting and range for empty values, non-integers, out-of-range `PORT`, or out-of-range `SAVE_SLOTS_PER_GAME`; database/open-database: creates a missing nested data folder and database file, opens an isolated in-memory database with migrations applied, and persists players across close and reopen; database/open-database: throws an error naming the folder and user ID when the data folder is not writable; database/migrations: runs migrations idempotently to the latest version and refuses a database with a newer schema version
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-4: Wire API Contract schemas into server errors, request checks, and game registry
+  - Milestone: M1
+  - Component: Game Server
+  - Unit tests: database/players-store: creates, lists alphabetically, and finds players case-insensitively across ASCII and Unicode letters while rejecting case-folding duplicates; http-error: formats `HttpError` with and without `reason`, maps validation and malformed JSON errors to `400 invalid-request`, and masks unexpected errors as `500 internal-error`; request-schemas: rejects a missing or malformed `x-device-id` header and a non-lowercase-UUID `saveId` with `400 invalid-request`; games/game-registry: registers and retrieves games by ID, rejects duplicate game IDs, and throws `404 unknown-game` for an unknown ID; games/create-game-registry: registers both `number-game` and `block-game` in one unified saved-game registry
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-5: Enforce contract validation on health, player, and web app delivery routes
+  - Milestone: M1
+  - Component: Game Server
+  - Unit tests: routes/health-routes: serves `GET /api/health` with `200 {"status":"ok"}` without authentication; routes/player-routes: lists players, creates valid player IDs with `201`, rejects duplicates in any letter case with `409 player-exists`, and rejects invalid player IDs or malformed JSON with `400 invalid-request`; routes/web-app-routes: serves built static assets and returns `index.html` for non-API `GET` paths; routes/web-app-routes: returns JSON `404 not-found` for `/api`, unknown `/api/...` paths, non-GET requests outside `/api/`, and non-API `GET` requests when no browser build exists while logging a warning and keeping API routes working; app: builds the Fastify instance with error handling, health, player, and web app routes and serves requests with no authentication checks
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-6: Connect browser route parsing and history router
+  - Milestone: M1
+  - Component: Web App
+  - Unit tests: routing/routes: parses `/`, `/games/:gameId`, and compatibility paths `/new`, `/load`, and `/high-scores`, and round-trips `routePath`; routing/routes: maps unknown paths and broken percent-encoding to `not-found`; routing/router: intercepts plain same-origin link clicks, ignores modified or external links, responds to `popstate`, updates history via `navigate`, and cleans up global listeners on stop
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-7: Validate browser requests, device IDs, and player calls against API Contract
+  - Milestone: M1
+  - Component: Web App
+  - Unit tests: api/device-id: generates and persists a valid 32-hex device ID matching `deviceIdSchema` and replaces an invalid stored ID; api/device-id: propagates storage errors without swallowing them when reading or writing fails; api/api-request: sends JSON bodies and validated `x-device-id` headers, validates responses, formats errors via `describeError`, and rejects invalid outgoing request bodies or device IDs before calling `fetch`; api/api-request: maps error JSON bodies to `ApiError` (with optional `reason`), non-JSON error responses to `unexpected-error`, malformed success bodies to a contract error, and fetch failures to `NetworkError`; api/game-server-api: lists player IDs, creates valid player IDs, rejects invalid player IDs locally before `fetch`, and propagates `409 player-exists` as `ApiError`
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-8: Verify browser game registry and dashboard and not-found pages
+  - Milestone: M1
+  - Component: Web App
+  - Unit tests: games/browser-game-registry: lists registered games in order, finds games by ID, returns `null` for unknown IDs, and throws on duplicate IDs; games/create-browser-game-registry: registers both `number-game` and `block-game` with their names and descriptions; pages/DashboardPage.svelte: renders both registered games with their names, descriptions, and links to `/games/number-game` and `/games/block-game`; pages/NotFoundPage.svelte: renders the not-found heading and a link back to `/`
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-9: Verify App shell routing, GamePage player picker flow, and PlayerPicker validation
+  - Milestone: M1
+  - Component: Web App
+  - Unit tests: App.svelte: renders the persistent `Game Dashboard` header link, routes between dashboard, game pages (including compatibility URLs), and not-found page for unknown paths or game IDs, with no sign-in UI; App.svelte: catches a child render error in the error boundary, shows the error in `role="alert"` via `describeError`, and offers `Try again` and `Dashboard` links; pages/GamePage.svelte: renders the game title, description, and `PlayerPicker` entry point, shows the picked player ID, and surfaces player list errors without crashing; components/PlayerPicker.svelte: lists existing players for selection without passwords, creates a valid new player, and refuses empty, leading-space, double-space, over-24-character, or duplicate names while keeping the player list unchanged; components/PlayerPicker.svelte: shows the empty-list message when no players exist and shows an error alert with a working `Try again` button when loading players fails
+  - Done when: listed unit tests pass and all previously passing tests still pass
