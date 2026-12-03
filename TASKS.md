@@ -99,7 +99,7 @@
   - Component: Web App
   - Unit tests: api/device-id: generates and persists a valid 32-hex device ID matching `deviceIdSchema` and replaces an invalid stored ID; api/device-id: propagates storage errors without swallowing them when reading or writing fails; api/api-request: sends JSON bodies and validated `x-device-id` headers, validates responses, formats errors via `describeError`, and rejects invalid outgoing request bodies or device IDs before calling `fetch`; api/api-request: maps error JSON bodies to `ApiError` (with optional `reason`), non-JSON error responses to `unexpected-error`, malformed success bodies to a contract error, and fetch failures to `NetworkError`; api/game-server-api: lists player IDs, creates valid player IDs, rejects invalid player IDs locally before `fetch`, and propagates `409 player-exists` as `ApiError`
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-8: Verify browser game registry and dashboard and not-found pages
+- [x] T-8: Verify browser game registry and dashboard and not-found pages
   - Milestone: M1
   - Component: Web App
   - Unit tests: games/browser-game-registry: lists registered games in order, finds games by ID, returns `null` for unknown IDs, and throws on duplicate IDs; games/create-browser-game-registry: registers both `number-game` and `block-game` with their names and descriptions; pages/DashboardPage.svelte: renders both registered games with their names, descriptions, and links to `/games/number-game` and `/games/block-game`; pages/NotFoundPage.svelte: renders the not-found heading and a link back to `/`
