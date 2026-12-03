@@ -156,14 +156,14 @@ Acceptance criteria:
 
 ### REQ-13: Choose a Number Game difficulty and use hints
 
-A player can pick the Easy, Normal, or Hard preset so that the number of Add Numbers uses and hints matches how much help they want.
+A player can pick the Easy, Normal, or Hard preset so that the starting board's opening pairs, Add Numbers uses, and hints match how much help they want.
 
 Acceptance criteria:
 
 - REQ-13.1: Given a new Number Game is being set up, when the difficulty choices appear, then the Easy, Normal, and Hard presets are offered.
-- REQ-13.2: Given a game on the Easy preset, when a stage starts, then Add Numbers has 8 uses and hints are unlimited.
-- REQ-13.3: Given a game on the Normal preset, when a stage starts, then Add Numbers has 5 uses and 3 hints.
-- REQ-13.4: Given a game on the Hard preset, when a stage starts, then Add Numbers has 3 uses and no hint control is shown.
+- REQ-13.2: Given a game on the Easy preset, when a stage starts, then Add Numbers has 8 uses, hints are unlimited, and the starting board has 5 or 6 pairs with line of sight.
+- REQ-13.3: Given a game on the Normal preset, when a stage starts, then Add Numbers has 5 uses, hints are 3, and the starting board has 3 or 4 pairs with line of sight.
+- REQ-13.4: Given a game on the Hard preset, when a stage starts, then Add Numbers has 3 uses, no hint control is shown, and the starting board has 1 or 2 pairs with line of sight.
 - REQ-13.5: Given a game on the Normal preset with 3 hints, when the player asks for a hint, then one pair with line of sight is highlighted and 2 hints remain.
 - REQ-13.6: Given a new stage starts, when it appears, then Add Numbers uses and hints are back to the full count for the difficulty.
 
