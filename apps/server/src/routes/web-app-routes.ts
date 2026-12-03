@@ -4,7 +4,7 @@ import fastifyStatic from '@fastify/static';
 import type { ApiErrorBody } from '@local/game-server-api';
 import type { TypedFastify } from '../typed-fastify.js';
 
-const API_PREFIX = '/api/';
+const API_PATH = '/api';
 const WEB_APP_ENTRY_FILE = 'index.html';
 
 /**
@@ -22,7 +22,7 @@ export async function registerWebAppRoutes(app: TypedFastify, webAppDir: string)
   }
 
   app.setNotFoundHandler((request, reply) => {
-    if (hasWebApp && request.method === 'GET' && !request.url.startsWith(API_PREFIX)) {
+    if (hasWebApp && request.method === 'GET' && !isApiUrl(request.url)) {
       return reply.sendFile(WEB_APP_ENTRY_FILE);
     }
     const body: ApiErrorBody = {
@@ -31,4 +31,9 @@ export async function registerWebAppRoutes(app: TypedFastify, webAppDir: string)
     };
     return reply.code(404).send(body);
   });
+}
+
+/** Matches /api, /api?query, and /api/... so an unknown API path never gets the browser page. */
+function isApiUrl(url: string): boolean {
+  return url === API_PATH || url.startsWith(`${API_PATH}/`) || url.startsWith(`${API_PATH}?`);
 }
