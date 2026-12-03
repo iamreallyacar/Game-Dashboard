@@ -4,21 +4,34 @@ Component: Web App in `ARCHITECTURE.md`
 
 ## MODULES
 
-- `routing/routes`: Parses browser URL paths into typed routes (dashboard, game page, compatibility routes, and not-found) and builds canonical URLs. Public.
+- `routing/routes`: Parses browser URL paths into typed routes (dashboard, game page, play page, outdated play link, and not-found) and builds canonical URLs. Public.
 - `routing/router`: Pushes browser history entries, intercepts same-origin link clicks, and notifies subscribers on navigation and `popstate` events. Public.
 - `api/device-id`: Reads or generates a random device identity in `localStorage` that satisfies `deviceIdSchema`. Public.
 - `api/api-request`: Sends same-origin JSON HTTP requests, validates outgoing requests, headers, incoming answers, and error bodies via the API Contract, and maps network or API failures to typed errors. Public.
-- `api/game-server-api`: Provides typed HTTP client calls for player listing and creation. Public.
-- `games/browser-game`: Defines the unified `BrowserGame` registration interface shared across the dashboard and game pages. Public.
+- `api/game-server-api`: Provides typed HTTP client calls for players, save slots, saves, moves, high scores, and personal bests. Public.
+- `saving/move-sync`: Sends one open game's moves to the server in order, retries failures on the documented schedule, and reports save status. Public.
+- `games/browser-game`: Defines the unified `BrowserGame` registration interface shared across the dashboard and game pages, including category labels, detail formatting, and lazy loaders. Public.
 - `games/browser-game-registry`: Stores registered browser games in order, finds them by ID, and rejects duplicate IDs. Public.
 - `games/create-browser-game-registry`: Builds the browser game registry containing both the Number Game and the Block Game. Public.
-- `games/number-game/number-game-module`: Exports the Number Game registration metadata (`id`, `name`, and `description`). Private.
-- `games/block-game/block-game-module`: Exports the Block Game registration metadata (`id`, `name`, and `description`). Private.
+- `games/number-game/number-game-module`: Exports the Number Game registration metadata, difficulty category labels, detail formatter, and lazy loaders. Private.
+- `games/number-game/describe-number-game-details`: Formats a Number Game summary's stage and difficulty for a slot or result. Private.
+- `games/block-game/block-game-module`: Exports the Block Game registration metadata, standard category label, detail formatter, and lazy loaders. Private.
+- `games/block-game/describe-block-game-details`: Formats a Block Game summary's lines cleared for a slot or result. Private.
 - `App.svelte`: Renders the site header with the dashboard title link, resolves the active page from the router and registry, and wraps page rendering in an error boundary. Public.
 - `pages/DashboardPage.svelte`: Renders the list of registered games with each game's name, description, and link to its game page. Public.
-- `pages/GamePage.svelte`: Renders a game's heading, description, and the password-free player picker entry point for M1 (save slots and leaderboards are added in M2). Public.
+- `pages/GamePage.svelte`: Combines the game heading, leaderboard, save slots, and new-game setup, and navigates to the play page when a save starts or continues. Public.
+- `pages/PlayPage.svelte`: Opens one saved game, loads its play screen, sends every accepted move through `MoveSync`, and shows save status, game over, and load errors. Public.
+- `pages/OutdatedPlayLinkPage.svelte`: Explains that a slot-only play link cannot open a game and offers the save slots and dashboard. Public.
 - `pages/NotFoundPage.svelte`: Renders the not-found message with a link back to the dashboard. Public.
 - `components/PlayerPicker.svelte`: Lists existing player IDs for password-free selection and creates new player IDs while reporting contract or duplicate errors. Public.
+- `components/SaveSlotList.svelte`: Loads and lists every slot with its summary or broken marker, starts a new game from an empty slot, continues a readable save, and deletes a named save. Public.
+- `components/NewGameSetup.svelte`: Collects a player and the game's options for one empty slot, starts the game, and reports a refusal without replacing another save. Public.
+- `components/GameLeaderboard.svelte`: Shows the game's top results, an optional category filter, and a player's personal bests. Public.
+- `components/TopResultsTable.svelte`: Loads and renders ranked high scores for the selected category with one player per row. Public.
+- `components/PersonalBestsList.svelte`: Loads and renders one player's best readable result in each category. Public.
+- `components/format-game-result.ts`: Formats result details and finish dates for the leaderboard and personal bests. Private.
+- `components/SaveStatusBanner.svelte`: Shows the retry, opened-elsewhere, save-gone, and out-of-sync save notices with their actions. Public.
+- `components/SaveGoneNotice.svelte`: Shows the save slots and dashboard links without a reload control when a save no longer exists. Public.
 - `main`: Mounts `App.svelte` into `#app` and loads the mobile-first stylesheet (`app.css`). Private.
 
 ## PUBLIC INTERFACE
@@ -26,14 +39,16 @@ Component: Web App in `ARCHITECTURE.md`
 ### parseRoute
 
 Signature: `parseRoute(path: string): Route`
-Serves: SYS-1, SYS-25
-Uses: None
-Does: Maps a browser URL pathname to a `Route` for the dashboard, a game page (including `/new`, `/load`, and `/high-scores` compatibility paths), or the not-found page.
+Serves: SYS-1, SYS-7, SYS-25
+Uses: CON-4 (`saveIdSchema`)
+Does: Maps a browser URL pathname to a dashboard, game, play, outdated play link, or not-found route.
 Edge cases:
 
 - `/` -> returns `{ page: 'dashboard' }`
 - `/games/:gameId`, `/games/:gameId/new`, `/games/:gameId/load`, or `/games/:gameId/high-scores` (with optional trailing slash) -> returns `{ page: 'game', gameId }`
-- Unknown path or invalid percent-encoding -> returns `{ page: 'not-found' }`
+- `/games/:gameId/slots/:slotNumber/saves/:saveId` with a slot of 1 or more and a lowercase UUID save ID -> returns `{ page: 'play', gameId, slotNumber, saveId }`
+- `/games/:gameId/slots/:slotNumber` -> returns `{ page: 'outdated-play-link', gameId }` and opens no game
+- Slot below 1, broken percent-encoding, unknown path, or malformed save ID -> returns `{ page: 'not-found' }`
 
 Errors:
 
@@ -42,13 +57,14 @@ Errors:
 ### routePath
 
 Signature: `routePath(route: PageRoute): string`
-Serves: SYS-1, SYS-25
+Serves: SYS-1, SYS-7, SYS-25
 Uses: None
 Does: Builds the canonical URL pathname for a `PageRoute` so `parseRoute(routePath(route))` round-trips to the same route.
 Edge cases:
 
-- `{ page: 'dashboard' }` -> returns `'/'`
-- `{ page: 'game', gameId }` with characters needing URL encoding -> encodes `gameId` with `encodeURIComponent`
+- `{ page: 'dashboard' }` -> returns `'/' `
+- `{ page: 'game', gameId }` -> returns `'/games/:gameId'` with the game ID encoded
+- `{ page: 'play', gameId, slotNumber, saveId }` -> returns the play path with the game ID and save ID encoded
 
 Errors:
 
@@ -101,13 +117,14 @@ Errors:
 ### requestJson
 
 Signature: `requestJson<ResponseSchema extends TSchema>(request: ApiRequest, responseSchema: ResponseSchema): Promise<Static<ResponseSchema>>`
-Serves: SYS-2, SYS-26
+Serves: SYS-2, SYS-26, SYS-28, SYS-29, SYS-30
 Uses: CON-1 (same-origin HTTP fetch), CON-4 (`checkContractValue`, `apiErrorBodySchema`, `deviceIdSchema`)
 Does: Validates `request.deviceId` against `deviceIdSchema` and `request.body` against `request.requestSchema` when supplied, sends the same-origin JSON HTTP request, and validates the JSON response against `responseSchema`.
 Edge cases:
 
 - `request.body` omitted -> sends no `content-type` header and no body
 - `request.deviceId` provided -> sends `x-device-id` header after passing `deviceIdSchema`
+- `DELETE` request -> sends no body and reads no success body when `requestWithoutBody` is used
 
 Errors:
 
@@ -117,10 +134,26 @@ Errors:
 - Non-2xx response without a valid `ApiErrorBody` -> rejects with `ApiError(status, 'unexpected-error', ..., null)`
 - 2xx response is not JSON or fails `responseSchema` -> rejects with `Error` describing the contract mismatch
 
+### requestWithoutBody
+
+Signature: `requestWithoutBody(request: ApiRequest): Promise<void>`
+Serves: SYS-7, SYS-26
+Uses: CON-1 (same-origin HTTP fetch), CON-4 (`checkContractValue`, `apiErrorBodySchema`, `deviceIdSchema`)
+Does: Sends a request whose successful answer has no body, such as deleting a save, and rejects with the same typed errors as `requestJson`.
+Edge cases:
+
+- Successful `204` answer -> resolves without reading a body
+- Non-2xx answer with a valid error body -> rejects with the matching `ApiError`
+
+Errors:
+
+- Invalid outgoing device ID or body -> rejects locally without calling `fetch`
+- Network failure, invalid error body, or non-2xx answer -> rejects with `NetworkError` or `ApiError`
+
 ### describeError
 
 Signature: `describeError(error: unknown): string`
-Serves: SYS-26
+Serves: SYS-26, SYS-5, SYS-7
 Uses: None
 Does: Extracts a user-displayable message string from an `Error` instance or falls back to `String(error)`.
 Edge cases:
@@ -131,35 +164,209 @@ Errors:
 
 - None
 
-### listPlayerIds
+### listPlayerIds and createPlayer
 
-Signature: `listPlayerIds(): Promise<readonly string[]>`
+Signature: `listPlayerIds(): Promise<readonly string[]>` and `createPlayer(playerId: string): Promise<string>`
 Serves: SYS-2, SYS-26
-Uses: CON-1 (`GET /api/players`), CON-4 (`playerListResponseSchema`)
-Does: Fetches the shared list of stored player IDs from the server and validates the answer against `playerListResponseSchema`.
+Uses: CON-1 (`GET /api/players`, `POST /api/players`), CON-4 (`playerListResponseSchema`, `createPlayerRequestSchema`, `createPlayerResponseSchema`)
+Does: Lists stored player IDs, and validates a new player ID locally before creating it and returning the stored ID.
 Edge cases:
 
-- Server has no players -> resolves to `[]`
+- No players -> resolves to `[]`
+- Valid new name -> sends the request and returns the created `playerId`
 
 Errors:
 
-- Network failure, API error, or invalid response shape -> rejects with `NetworkError`, `ApiError`, or contract `Error`
-
-### createPlayer
-
-Signature: `createPlayer(playerId: string): Promise<string>`
-Serves: SYS-2, SYS-26
-Uses: CON-1 (`POST /api/players`), CON-4 (`createPlayerRequestSchema`, `createPlayerResponseSchema`)
-Does: Validates `{ playerId }` against `createPlayerRequestSchema` before sending `POST /api/players`, validates the response against `createPlayerResponseSchema`, and returns the stored `playerId`.
-Edge cases:
-
-- Valid new name (including Unicode characters and single spaces between words) -> sends the request and returns the created `playerId`
-
-Errors:
-
-- `playerId` fails `createPlayerRequestSchema` (empty, leading/trailing space, double space, over 24 characters, disallowed symbol) -> rejects locally with `Error` without calling `fetch`
+- Invalid player ID -> rejects locally without calling `fetch`
 - Duplicate player ID in any letter case -> rejects with `ApiError(409, 'player-exists', ...)`
-- Network failure or malformed server answer -> rejects with `NetworkError` or contract `Error`
+- Network failure or malformed server answer -> rejects with `NetworkError` or a contract `Error`
+
+### listSlots
+
+Signature: `listSlots(gameId: string): Promise<readonly SlotListing[]>`
+Serves: SYS-3, SYS-8, SYS-28, SYS-32
+Uses: CON-1 (`GET /api/games/:gameId/slots`), CON-4 (`slotListResponseSchema`)
+Does: Fetches every configured slot in slot order, including readable and broken saves.
+Edge cases:
+
+- New installation -> resolves to the configured number of empty slots
+- Broken save -> returned as a broken slot with its save ID and no summary
+
+Errors:
+
+- Network failure, API error, or invalid response shape -> rejects with `NetworkError`, `ApiError`, or a contract `Error`
+
+### startGame
+
+Signature: `startGame(request: StartGameRequest): Promise<OpenedSave>`
+Serves: SYS-3, SYS-26, SYS-28
+Uses: CON-1 (`POST /api/games/:gameId/slots/:slotNumber`), CON-4 (`startGameRequestSchema`, `openedSaveResponseSchema`), `getDeviceId`
+Does: Checks the outgoing player and options body with `startGameRequestSchema`, then sends it for an empty slot with this device identity and returns the started save.
+Edge cases:
+
+- Empty slot -> returns the new save ID, state, move count 0, and this device as holder
+- Slot filled by another request first -> rejects with `ApiError(409, 'slot-in-use', ...)`
+
+Errors:
+
+- Unknown game, slot, player, or invalid options -> rejects with the server `ApiError` carrying its code and message
+- Network failure or malformed answer -> rejects with `NetworkError` or a contract `Error`
+
+### openSave
+
+Signature: `openSave(address: SaveAddress): Promise<OpenedSave>`
+Serves: SYS-4, SYS-6, SYS-7, SYS-25, SYS-28
+Uses: CON-1 (`POST /api/games/:gameId/slots/:slotNumber/saves/:saveId/open`), CON-4 (`openedSaveResponseSchema`), `getDeviceId`
+Does: Loads the named save and moves its device lock to this device only after the server has read the state.
+Edge cases:
+
+- Readable save -> returns the state and the current move count
+- Save ended, was deleted, or was replaced in its slot -> rejects with `ApiError(410, 'save-gone', ...)`
+- Broken save -> rejects with `ApiError(500, 'broken-save', ...)` and the server leaves the lock alone
+
+Errors:
+
+- Network failure or malformed answer -> rejects with `NetworkError` or a contract `Error`
+
+### deleteSave
+
+Signature: `deleteSave(address: SaveAddress): Promise<void>`
+Serves: SYS-7, SYS-8, SYS-28
+Uses: CON-1 (`DELETE /api/games/:gameId/slots/:slotNumber/saves/:saveId`), `requestWithoutBody`
+Does: Deletes only the save named by the game, slot, and save ID and resolves when the server answers `204`.
+Edge cases:
+
+- Readable or broken save -> deletes the named save and resolves
+- Stale or missing save -> rejects with `ApiError(410, 'save-gone', ...)`
+
+Errors:
+
+- Network failure -> rejects with `NetworkError`
+
+### sendMove
+
+Signature: `sendMove(address: SaveAddress, move: unknown, moveNumber: number): Promise<MoveResponse>`
+Serves: SYS-5, SYS-6, SYS-29
+Uses: CON-1 (`POST /api/games/:gameId/slots/:slotNumber/saves/:saveId/moves`), CON-4 (`moveRequestSchema`, `moveResponseSchema`), `getDeviceId`
+Does: Checks the outgoing move and move number body with `moveRequestSchema`, then sends it with this device identity and returns the applied or game over answer.
+Edge cases:
+
+- Next move -> returns `{ gameOver: false }` or the one recorded result
+- Repeat move -> returns the server's applied answer without a second application
+
+Errors:
+
+- Wrong device -> `ApiError(409, 'opened-elsewhere', ...)`
+- Stale save -> `ApiError(410, 'save-gone', ...)`
+- Out-of-order move -> `ApiError(409, 'move-out-of-order', ...)`
+- Rule refusal -> `ApiError(422, 'move-refused', ...)` with a reason
+- Network failure or malformed answer -> `NetworkError` or a contract `Error`
+
+### listHighScores
+
+Signature: `listHighScores(gameId: string, category: string | null): Promise<readonly GameResult[]>`
+Serves: SYS-9, SYS-26, SYS-30
+Uses: CON-1 (`GET /api/games/:gameId/high-scores`), CON-4 (`highScoresResponseSchema`)
+Does: Fetches ranked readable results, either across every category or for one category.
+Edge cases:
+
+- `category` is `null` -> requests every category and returns the server's order
+- No finished games -> resolves to `[]`
+
+Errors:
+
+- Unknown game or category -> rejects with the server `ApiError`
+- Network failure or malformed answer -> `NetworkError` or a contract `Error`
+
+### listPersonalBests
+
+Signature: `listPersonalBests(gameId: string, playerId: string): Promise<readonly GameResult[]>`
+Serves: SYS-9, SYS-26, SYS-30
+Uses: CON-1 (`GET /api/games/:gameId/personal-bests/:playerId`), CON-4 (`personalBestsResponseSchema`)
+Does: Fetches one player's best readable result in each category.
+Edge cases:
+
+- Player has no finished games -> resolves to `[]`
+- Player ID uses a different letter case -> the server returns the stored player's results
+
+Errors:
+
+- Unknown player or game -> rejects with the server `ApiError`
+- Network failure or malformed answer -> `NetworkError` or a contract `Error`
+
+### new MoveSync
+
+Signature: `new MoveSync(sendMove: SendMove, nextMoveNumber: number, onStatusChange: SaveStatusListener): MoveSync`
+Serves: SYS-5, SYS-6, SYS-29
+Uses: `sendMove` (the injected browser API call)
+Does: Creates a queue for one open save, starting at the server's move count and reporting every save status change.
+Edge cases:
+
+- New save -> no pending moves and status `saved`
+- Queue already has moves -> sends them in order, one at a time
+
+Errors:
+
+- None during construction
+
+### MoveSync.saveMove
+
+Signature: `saveMove(move: unknown): void`
+Serves: SYS-5, SYS-29
+Uses: `sendMove`
+Does: Adds an already-applied move to the queue and starts sending when nothing else is in flight or waiting for a retry.
+Edge cases:
+
+- Sync stopped or finishing unwatched moves -> drops the move instead of saving it
+- Several moves made quickly -> kept in order and sent one at a time
+
+Errors:
+
+- None -> send failures are reported through the save status
+
+### MoveSync.finishPendingMoves
+
+Signature: `finishPendingMoves(): void`
+Serves: SYS-5
+Uses: `sendMove`
+Does: Sends queued moves when the play screen closes without showing further status, and stops on the first failure instead of retrying.
+Edge cases:
+
+- No queued moves -> does nothing
+- Retry timer waiting -> clears it and sends the queued move at once
+
+Errors:
+
+- None
+
+### MoveSync.stop
+
+Signature: `stop(): void`
+Serves: SYS-5, SYS-6, SYS-7
+Uses: None
+Does: Stops sending and drops queued moves when the save must be reloaded or the page no longer holds a save.
+Edge cases:
+
+- Called more than once -> remains stopped and clears one retry timer only once
+
+Errors:
+
+- None
+
+### MoveSync.hasUnsavedMoves
+
+Signature: `get hasUnsavedMoves(): boolean`
+Serves: SYS-5
+Uses: None
+Does: Reports whether any move has not yet reached the server.
+Edge cases:
+
+- Retry waiting or sending -> returns `true`
+- All moves answered -> returns `false`
+
+Errors:
+
+- None
 
 ### new BrowserGameRegistry
 
@@ -220,12 +427,13 @@ Errors:
 ### createBrowserGameRegistry
 
 Signature: `createBrowserGameRegistry(): BrowserGameRegistry<BrowserGame>`
-Serves: SYS-1, SYS-25
+Serves: SYS-1, SYS-3, SYS-9, SYS-25
 Uses: None
-Does: Creates the unified browser game registry populated with the Number Game and the Block Game.
+Does: Creates the unified browser game registry populated with the Number Game and the Block Game, including their categories and detail formatters.
 Edge cases:
 
 - Called on app startup -> registers `number-game` first and `block-game` second
+- Number Game -> categories Easy, Normal, Hard; Block Game -> the single category All games
 
 Errors:
 
@@ -236,10 +444,11 @@ Errors:
 Signature: `Component<Record<string, never>>` (Svelte component `App.svelte`)
 Serves: SYS-1, SYS-25, SYS-36
 Uses: CON-1 (through child pages)
-Does: Renders the persistent site header containing the `Game Dashboard` link to `/`, resolves the current path via `startRouter`, `parseRoute`, and `createBrowserGameRegistry`, and mounts `DashboardPage`, `GamePage`, or `NotFoundPage` with no sign-in UI.
+Does: Renders the persistent site header containing the `Game Dashboard` link to `/`, resolves the current path via `startRouter`, `parseRoute`, and `createBrowserGameRegistry`, and mounts the dashboard, game, play, outdated play link, or not-found page with no sign-in UI.
 Edge cases:
 
 - Unknown URL path or unknown `gameId` -> renders `NotFoundPage` while keeping the header link back to `/`
+- Play path whose save ID is not a lowercase UUID -> renders `NotFoundPage`
 - Runtime render error in a child page -> caught by `<svelte:boundary>` and shows `Something went wrong` with `Try again` and `Dashboard` links
 
 Errors:
@@ -262,18 +471,56 @@ Errors:
 
 ### GamePage
 
-Signature: `Component<{ readonly game: BrowserGame }>` (Svelte component `GamePage.svelte`)
-Serves: SYS-1, SYS-2, SYS-25, SYS-36
-Uses: CON-1 (through `PlayerPicker`)
-Does: Renders the selected game's heading, description, and the `PlayerPicker` section directly on both game pages for M1 so players can create or select an identity without passwords (save slots and leaderboards are added in M2).
+Signature: `Component<{ readonly game: SavedBrowserGame }>` (Svelte component `GamePage.svelte`)
+Serves: SYS-1, SYS-3, SYS-4, SYS-7, SYS-8, SYS-9, SYS-25, SYS-36
+Uses: CON-1 (through `SaveSlotList`, `NewGameSetup`, `GameLeaderboard`), `navigate`
+Does: Renders the game heading and description together with its leaderboard, save slots, and new-game setup; continuing a readable save or starting a game navigates to that save's play page.
 Edge cases:
 
-- Opened via `/games/number-game`, `/games/block-game`, or compatibility paths `/new`, `/load`, `/high-scores` -> shows the matching game title, description, and `PlayerPicker`
-- Player picked or created via `PlayerPicker` -> displays the selected player ID on the page
+- Opened via `/games/number-game`, `/games/block-game`, or compatibility paths `/new`, `/load`, `/high-scores` -> shows the matching game page
+- Empty slot selected -> shows `NewGameSetup` for that slot and leaves the slot list in place
+- New game started -> navigates to `/games/:gameId/slots/:slotNumber/saves/:saveId`
+- Readable save selected -> navigates to its play page
+- Broken save -> remains in the slot list with its Delete control and cannot be continued
+- Starting a game in a slot filled meanwhile -> shows the server message and keeps the setup open
+- M1 page-level player picker -> replaced by the new-game setup flow, so the M1 GamePage assertions about that picker are superseded while the title, description, and no-sign-in checks remain
 
 Errors:
 
-- Player list load or create failure -> surfaced inline inside `PlayerPicker` in `role="alert"` without crashing the page
+- Slot list, leaderboard, personal best, or start failure -> shown inline in `role="alert"` without crashing the page
+
+### PlayPage
+
+Signature: `Component<{ readonly game: SavedBrowserGame; readonly slotNumber: number; readonly saveId: string }>` (Svelte component `PlayPage.svelte`)
+Serves: SYS-1, SYS-4, SYS-5, SYS-6, SYS-7, SYS-25, SYS-29
+Uses: CON-1 (`openSave`, `sendMove`), CON-2 or CON-3 (through the game's play screen)
+Does: Opens the named save and the game's lazy play screen together, builds a `MoveSync` from the returned move count, passes every accepted move to the queue, and shows the save status banner above the screen.
+Edge cases:
+
+- Save opens -> shows the game name, slot, player, current state, and the play screen
+- Retry, opened-elsewhere, save-gone, or out-of-sync status -> shows the matching banner actions and disables the play screen once saving stops
+- Save ended, was deleted, or was replaced -> shows the game over notice with Save Slots and Dashboard and no reload control
+- API unreachable -> shows `Could not load slot N: <message>` with `Try again` and `Save Slots`
+- Leaving with queued moves -> sends them once through `finishPendingMoves`; a browser unload with unsaved moves asks for confirmation
+
+Errors:
+
+- Open failure -> displayed in `role="alert"` with the retry and save slot actions
+- Save failure -> reported through `MoveSync` and `SaveStatusBanner`
+
+### OutdatedPlayLinkPage
+
+Signature: `Component<{ readonly game: BrowserGame }>` (Svelte component `OutdatedPlayLinkPage.svelte`)
+Serves: SYS-7, SYS-25
+Uses: None
+Does: Shows that a slot-only link cannot name its game, opens nothing, and offers the game's save slots and the dashboard.
+Edge cases:
+
+- Any slot-only play path -> no API request and no game open
+
+Errors:
+
+- None
 
 ### NotFoundPage
 
@@ -292,7 +539,7 @@ Errors:
 ### PlayerPicker
 
 Signature: `Component<{ readonly onPick: (playerId: string) => void }>` (Svelte component `PlayerPicker.svelte`)
-Serves: SYS-2, SYS-26, SYS-36
+Serves: SYS-2, SYS-3, SYS-26, SYS-36
 Uses: CON-1 (`listPlayerIds`, `createPlayer`), CON-4 (`createPlayerRequestSchema`, `createPlayerResponseSchema`, `playerListResponseSchema`)
 Does: Loads and displays existing player IDs as selectable buttons with no password field, and submits a typed new player ID without silently trimming whitespace so leading or trailing spaces are refused.
 Edge cases:
@@ -303,50 +550,192 @@ Edge cases:
 
 Errors:
 
-- Invalid player ID (empty, leading/trailing space, double space, over 24 characters) or `409 player-exists` -> displays the error in `role="alert"` and keeps the player list unchanged
+- Invalid player ID (empty, leading or trailing space, double space, over 24 characters) or `409 player-exists` -> displays the error in `role="alert"` and keeps the player list unchanged
 - Player list fetch fails -> displays the error in `role="alert"` with a `Try again` button
+
+### SaveSlotList
+
+Signature: `Component<{ readonly game: BrowserGame; readonly onPickEmptySlot: (slotNumber: number) => void; readonly onPickSave: (slotNumber: number, saveId: string) => void }>` (Svelte component `SaveSlotList.svelte`)
+Serves: SYS-3, SYS-4, SYS-7, SYS-8, SYS-28, SYS-32
+Uses: CON-1 (`listSlots`, `deleteSave`), CON-4 (`slotListResponseSchema`)
+Does: Loads every slot in slot order, shows an empty slot with a New Game control, a readable save with its player, score, game details, last played time, Continue and Delete controls, and a broken save with its player, last played time, broken marker, and Delete control.
+Edge cases:
+
+- Empty slot -> New Game calls `onPickEmptySlot(slotNumber)`
+- Readable save -> Continue calls `onPickSave(slotNumber, saveId)`
+- Broken save -> shows no summary and no Continue, but Delete uses its save ID
+- Delete confirmed -> deletes only that save and reloads the list
+- Delete cancelled -> leaves the list unchanged
+- Slot list reload -> reflects a save that ended, was deleted, or was replaced
+
+Errors:
+
+- Slot list fetch fails -> shows the error in `role="alert"` with a working `Try again` button
+- Delete fails (including `save-gone`) -> shows the error in `role="alert"` and reloads the list
+
+### NewGameSetup
+
+Signature: `Component<{ readonly game: SavedBrowserGame; readonly slotNumber: number; readonly onStarted: (saveId: string) => void; readonly onCancel: () => void }>` (Svelte component `NewGameSetup.svelte`)
+Serves: SYS-3, SYS-28
+Uses: CON-1 (`startGame`), CON-4 (start schemas), CON-2 or CON-3 (game options form)
+Does: Collects a player ID and the game's options for one empty slot, starts the game, and calls `onStarted` with the new save ID.
+Edge cases:
+
+- Player picked -> moves to the game's options step and downloads the options form lazily
+- Starting -> shows progress and hides the back and player controls
+- Start succeeds -> calls `onStarted(saveId)`
+- Slot filled meanwhile -> shows the server message and returns to the options step without replacing the other save
+- Pick another player -> returns to the player step
+- Back to save slots -> calls `onCancel`
+
+Errors:
+
+- Options form load fails -> shows the error in `role="alert"` with a `Try again` button
+- Start fails -> shows the error in `role="alert"` and keeps the chosen player and options step
+
+### GameLeaderboard
+
+Signature: `Component<{ readonly game: BrowserGame }>` (Svelte component `GameLeaderboard.svelte`)
+Serves: SYS-9, SYS-30
+Uses: CON-1 (`listPlayerIds`, `listHighScores`, `listPersonalBests`)
+Does: Shows the game's top readable results with a category filter when the game has more than one category, and a player picker that shows that player's personal bests.
+Edge cases:
+
+- More than one category -> shows All plus each category label; selecting one reloads the table
+- One category -> shows no category filter and always uses that category
+- No player picked -> shows only the leaderboard
+- Player picked -> shows personal bests for that player
+
+Errors:
+
+- Player list fetch fails -> shows the error in `role="alert"` while the leaderboard keeps working
+
+### TopResultsTable
+
+Signature: `Component<{ readonly game: BrowserGame; readonly category: string | null }>` (Svelte component `TopResultsTable.svelte`)
+Serves: SYS-9, SYS-30
+Uses: CON-1 (`listHighScores`), CON-4 (`highScoresResponseSchema`)
+Does: Loads ranked readable results for the selected category and renders rank, player, score, formatted details, and finish date.
+Edge cases:
+
+- `category` is `null` -> shows every category
+- No results -> shows the empty message
+- Completed game rows -> one player ID per row from the result's singular `playerId`
+
+Errors:
+
+- High score fetch fails -> shows the error in `role="alert"`
+
+### PersonalBestsList
+
+Signature: `Component<{ readonly game: BrowserGame; readonly playerId: string }>` (Svelte component `PersonalBestsList.svelte`)
+Serves: SYS-9, SYS-30
+Uses: CON-1 (`listPersonalBests`), CON-4 (`personalBestsResponseSchema`)
+Does: Loads and renders one player's best readable result in each category with the category label, score, details, and finish date.
+Edge cases:
+
+- No finished games -> shows the empty message
+- Several categories -> renders each result in the server's category order
+
+Errors:
+
+- Personal best fetch fails -> shows the error in `role="alert"`
+
+### SaveStatusBanner
+
+Signature: `Component<{ readonly status: SaveStatus; readonly gameId: string; readonly onReload: () => void }>` (Svelte component `SaveStatusBanner.svelte`)
+Serves: SYS-5, SYS-6, SYS-7
+Uses: None
+Does: Shows no banner while saved or saving, a retry banner with the failed message and the keep-open advice, an opened-elsewhere notice with `Continue here` and `Dashboard`, a save-gone notice with `Save Slots` and `Dashboard`, and an out-of-sync notice with `Reload game` and `Dashboard`.
+Edge cases:
+
+- `saved` or `saving` -> renders nothing
+- `opened-elsewhere` -> `Continue here` calls `onReload` and takes the lock back
+- `save-gone` -> offers no reload control
+- `out-of-sync` -> `Reload game` calls `onReload`
+
+Errors:
+
+- None -> the banner only presents a status it was given
+
+### SaveGoneNotice
+
+Signature: `Component<{ readonly gameId: string; readonly message: string }>` (Svelte component `SaveGoneNotice.svelte`)
+Serves: SYS-7, SYS-25
+Uses: None
+Does: Shows the supplied explanation with `Save Slots` and `Dashboard` links and no reload control.
+Edge cases:
+
+- Save ended, was deleted, or was replaced -> both links work and no game is opened
+
+Errors:
+
+- None
 
 ### Route and PageRoute
 
 Fields:
 
-- `Route`: `{ readonly page: 'dashboard' } | { readonly page: 'game'; readonly gameId: string } | { readonly page: 'not-found' }` (play and outdated-play-link variants are added in M2)
-- `PageRoute`: `{ readonly page: 'dashboard' } | { readonly page: 'game'; readonly gameId: string }`
+- `Route`: `{ page: 'dashboard' } | { page: 'game'; gameId: string } | { page: 'play'; gameId: string; slotNumber: number; saveId: string } | { page: 'outdated-play-link'; gameId: string } | { page: 'not-found' }`
+- `PageRoute`: `Exclude<Route, { page: 'not-found' } | { page: 'outdated-play-link' }>`
 
 ### ApiRequest
 
 Fields:
 
-- `method`: `'GET' | 'POST'` - HTTP method (`DELETE` is added in M2)
+- `method`: `'GET' | 'POST' | 'DELETE'` - HTTP method
 - `path`: `string` - same-origin request path
 - `body`: `unknown` - optional JSON request body
 - `requestSchema`: `TSchema | undefined` - optional API Contract schema checked before sending `body`
 - `deviceId`: `string | undefined` - optional `x-device-id` header value checked against `deviceIdSchema`
 
-### ApiError
+### ApiError and NetworkError
 
 Fields:
 
-- `name`: `'ApiError'` - error class name
-- `status`: `number` - HTTP status code
-- `errorCode`: `string` - machine-readable error code or `'unexpected-error'`
-- `message`: `string` - human-readable message from the server or status fallback
-- `reason`: `string | null` - optional refusal reason or `null`
+- `ApiError`: `name 'ApiError'`, `status`, `errorCode`, `message`, and `reason: string | null`
+- `NetworkError`: `name 'NetworkError'` and a readable connection message
 
-### NetworkError
+### SendMove and SaveStatusListener
 
 Fields:
 
-- `name`: `'NetworkError'` - error class name for unreachable server or transport failures
-- `message`: `string` - readable connection error message
+- `SendMove`: `(move: unknown, moveNumber: number) => Promise<unknown>` - bound by `PlayPage` to the opened save's address before it is passed to `MoveSync`
+- `SaveStatusListener`: `(status: SaveStatus) => void` - receives every status change from `MoveSync`
 
-### BrowserGame
+### SaveStatus
 
 Fields:
 
-- `id`: `string` - unique game ID matching the server registry (`number-game`, `block-game`)
-- `name`: `string` - display title shown on the dashboard and game page
-- `description`: `string` - short description shown on the dashboard and game page (high score category display labels and lazy play/options loaders are added in M2)
+- `{ kind: 'saved' }` - every move reached the server
+- `{ kind: 'saving' }` - a move is being sent
+- `{ kind: 'retrying'; message: string }` - a retryable failure is being retried
+- `{ kind: 'opened-elsewhere' }` - another device took the save lock
+- `{ kind: 'save-gone' }` - the slot no longer holds this save
+- `{ kind: 'out-of-sync'; message: string }` - the server refused the last move
+
+### BrowserGame, SavedBrowserGame, CategoryOption, and DetailField
+
+Fields:
+
+- `BrowserGame`: `SavedBrowserGame`
+- `SavedBrowserGame`: `id`, `name`, `description`, `categories: readonly CategoryOption[]`, `describeDetails(details: SummaryDetails): readonly DetailField[]`, `loadNewGameOptionsForm(): Promise<Component<NewGameOptionsFormProps>>`, and `loadPlayScreen(): Promise<Component<PlayScreenProps>>`
+- `CategoryOption`: `id` and display `label`
+- `DetailField`: display `label` and formatted `value`
+
+### NewGameOptionsFormProps and PlayScreenProps
+
+Fields:
+
+- `NewGameOptionsFormProps`: `onSubmit: (options: unknown) => void` - hands the game-specific options to `NewGameSetup`
+- `PlayScreenProps`: `storedState: unknown`, `saveMove: (move: unknown) => void`, `newGamePath: string`, and `dashboardPath: string`
+
+### SaveAddress and StartGameRequest
+
+Fields:
+
+- `SaveAddress`: `gameId`, `slotNumber`, and `saveId`
+- `StartGameRequest`: `gameId`, `slotNumber`, `playerId`, and game-specific `options`
 
 ## OWNED DATA
 
@@ -369,18 +758,45 @@ interface AppNavigationState {
 }
 
 interface GamePageState {
+  setupSlotNumber: number | null;
+}
+
+interface SaveSlotListState {
+  slotsRequest: Promise<readonly SlotListing[]>;
+  deleteError: string | null;
+}
+
+interface NewGameSetupState {
+  step: { kind: 'player' } | { kind: 'options'; playerId: string } | { kind: 'starting'; playerId: string };
+  startError: string | null;
+}
+
+interface GameLeaderboardState {
+  selectedCategory: string | null;
   selectedPlayerId: string | null;
 }
 
-interface PlayerPickerState {
-  playersRequest: Promise<readonly string[]>;
-  newPlayerId: string;
-  createError: string | null;
-  isCreating: boolean;
+interface PlayPageState {
+  saveStatus: SaveStatus;
+  currentSync: MoveSync | null;
 }
 ```
 
-Holds the active URL route resolved by `App.svelte`, the selected player on `GamePage.svelte`, and the form/loading/error state inside `PlayerPicker.svelte` (`SYS-1`, `SYS-2`, `SYS-25`).
+Holds the active URL route resolved by `App.svelte`, the empty slot being set up, slot and form loading state, leaderboard filters, and the open game's save status (`SYS-1`, `SYS-3`, `SYS-9`, `SYS-25`). In `GameLeaderboardState`, a null category means All and a null player means no player is picked yet.
+
+### Pending move queue
+
+```ts
+interface MoveQueue {
+  pendingMoves: unknown[];
+  nextMoveNumber: number;
+  failedAttempts: number;
+  retryTimer: ReturnType<typeof setTimeout> | null;
+  status: SaveStatus;
+}
+```
+
+Holds the moves the browser has already applied but the server has not yet answered, their shared move number, the retry attempt, and the current save status (`SYS-5`, `SYS-6`, `SYS-29`).
 
 ### Browser game registry
 
@@ -389,26 +805,61 @@ Holds the active URL route resolved by `App.svelte`, the selected player on `Gam
 Map<string, BrowserGame>
 ```
 
-Holds the registered browser games (`number-game` and `block-game`) with their display names and descriptions (`SYS-1`, `SYS-25`).
+Holds the registered browser games (`number-game` and `block-game`) with display names, descriptions, category labels, detail formatters, and lazy loaders (`SYS-1`, `SYS-3`, `SYS-9`, `SYS-25`).
 
-Schemas for the browser working copy of an open game, pending move queue, high score category display labels, and device-local mute choice are deferred to M2 through M5.
+### Browser working copy of the open game
+
+```ts
+// Inside each game's play screen
+interface OpenGameDisplayState {
+  state: unknown;
+  pendingSelection: unknown;
+}
+```
+
+Holds the game state parsed from the opened save and the player's transient selection so the screen updates before the server answers (`SYS-4`, `SYS-5`, `SYS-29`).
 
 ## UNIT TESTS
 
 - routing/routes: parses `/`, `/games/:gameId`, and compatibility paths `/new`, `/load`, and `/high-scores`, and round-trips `routePath`
-- routing/routes: maps unknown paths and broken percent-encoding to `not-found`
+- routing/routes: parses a play path with a valid slot and lowercase UUID save ID, maps a slot-only path to `outdated-play-link`, and maps an invalid slot, uppercase save ID, unknown path, or broken encoding to `not-found`
 - routing/router: intercepts plain same-origin link clicks, ignores modified or external links, responds to `popstate`, updates history via `navigate`, and cleans up global listeners on stop
 - api/device-id: generates and persists a valid 32-hex device ID matching `deviceIdSchema` and replaces an invalid stored ID
 - api/device-id: propagates storage errors without swallowing them when reading or writing fails
 - api/api-request: sends JSON bodies and validated `x-device-id` headers, validates responses, formats errors via `describeError`, and rejects invalid outgoing request bodies or device IDs before calling `fetch`
 - api/api-request: maps error JSON bodies to `ApiError` (with optional `reason`), non-JSON error responses to `unexpected-error`, malformed success bodies to a contract error, and fetch failures to `NetworkError`
-- api/game-server-api: lists player IDs, creates valid player IDs, rejects invalid player IDs locally before `fetch`, and propagates `409 player-exists` as `ApiError`
+- api/api-request: sends a delete without a success body and rejects a failed delete with `ApiError`
+- api/game-server-api: lists and creates player IDs, rejects invalid player IDs locally before `fetch`, and propagates `409 player-exists` as `ApiError`
+- api/game-server-api: lists slots, starts a game with this device identity, opens a save, deletes a save, and sends a numbered move to the right paths with the right schemas
+- api/game-server-api: requests high scores with and without a category and requests personal bests for an encoded player ID
+- saving/move-sync: sends queued moves in order, keeps the same move number across a retry, and reports `saving` then `saved`
+- saving/move-sync: retries a network or server failure after 1, 2, 5, and then 10 seconds, repeating 10 seconds until it succeeds, and clears the retry status on success
+- saving/move-sync: stops on `opened-elsewhere`, `save-gone`, and other API refusals, reports the matching status, and drops queued moves after `stop`
+- saving/move-sync: `finishPendingMoves` sends queued moves once without retrying and `hasUnsavedMoves` reflects the queue
 - games/browser-game-registry: lists registered games in order, finds games by ID, returns `null` for unknown IDs, and throws on duplicate IDs
-- games/create-browser-game-registry: registers both `number-game` and `block-game` with their names and descriptions
-- App.svelte: renders the persistent `Game Dashboard` header link, routes between dashboard, game pages (including compatibility URLs), and not-found page for unknown paths or game IDs, with no sign-in UI
+- games/create-browser-game-registry: registers both `number-game` and `block-game` with their names, descriptions, categories, and detail formatters
+- App.svelte: renders the persistent `Game Dashboard` header link, routes between dashboard, game pages (including compatibility URLs), play pages, outdated play links, and not-found page for unknown paths, save IDs, or game IDs, with no sign-in UI
 - App.svelte: catches a child render error in the error boundary, shows the error in `role="alert"` via `describeError`, and offers `Try again` and `Dashboard` links
 - pages/DashboardPage.svelte: renders both registered games with their names, descriptions, and links to `/games/number-game` and `/games/block-game`
-- pages/GamePage.svelte: renders the game title, description, and `PlayerPicker` entry point, shows the picked player ID, and surfaces player list errors without crashing
+- pages/GamePage.svelte: renders the game title, description, leaderboard, and slot list together and shows the new-game setup for an empty slot
+- pages/GamePage.svelte: navigates to the play path when a readable save is continued or a new game starts, and keeps the setup open with the server message when a slot is already in use
+- pages/PlayPage.svelte: opens the named save and play screen, passes accepted moves to the save queue, and shows the game name, slot, player, and save status
+- pages/PlayPage.svelte: shows the game over notice for a missing save, the retry load message for an unreachable server, and the matching notice for each stopped save status
+- pages/OutdatedPlayLinkPage.svelte: explains that the slot-only link opens no game and offers the save slots and dashboard
 - pages/NotFoundPage.svelte: renders the not-found heading and a link back to `/`
 - components/PlayerPicker.svelte: lists existing players for selection without passwords, creates a valid new player, and refuses empty, leading-space, double-space, over-24-character, or duplicate names while keeping the player list unchanged
 - components/PlayerPicker.svelte: shows the empty-list message when no players exist and shows an error alert with a working `Try again` button when loading players fails
+- components/SaveSlotList.svelte: lists configured slots in order, shows an empty slot with New Game, and shows a readable save with player, score, details, last played time, Continue, and Delete
+- components/SaveSlotList.svelte: shows a broken save with its player, last played time, Delete, and no summary or Continue, and deletes only that save after confirmation
+- components/SaveSlotList.svelte: shows a load error with a working `Try again` button and a delete error in `role="alert"` while reloading the list
+- components/NewGameSetup.svelte: collects a player and the game's options for the empty slot and calls `onStarted` with the new save ID
+- components/NewGameSetup.svelte: shows a slot-in-use or other start error and returns to the options step without replacing the other save, and returns to the player step or slot list on request
+- components/NewGameSetup.svelte: loads the game options lazily and shows a load error in `role="alert"` with a working `Try again` button when the options form fails
+- components/GameLeaderboard.svelte: shows All and each category when the game has several categories, shows no filter for a single category, and loads personal bests after a player is picked
+- components/GameLeaderboard.svelte: shows a player-list fetch error in `role="alert"` while the leaderboard keeps working
+- components/TopResultsTable.svelte: renders ranked results best first with one player ID per row, the formatted details and date, and the empty message
+- components/TopResultsTable.svelte: shows an error in `role="alert"` when high scores cannot be loaded
+- components/PersonalBestsList.svelte: renders the best result per category in category order with labels, details, and date, and shows the empty message for a player with no finished games
+- components/PersonalBestsList.svelte: shows an error in `role="alert"` when personal bests cannot be loaded
+- components/SaveStatusBanner.svelte: renders nothing while saved or saving and shows the exact retry, opened-elsewhere, save-gone, and out-of-sync notices with their actions
+- components/SaveGoneNotice.svelte: shows the supplied message with working Save Slots and Dashboard links and no reload control

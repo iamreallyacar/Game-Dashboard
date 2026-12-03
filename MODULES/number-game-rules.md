@@ -1,0 +1,270 @@
+# Number Game Rules
+
+Component: Number Game Rules in `ARCHITECTURE.md`
+
+## MODULES
+
+- `game-id`: Exports the single game ID used by the server registry and browser registry. Public.
+- `game-state`: Defines the fixed board width, cell index, and the complete stored game state. Public.
+- `difficulty`: Defines the difficulty IDs, their Add Numbers, hint, and opening pair presets, and the difficulty check. Public.
+- `new-game`: Creates a first stage from a difficulty and seed. Public.
+- `match`: Applies a baseline match of two numbered cells and returns the new state or a refusal reason. Public.
+- `move`: Defines every move the server can receive and dispatches it to its rule. Public.
+- `parse-game-state`: Checks an upgraded stored game state and returns it typed or throws. Public.
+- `summary`: Builds and checks the score, category, and detail fields used for save slots and high scores. Public.
+- `stored-format-upgrades`: Holds the append-only state and summary detail upgrade lists. Public.
+- `find-pair`: Finds valid pairs and exposes the game over check used when a move ends a game. Public.
+- `cell`: Defines a digit and an empty cell. Public.
+- `board`: Reads rows and columns, counts numbers, and removes empty rows. Private.
+- `pair`: Decides whether two digits pair. Private.
+- `line-of-sight`: Checks row, column, diagonal, and reading-order paths without wrapping. Private.
+- `scoring`: Holds match, empty-row, and stage-clear points. Private.
+- `stage-clear`: Adds the stage bonus, advances the stage, and fills the next board. Private.
+- `stage-board`: Builds clearable starting boards with the right number of opening pairs. Private.
+- `solution-plan`, `planned-pair-digits`, `added-numbers-candidate`, and `clear-search`: Support the starting board and Add Numbers searches. Private.
+- `add-numbers` and `hint`: Apply the other move variants accepted by the move route. Private.
+- `index`: Re-exports the public game rules from `@local/number-game`. Public.
+
+## PUBLIC INTERFACE
+
+### createGame
+
+Signature: `createGame(options: NewGameOptions): GameState`
+Serves: CON-2, CON-5, SYS-3, SYS-4, SYS-28
+Uses: CON-10 (seeded random draws for the starting board)
+Does: Creates stage 1 for the chosen difficulty from `options.seed`, with the preset's Add Numbers uses and hints, an opening board of 10 wide rows, and the generator state that follows it.
+Edge cases:
+
+- Easy -> 8 Add Numbers uses, unlimited hints, and a 5 to 6 open pair starting board
+- Normal -> 5 Add Numbers uses, 3 hints, and a 3 to 4 open pair starting board
+- Hard -> 3 Add Numbers uses, no hints, and a 1 to 2 open pair starting board
+- Same seed and difficulty -> same board and generator state on the browser and the server
+
+Errors:
+
+- Difficulty is not a known ID -> the TypeScript type prevents the call; at the server boundary the options schema returns `invalid-options`
+
+### applyMatch
+
+Signature: `applyMatch(state: GameState, firstIndex: CellIndex, secondIndex: CellIndex): MatchResult`
+Serves: CON-2, CON-5, SYS-5, SYS-29
+Uses: CON-8 (stored field and whole-number checks through state parsing)
+Does: Checks that two cells hold a pair with line of sight, clears them, removes rows that became fully empty, adds the pair and row points, and advances the stage when the board empties.
+Edge cases:
+
+- Valid pair in a row, column, diagonal, or across a reading-order edge -> clears both cells
+- Clearing the last two numbers -> adds the stage bonus, advances the stage, fills the next board, and restores the preset's uses and hints
+- A fully empty row -> removed, and the rows below move up
+- A partly filled row -> keeps every remaining number in its column
+
+Errors:
+
+- Non-integer or out-of-board index -> returns `{ accepted: false, reason: 'cell-out-of-range' }`
+- Same cell selected twice -> returns `same-cell`
+- Either cell is empty -> returns `empty-cell`
+- Digits do not pair -> returns `not-a-pair`
+- Another number blocks the path -> returns `no-line-of-sight`
+- None of the refusals change the state
+
+### applyMove
+
+Signature: `applyMove(state: GameState, move: NumberGameMove): MoveResult`
+Serves: CON-2, CON-5, SYS-5, SYS-29
+Uses: CON-10 (random draws for Add Numbers moves when that variant is used)
+Does: Applies one move variant with its own rule and returns the accepted state or the rule's refusal reason.
+Edge cases:
+
+- `{ type: 'match', firstIndex, secondIndex }` -> applies `applyMatch`
+- `{ type: 'add-numbers' }` -> applies the Add Numbers rule
+- `{ type: 'hint' }` -> applies the hint rule
+- A refusal -> returns the same state unchanged to the caller
+
+Errors:
+
+- None -> every rule refusal is returned as `{ accepted: false, reason }`
+
+### parseGameState
+
+Signature: `parseGameState(value: unknown): GameState`
+Serves: CON-5, SYS-4, SYS-8, SYS-28, SYS-29
+Uses: CON-8 (`readStoredFields`, `findUnknownField`, `isWholeNumberAtLeast`)
+Does: Checks that an upgraded stored value has exactly the Number Game fields, a valid board, score, stage, difficulty, remaining uses, hints, and generator state, and returns it typed. The random state is checked as a whole number from 0 to 4294967295 with the shared whole-number check plus that upper bound.
+Edge cases:
+
+- Valid saved state -> returns the typed state without copying unrelated fields
+- Unknown field -> fails at the field name
+- Cells that are not digits or null, a length that is not whole rows of 10, or a fully empty row -> fails with the first problem
+- Negative or fractional score, stage below 1, wrong difficulty, uses above the preset, hints above the preset or not `unlimited` on Easy, or random state outside 0 to 4294967295 -> fails with the first problem
+
+Errors:
+
+- Any invalid stored value -> throws `InvalidGameStateError` naming the first problem
+
+### summarizeGame
+
+Signature: `summarizeGame(state: GameState): NumberGameSummary`
+Serves: CON-5, CON-2, SYS-3, SYS-4, SYS-8, SYS-9, SYS-29
+Uses: None
+Does: Returns the score, the difficulty as the category, and details containing the stage and difficulty.
+Edge cases:
+
+- Any valid state -> returns `{ score, category: difficulty, details: { stage, difficulty } }`
+
+Errors:
+
+- None
+
+### parseSummaryDetails
+
+Signature: `parseSummaryDetails(value: unknown): NumberGameSummaryDetails`
+Serves: CON-5, SYS-8, SYS-9, SYS-30
+Uses: CON-8 (`readStoredFields`, `findUnknownField`, `isWholeNumberAtLeast`)
+Does: Checks stored result details and returns them typed, accepting exactly `stage` and `difficulty`.
+Edge cases:
+
+- `stage` is a whole number of 1 or more and `difficulty` is `easy`, `normal`, or `hard` -> returns the typed details
+- Extra field -> fails naming it
+- `stage` below 1, fractional, or a string -> fails
+- Unknown difficulty -> fails
+
+Errors:
+
+- Any invalid value -> throws `InvalidSummaryDetailsError` naming the first problem
+
+### isGameOver
+
+Signature: `isGameOver(state: GameState): boolean`
+Serves: CON-5, SYS-9, SYS-29
+Uses: None
+Does: Reports whether no pair has line of sight and no Add Numbers uses remain.
+Edge cases:
+
+- A valid pair exists -> returns `false`
+- No pair exists but Add Numbers remains -> returns `false`
+- No pair and no Add Numbers -> returns `true`
+
+Errors:
+
+- None
+
+### GAME_STATE_UPGRADES and SUMMARY_DETAILS_UPGRADES
+
+Signature: `GAME_STATE_UPGRADES: readonly StoredFormatUpgrade[]` and `SUMMARY_DETAILS_UPGRADES: readonly StoredFormatUpgrade[]`
+Serves: CON-5, SYS-8, SYS-30
+Uses: CON-8 (`StoredFormatUpgrade`, `readStoredFields`)
+Does: Holds the append-only upgrade steps for stored game states and summary details, applied in order before the value is checked.
+Edge cases:
+
+- Version 1 value with width 10 -> removes the stored width and yields the current shape
+- Version 1 value with another width -> cannot be upgraded, so the value is reported as broken
+- Value with no stored width -> cannot be upgraded when the width field is required by that step
+
+Errors:
+
+- An upgrade that receives a non-object or an unsupported width -> throws, and the server reports the stored value as broken
+
+### NUMBER_GAME_ID
+
+Signature: `NUMBER_GAME_ID = 'number-game'`
+Serves: CON-2, CON-5, SYS-3, SYS-9
+Uses: None
+Does: Names the game in its URL, server registry entry, and browser registry entry.
+Edge cases:
+
+- Used by the server registry, browser registry, and every game URL -> all three use the same `number-game` string
+
+Errors:
+
+- None
+
+### DIFFICULTY_IDS, DIFFICULTY_PRESETS, DifficultyId, and HintAllowance
+
+Fields:
+
+- `DIFFICULTY_IDS`: `readonly ['easy', 'normal', 'hard']` - category order and options
+- `DIFFICULTY_PRESETS`: per difficulty `addNumbersUsesPerStage`, `hintsPerStage`, `startingOpenPairsRange`, and `startingBoardChainChance`
+- `DifficultyId`: `'easy' | 'normal' | 'hard'`
+- `HintAllowance`: `number | 'unlimited'`
+
+### Cell and Digit
+
+Fields:
+
+- `Digit`: `1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9`
+- `Cell`: `Digit | null` - a numbered cell or an empty cell
+
+### GameState, NewGameOptions, and CellIndex
+
+Fields:
+
+- `GameState`: `cells: readonly Cell[]`, `score: number`, `stage: number`, `difficulty: DifficultyId`, `addNumbersLeft: number`, `hintsLeft: HintAllowance`, and `randomState: RandomState`
+- `NewGameOptions`: `difficulty: DifficultyId` and `seed: number`
+- `CellIndex`: `number` - position in reading order starting at 0
+
+### NumberGameMove, MoveResult, and MatchResult
+
+Fields:
+
+- `NumberGameMove`: `{ type: 'match'; firstIndex: CellIndex; secondIndex: CellIndex } | { type: 'add-numbers' } | { type: 'hint' }`
+- `MoveResult`: `{ accepted: true; state: GameState } | { accepted: false; reason: MoveRefusal }`
+- `MatchResult`: `{ accepted: true; state: GameState; removedRowCount: number; stageCleared: boolean } | { accepted: false; reason: MatchRefusal }`
+- `MatchRefusal`: `'cell-out-of-range' | 'same-cell' | 'empty-cell' | 'not-a-pair' | 'no-line-of-sight'`
+- `MoveRefusal`: `MatchRefusal | 'no-uses-left' | 'no-hints-left' | 'no-pair-available'`
+
+### NumberGameSummary and NumberGameSummaryDetails
+
+Fields:
+
+- `NumberGameSummary`: `score: number`, `category: DifficultyId`, and `details: NumberGameSummaryDetails`
+- `NumberGameSummaryDetails`: `stage: number` and `difficulty: DifficultyId`
+
+## OWNED DATA
+
+### Number Game state
+
+```ts
+export interface GameState {
+  readonly cells: readonly (1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | null)[];
+  readonly score: number;
+  readonly stage: number;
+  readonly difficulty: 'easy' | 'normal' | 'hard';
+  readonly addNumbersLeft: number;
+  readonly hintsLeft: number | 'unlimited';
+  readonly randomState: number;
+}
+```
+
+Holds the whole Number Game save as plain JSON: the 10-wide board, score, stage, difficulty, remaining uses and hints, and the seeded generator state (`SYS-3`, `SYS-4`, `SYS-5`, `SYS-29`).
+
+### Number Game result details
+
+```ts
+export type NumberGameSummaryDetails = {
+  readonly stage: number;
+  readonly difficulty: 'easy' | 'normal' | 'hard';
+};
+```
+
+Holds the two facts shown beside a Number Game result and stored with its high score (`SYS-8`, `SYS-9`, `SYS-30`).
+
+### Stored format versions
+
+```ts
+export const GAME_STATE_UPGRADES: readonly StoredFormatUpgrade[];
+export const SUMMARY_DETAILS_UPGRADES: readonly StoredFormatUpgrade[];
+// Current version = list length + 1
+```
+
+Holds the append-only upgrade chain for saved states and result details, so an older record is upgraded before checking and a newer one is reported as broken (`SYS-8`, `SYS-30`).
+
+## UNIT TESTS
+
+- new-game: creates stage 1 with a 10-wide board, the preset's Add Numbers uses and hints, difficulty, score 0, and the generator state for the seed; the same seed gives the same board
+- parse-game-state: accepts a valid saved state with digits, empty cells, whole-row length, known difficulty, allowed uses and hints, and a valid random state
+- parse-game-state: rejects an unknown field, a non-digit cell, a length that is not whole rows of 10, an empty row, bad score or stage, wrong difficulty, too many uses or hints, and an invalid random state
+- match: clears a valid pair in a row, column, diagonal, and reading-order edge with line of sight
+- match: refuses an out-of-range index, same cell, empty cell, non-pair, and blocked path without changing the state, and removes a fully empty row while leaving a partly filled row in place
+- move: dispatches match, add-numbers, and hint moves to their rules and returns the accepted state or refusal reason
+- summary: returns score, difficulty as the category, and stage and difficulty details, and parseSummaryDetails accepts exact details while rejecting a bad stage, unknown difficulty, and extra field
+- stored-format-upgrades: upgrades a version 1 state and result details with width 10, and reports another width or a non-object as broken
+- find-pair: returns false while a pair exists, false when no pair exists but Add Numbers remains, and true when neither remains

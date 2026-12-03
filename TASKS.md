@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- Current phase: Phase 5 (Module design)
+- Current phase: Phase 6 (Tests)
 - Active milestone: M2
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
@@ -13,6 +13,7 @@
   - Phase 5 (Module design, M1): 2026-12-03
   - Phase 6 (Tests, M1): 2026-12-03
   - Phase 7 (Implementation, M1): 2026-12-03
+  - Phase 5 (Module design, M2): 2026-12-03
 
 ## MILESTONES
 
@@ -60,8 +61,10 @@
 
 ## HANDOVER
 
-- Stopped at: Phase 7 (Implementation) for M1 is approved and committed. T-1 through T-9 are complete, all verification levels pass, and `implementation-reviewer` returned PASS.
-- Next step: Begin Phase 5 (Module design) for M2. Update `MODULES/<component>.md` and the M2 task list in `TASKS.md` for the Web App, Game Server, API Contract, Stored Value Checks, Number Game Rules, and Block Game Rules, then run `module-design-reviewer` for each component.
+- Stopped at: M2 Phase 5 (Module design) is approved on 2026-12-03 and committed. STATUS now reads Phase 6 (Tests); no Phase 6 test work has started.
+- Review status: API Contract, Game Server, Stored Value Checks, and Number Game Rules passed their fresh reviews. Web App and Block Game Rules reached the three-review cap; the user accepted their small verified fixes without a fourth review. The Block Game fix was the missing shape-catalogue unit-test bullet; the Web App fix was planning the M2 GamePage flow that replaces the temporary M1 page-level player picker.
+- Approved test transition: during M2 Phase 6, replace the temporary M1 page-level PlayerPicker assertions in `tests/components/GamePage.test.ts` with the M2 save slots, leaderboard, and NewGameSetup flow, and update the navigation step in `tests/acceptance/M1_players.spec.ts` to open an empty slot and reach NewGameSetup's PlayerPicker. Keep all REQ-2.1 through REQ-2.4 checks, the title, description, no-sign-in checks, and every `components/PlayerPicker.svelte` assertion in `tests/components/PlayerPicker.test.ts` intact.
+- Next step: begin Phase 6 (Tests) for M2 by writing the failing V3 tests for T-10 through T-28 against the approved module designs, then run `testing-reviewer`.
 
 ## TASK LIST
 
@@ -109,4 +112,99 @@
   - Milestone: M1
   - Component: Web App
   - Unit tests: App.svelte: renders the persistent `Game Dashboard` header link, routes between dashboard, game pages (including compatibility URLs), and not-found page for unknown paths or game IDs, with no sign-in UI; App.svelte: catches a child render error in the error boundary, shows the error in `role="alert"` via `describeError`, and offers `Try again` and `Dashboard` links; pages/GamePage.svelte: renders the game title, description, and `PlayerPicker` entry point, shows the picked player ID, and surfaces player list errors without crashing; components/PlayerPicker.svelte: lists existing players for selection without passwords, creates a valid new player, and refuses empty, leading-space, double-space, over-24-character, or duplicate names while keeping the player list unchanged; components/PlayerPicker.svelte: shows the empty-list message when no players exist and shows an error alert with a working `Try again` button when loading players fails
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-10: Add summary and one-player result contract shapes
+  - Milestone: M2
+  - Component: API Contract
+  - Unit tests: game-summary-schemas: accepts a numeric score with string or number details and rejects a non-numeric score, missing category, or a detail value that is not a string or number; high-score-schemas: accepts a result naming one `playerId` and rejects a result that uses `playerIds` or omits `finishedAt`; high-score-schemas: accepts ranked high score and personal best answer lists and rejects a missing list field; high-score-schemas: accepts a query with no category and no limit, a known category, and a limit from 1 to 100, and rejects a limit below 1, above 100, or not a whole number, and accepts personal best parameters with a valid player ID and rejects an invalid one
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-11: Add slot and move contract shapes
+  - Milestone: M2
+  - Component: API Contract
+  - Unit tests: save-slot-schemas: accepts an empty slot, a readable slot with a summary, and a broken slot marked `broken: true` without a summary; save-slot-schemas: accepts a valid start request with `playerId` and `options`, and a valid opened save with its save ID, slot, player, last played time, move count, and state; save-slot-schemas: rejects a broken slot that also carries a summary, a slot save missing `saveId` or `lastPlayedAt`, a start request missing `playerId` or `options`, and an opened save missing `moveCount` or `saveId`; move-schemas: accepts an applied answer with `gameOver: false` and a game over answer with one result, and rejects a game over answer missing `result`, a false answer carrying `result`, or a request missing `moveNumber`
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-12: Verify save and result storage against M2 shapes
+  - Milestone: M2
+  - Component: Game Server
+  - Unit tests: database/save-slots-store: inserts a save in an empty slot, lists saves in slot order, finds one by game and slot, updates its state, lock, move count, and last played time, and deletes only the named save; database/save-slots-store: refuses a second save in the same slot, reports a vanished save on update or delete, and leaves a newer save untouched when an old save ID is deleted; database/save-slots-store: `lockSave` changes only the device lock and leaves the state, state version, last played time, and move count unchanged; database/high-scores-store: inserts one result with its player rows atomically, lists top results by score with earlier finish first, and returns a player's result only when that player is in the first stored position; database/high-scores-store: rolls back the high score row when a player row cannot be written and refuses a result with no players; games/game-registry: validates new game options and moves against the game schema, upgrades and checks stored states, applies an accepted move once, reports a rule refusal without a stored state, and summarizes a state; games/number-game and games/block-game: declare the expected categories, options schemas, and move schemas for both games
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-13: List broken saves without hiding readable slots
+  - Milestone: M2
+  - Component: Game Server
+  - Unit tests: routes/save-slot-routes: lists every configured slot as empty or readable with the right summary and slot order, and hides a stored save above the configured slot count; routes/save-slot-routes: lists a broken save with its save ID, player, last played time, and `broken: true` while readable slots keep their summaries, and deletes the broken save without touching another slot
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-14: Verify start, open, delete, and persistence routes
+  - Milestone: M2
+  - Component: Game Server
+  - Unit tests: database/open-database: persists saves and high scores across close and reopen; request-schemas: rejects a slot below 1 with `400 invalid-request`; routes/save-slot-routes: starts a game in an empty slot with a fresh save ID and this device as holder, refuses a used slot, unknown player, invalid options, unknown game, slot above the configured count, and a missing device header; routes/save-slot-routes: opens a save and moves only the lock while leaving `lastPlayedAt` unchanged, refuses an empty slot or different save as `save-gone` before any lock change, refuses a missing device header on open, reports a broken save without moving the lock, and deletes only the named save without a device header
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-15: Verify move ordering, device lock, and game over
+  - Milestone: M2
+  - Component: Game Server
+  - Unit tests: routes/move-routes: applies the next move once, answers a repeat without applying it again, refuses any other move number as `move-out-of-order`, and rejects a missing or malformed body as `invalid-request`; routes/move-routes: refuses a move from another device as `opened-elsewhere`, a stale save as `save-gone` before the lock check, a malformed game move as `invalid-move`, a rule refusal as `move-refused`, and a broken state as `broken-save`; routes/move-routes: records exactly one result, names its one player, frees the slot, and returns the game over answer when a move ends the game
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-16: Omit unreadable high scores and name one player per result
+  - Milestone: M2
+  - Component: Game Server
+  - Unit tests: routes/high-score-routes: lists results best first with earlier finish first on a tie and filters by a known category; routes/high-score-routes: omits an unreadable result before applying the limit, keeps readable results in score order, and leaves a newer result out when the limit is already filled by readable ones; routes/high-score-routes: returns a legacy multi-player result with its first stored player as `playerId` and returns each player's best readable result per category in the game's category order; routes/high-score-routes: uses the default limit of 20 when `limit` is omitted and rejects an unknown category as `400 unknown-category`, an unknown player as `404 unknown-player`, and an out-of-range limit as `400 invalid-request`; routes/high-score-routes: omits a stored result with no player rows before applying the limit; games/read-stored-json: upgrades readable summary details, reports broken details with `BrokenStoredValueError`, and reports a broken state with `HttpError(500, 'broken-save')`; app: builds the Fastify instance with error handling, health, player, save slot, move, high score, and web app routes and serves requests with no authentication checks
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-17: Verify M2 browser routes and API calls
+  - Milestone: M2
+  - Component: Web App
+  - Unit tests: routing/routes: parses a play path with a valid slot and lowercase UUID save ID, maps a slot-only path to `outdated-play-link`, and maps an invalid slot, uppercase save ID, unknown path, or broken encoding to `not-found`; api/api-request: sends a delete without a success body and rejects a failed delete with `ApiError`; api/game-server-api: lists slots, starts a game with this device identity, opens a save, deletes a save, and sends a numbered move to the right paths with the right schemas; api/game-server-api: requests high scores with and without a category and requests personal bests for an encoded player ID
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-18: Verify move sync retry and stop behavior
+  - Milestone: M2
+  - Component: Web App
+  - Unit tests: saving/move-sync: sends queued moves in order, keeps the same move number across a retry, and reports `saving` then `saved`; saving/move-sync: retries a network or server failure after 1, 2, 5, and then 10 seconds, repeating 10 seconds until it succeeds, and clears the retry status on success; saving/move-sync: stops on `opened-elsewhere`, `save-gone`, and other API refusals, reports the matching status, and drops queued moves after `stop`; saving/move-sync: `finishPendingMoves` sends queued moves once without retrying and `hasUnsavedMoves` reflects the queue
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-19: Render high score and personal best tables
+  - Milestone: M2
+  - Component: Web App
+  - Unit tests: games/create-browser-game-registry: registers both `number-game` and `block-game` with their names, descriptions, categories, and detail formatters; components/TopResultsTable.svelte: renders ranked results best first with one player ID per row, the formatted details and date, and the empty message; components/TopResultsTable.svelte: shows an error in `role="alert"` when high scores cannot be loaded; components/PersonalBestsList.svelte: renders the best result per category in category order with labels, details, and date, and shows the empty message for a player with no finished games; components/PersonalBestsList.svelte: shows an error in `role="alert"` when personal bests cannot be loaded
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-20: Show save slots on the game page
+  - Milestone: M2
+  - Component: Web App
+  - Unit tests: components/SaveSlotList.svelte: lists configured slots in order, shows an empty slot with New Game, and shows a readable save with player, score, details, last played time, Continue, and Delete; components/SaveSlotList.svelte: shows a broken save with its player, last played time, Delete, and no summary or Continue, and deletes only that save after confirmation; components/SaveSlotList.svelte: shows a load error with a working `Try again` button and a delete error in `role="alert"` while reloading the list
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-21: Show leaderboard filters and the personal best picker
+  - Milestone: M2
+  - Component: Web App
+  - Unit tests: components/GameLeaderboard.svelte: shows All and each category when the game has several categories, shows no filter for a single category, and loads personal bests after a player is picked; components/GameLeaderboard.svelte: shows a player-list fetch error in `role="alert"` while the leaderboard keeps working
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-22: Wire GamePage to the save slots, leaderboard, and new game setup
+  - Milestone: M2
+  - Component: Web App
+  - Unit tests: pages/GamePage.svelte: renders the game title, description, leaderboard, and slot list together and shows the new-game setup for an empty slot; pages/GamePage.svelte: navigates to the play path when a readable save is continued or a new game starts, and keeps the setup open with the server message when a slot is already in use; components/NewGameSetup.svelte: collects a player and the game's options for the empty slot and calls `onStarted` with the new save ID; components/NewGameSetup.svelte: shows a slot-in-use or other start error and returns to the options step without replacing the other save, and returns to the player step or slot list on request; components/NewGameSetup.svelte: loads the game options lazily and shows a load error in `role="alert"` with a working `Try again` button when the options form fails; pages/GamePage.svelte: replaces the M1 page-level player-picker assertions with the M2 leaderboard, slot list, and new-game setup flow while keeping the title, description, and no-sign-in checks
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-23: Verify play page saving and notices
+  - Milestone: M2
+  - Component: Web App
+  - Unit tests: App.svelte: routes to play pages and outdated play links and keeps the header link and not-found page for an unknown game ID or save ID; pages/PlayPage.svelte: opens the named save and play screen, passes accepted moves to the save queue, and shows the game name, slot, player, and save status; pages/PlayPage.svelte: shows the game over notice for a missing save, the retry load message for an unreachable server, and the matching notice for each stopped save status; components/SaveStatusBanner.svelte: renders nothing while saved or saving and shows the exact retry, opened-elsewhere, save-gone, and out-of-sync notices with their actions; components/SaveGoneNotice.svelte: shows the supplied message with working Save Slots and Dashboard links and no reload control; pages/OutdatedPlayLinkPage.svelte: explains that the slot-only link opens no game and offers the save slots and dashboard
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-24: Verify stored value checks with V3 unit tests
+  - Milestone: M2
+  - Component: Stored Value Checks
+  - Unit tests: stored-values: reads a stored object into a field map, preserves insertion order, keeps a field named like a built-in property such as `constructor`, and treats arrays, null, functions, and primitives as not an object; stored-values: finds the first unknown field name and returns null when the object is empty or every field is known; stored-values: accepts a whole number equal to or above the minimum and rejects fractions, negatives, unsafe integers, numeric strings, NaN, Infinity, null, and undefined; stored-values: an upgrade function receives the stored value and returns the next format, and its error propagates to the caller
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-25: Verify Number Game save shape and result summary
+  - Milestone: M2
+  - Component: Number Game Rules
+  - Unit tests: new-game: creates stage 1 with a 10-wide board, the preset's Add Numbers uses and hints, difficulty, score 0, and the generator state for the seed, and the same seed gives the same board; parse-game-state: accepts a valid saved state with digits, empty cells, whole-row length, known difficulty, allowed uses and hints, and a valid random state; parse-game-state: rejects an unknown field, a non-digit cell, a length that is not whole rows of 10, an empty row, bad score or stage, wrong difficulty, too many uses or hints, and an invalid random state; summary: returns score, difficulty as the category, and stage and difficulty details, and parseSummaryDetails accepts exact details while rejecting a bad stage, unknown difficulty, and extra field; stored-format-upgrades: upgrades a version 1 state and result details with width 10, and reports another width or a non-object as broken
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-26: Verify Number Game baseline match and game over
+  - Milestone: M2
+  - Component: Number Game Rules
+  - Unit tests: match: clears a valid pair in a row, column, diagonal, and reading-order edge with line of sight; match: refuses an out-of-range index, same cell, empty cell, non-pair, and blocked path without changing the state, and removes a fully empty row while leaving a partly filled row in place; move: dispatches match, add-numbers, and hint moves to their rules and returns the accepted state or refusal reason; find-pair: returns false while a pair exists, false when no pair exists but Add Numbers remains, and true when neither remains
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-27: Verify Block Game save shape and result summary
+  - Milestone: M2
+  - Component: Block Game Rules
+  - Unit tests: new-game: creates an empty 10 by 10 board, a first hand of three known shapes that can be placed in full, zero score, streak, lines, and shapes placed, and the generator state for the seed, and the same seed gives the same hand; parse-game-state: accepts a valid saved state with 100 cells, a three-shape hand, non-negative counters, a streak no longer than shapes placed, matching empty slots, and a valid random state; parse-game-state: rejects an unknown field, a wrong cell count, a bad colour, a full line, an invalid hand, all-empty slots, mismatched empty slots, bad counters, and an invalid random state; summary: returns score, the `standard` category, and `linesCleared`, and parseSummaryDetails accepts exact details while rejecting an extra field, a negative value, or a non-whole value; shape-catalogue: returns a known shape with its fixed cells, size, colour, and weights and throws `RangeError` for an unknown ID; stored-format-upgrades: exposes empty upgrade lists so format version 1 is current for both saved states and result details
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-28: Verify Block Game baseline placement and game over
+  - Milestone: M2
+  - Component: Block Game Rules
+  - Unit tests: place-shape: places the first shape of a hand, fills only its own cells with its fixed colour, empties its slot, raises the score by one per placed block, and keeps the other two shapes; place-shape: deals a new fair hand once the third shape is placed and refuses a slot index outside 0 to 2, an empty slot, a placement outside the board, a placement on a filled cell, and a placement after game over without changing the state; move: applies a placement move through the placement rule and returns the accepted state or the refusal reason; game-over: returns false while any remaining shape fits and true when every remaining shape fits nowhere, skipping empty slots
   - Done when: listed unit tests pass and all previously passing tests still pass

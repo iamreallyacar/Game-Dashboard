@@ -11,15 +11,26 @@ Component: Game Server in `ARCHITECTURE.md`
 - `database/row-values`: Reads typed text, integer, and change-count values from `node:sqlite` rows without silent defaults. Private.
 - `database/run-in-transaction`: Executes synchronous SQLite statements inside an atomic transaction with rollback on failure. Private.
 - `database/players-store`: Persists, lists, and looks up canonical player IDs in SQLite without regard to letter case. Public.
+- `database/save-slots-store`: Persists, lists, finds, updates, and deletes one save per game and slot, keyed by save identifier. Public.
+- `database/high-scores-store`: Inserts finished results with their player rows and reads ranked and personal best rows back. Public.
 - `http-error`: Defines `HttpError` and registers the shared JSON error handler mapping validation, parse, client, and unexpected errors to `ApiErrorBody`. Public.
 - `typed-fastify`: Exports the `TypedFastify` type alias combining `FastifyInstance` with `TypeBoxTypeProvider`. Public.
-- `request-schemas`: Re-exports `deviceHeadersSchema` from `@local/game-server-api` and exports `saveParamsSchema` composing `saveIdSchema` for route parameter validation. Public.
-- `games/game-registry`: Registers saved games through one unified saved-game registry and looks them up by ID. Public.
+- `request-schemas`: Exports the game, slot, and save route parameter schemas and re-exports the shared device header and high score query schemas for the routes that need them. Public.
+- `games/game-registry`: Defines the saved-game interface, validates game options and moves, reads and stores game states, and holds games in one registry. Public.
+- `games/number-game`: Adapts the Number Game rules to the saved-game interface with its options, moves, categories, and stored upgrades. Public.
+- `games/block-game`: Adapts the Block Game rules to the saved-game interface with its options, moves, category, and stored upgrades. Public.
 - `games/create-game-registry`: Builds the server game registry containing the Number Game and Block Game. Public.
+- `games/stored-format`: Orders stored format upgrades and derives each game's current stored version. Private.
+- `games/read-stored-json`: Reads stored state and summary JSON, upgrades and checks it, reports a broken save as an API error, and reports broken summary details as a non-HTTP error the high score route can omit. Private.
+- `random-seed`: Picks a random seed for a new game from one shared range. Private.
+- `routes/request-lookups`: Looks up the game, slot, save, and player named by a request and throws the matching error. Private.
 - `routes/health-routes`: Registers `GET /api/health` returning `{"status":"ok"}`. Public.
 - `routes/player-routes`: Registers `GET /api/players` and `POST /api/players` with API Contract validation and duplicate detection. Public.
+- `routes/save-slot-routes`: Registers the slot list, start game, open save, and delete save routes, including the per-slot broken save marker. Public.
+- `routes/move-routes`: Registers the numbered move route with device lock, repeat, out-of-order, broken save, and game over result handling. Public.
+- `routes/high-score-routes`: Registers the high score and personal best routes, omits unreadable results before limiting, and names one player per result. Public.
 - `routes/web-app-routes`: Serves built browser assets and returns `index.html` for non-API `GET` requests while returning JSON `404 not-found` for unknown API paths, non-GET requests, or missing builds. Public.
-- `app`: Wires Fastify with the TypeBox type provider, error handler, routes, and dependencies with no authentication or account checks. Public.
+- `app`: Wires Fastify with the TypeBox type provider, error handler, stores, routes, and dependencies with no authentication or account checks. Public.
 - `index`: Startup entry point that reads config, opens the database, builds the app, listens on `host:port`, and closes cleanly on shutdown signals. Private.
 
 ## PUBLIC INTERFACE
@@ -49,7 +60,7 @@ Does: Creates `dataDir` recursively if missing, verifies the running user can wr
 Edge cases:
 
 - `dataDir` does not yet exist (including nested directories) -> creates the directory and database file and brings schema to the current version
-- Database already exists from a previous run -> reopens it with existing players preserved and runs only pending migrations
+- Database already exists from a previous run -> reopens it with existing players, saves, and high scores preserved and runs only pending migrations
 
 Errors:
 
@@ -127,6 +138,176 @@ Errors:
 
 - Unexpected column type in a stored row -> throws `TypeError` naming the column
 
+### new SaveSlotsStore
+
+Signature: `new SaveSlotsStore(database: DatabaseSync): SaveSlotsStore`
+Serves: CON-1, SYS-28, SYS-29, SYS-33
+Uses: None
+Does: Wraps an open migrated `DatabaseSync` instance for one save per game and slot.
+Edge cases:
+
+- Accepts a file-backed or in-memory migrated database -> stores the handle without issuing queries during construction
+
+Errors:
+
+- None
+
+### SaveSlotsStore.listSaves
+
+Signature: `listSaves(gameId: string): StoredSave[]`
+Serves: CON-1, SYS-3, SYS-8, SYS-28, SYS-32, SYS-33
+Uses: None
+Does: Returns every stored save for `gameId` ordered by slot number, including saves whose slot is above the configured count.
+Edge cases:
+
+- No saves stored for the game -> returns `[]`
+- A stored save sits above the configured slot count -> still returned here; the route hides it from the slot list and refuses it as `unknown-slot`
+
+Errors:
+
+- Unexpected column type in a stored row -> throws `TypeError` naming the column
+
+### SaveSlotsStore.findSave
+
+Signature: `findSave(gameId: string, slotNumber: number): StoredSave | null`
+Serves: CON-1, SYS-4, SYS-7, SYS-28, SYS-29, SYS-33
+Uses: None
+Does: Returns the save stored in one game and slot, or `null` when the slot is empty.
+Edge cases:
+
+- Empty slot -> returns `null`
+- Slot holds a save with a different identifier -> returns that stored save; the route compares identifiers and returns `save-gone`
+
+Errors:
+
+- Unexpected column type in a stored row -> throws `TypeError` naming the column
+
+### SaveSlotsStore.insertSave
+
+Signature: `insertSave(save: StoredSave): boolean`
+Serves: CON-1, SYS-3, SYS-28, SYS-33
+Uses: None
+Does: Inserts one complete save row, returning `true` when inserted and `false` when the game and slot already hold a save.
+Edge cases:
+
+- Empty slot -> inserts the save and returns `true`
+- Slot already used -> leaves the existing save unchanged and returns `false`
+
+Errors:
+
+- SQLite storage failure -> propagates the database error without swallowing it
+
+### SaveSlotsStore.updateSave
+
+Signature: `updateSave(saveId: string, update: SaveUpdate): void`
+Serves: CON-1, SYS-4, SYS-5, SYS-6, SYS-29, SYS-33
+Uses: None
+Does: Replaces the stored state, state version, device lock, last played time, and move count of the save named by `saveId` after an accepted move.
+Edge cases:
+
+- Accepted move -> updates exactly one row, including the new last played time and move count
+- Opening a save -> uses `lockSave` instead, so the state and last played time stay unchanged
+- Save vanished after it was read -> throws rather than silently updating nothing
+
+Errors:
+
+- No row matches `saveId` -> throws `Error` naming the save ID
+
+### SaveSlotsStore.lockSave
+
+Signature: `lockSave(saveId: string, lockedDeviceId: string): void`
+Serves: CON-1, SYS-4, SYS-6, SYS-28
+Uses: None
+Does: Moves only the device lock of the save named by `saveId`, leaving its state, state version, last played time, and move count unchanged.
+Edge cases:
+
+- Opening a readable save on another device -> updates the one lock column and leaves `lastPlayedAt` as it was
+- Save vanished after it was read -> throws rather than silently updating nothing
+
+Errors:
+
+- No row matches `saveId` -> throws `Error` naming the save ID
+
+### SaveSlotsStore.deleteSave
+
+Signature: `deleteSave(saveId: string): void`
+Serves: CON-1, SYS-7, SYS-8, SYS-29, SYS-33
+Uses: None
+Does: Deletes only the save named by `saveId`, leaving every other slot and every newer game untouched.
+Edge cases:
+
+- Broken or readable save -> both delete the same way
+- Save vanished after it was read -> throws rather than silently deleting nothing
+
+Errors:
+
+- No row matches `saveId` -> throws `Error` naming the save ID
+
+### new HighScoresStore
+
+Signature: `new HighScoresStore(database: DatabaseSync): HighScoresStore`
+Serves: CON-1, SYS-9, SYS-30, SYS-33
+Uses: None
+Does: Wraps an open migrated `DatabaseSync` instance for finished results and their player rows.
+Edge cases:
+
+- Accepts a file-backed or in-memory migrated database -> stores the handle without issuing queries during construction
+
+Errors:
+
+- None
+
+### HighScoresStore.insertResult
+
+Signature: `insertResult(result: StoredGameResult): void`
+Serves: CON-1, SYS-9, SYS-29, SYS-33
+Uses: None
+Does: Writes one high score row and one player row per player position in a savepoint, so a failure leaves neither behind.
+Edge cases:
+
+- One result with one player -> writes one high score row and one player row
+- Legacy result naming several players -> writes every player row in its stored order
+- Failure while writing player rows -> rolls back the high score row too
+
+Errors:
+
+- No players on the result -> throws `RangeError` without writing anything
+- SQLite storage failure -> propagates the database error after rolling back
+
+### HighScoresStore.listTopResults
+
+Signature: `listTopResults(gameId: string, category: string | null): StoredGameResult[]`
+Serves: CON-1, SYS-9, SYS-30, SYS-33
+Uses: None
+Does: Returns every stored result for the game and optional category ordered by score descending, earlier finish first, and then insertion order.
+Edge cases:
+
+- `category` is `null` -> returns every category
+- No results -> returns `[]`
+- A stored result has no player rows -> omitted from the returned list, because it cannot be shown as a single-player result
+- The route filters unreadable results after this read and only then applies the limit
+
+Errors:
+
+- None
+
+### HighScoresStore.listPlayerResults
+
+Signature: `listPlayerResults(gameId: string, playerId: string): StoredGameResult[]`
+Serves: CON-1, SYS-9, SYS-30, SYS-33
+Uses: None
+Does: Returns every stored result whose first player position belongs to `playerId`, ordered by category, score descending, earlier finish first, and then insertion order.
+Edge cases:
+
+- Player is first on a legacy multi-player result -> included
+- Player is only later on a legacy multi-player result -> excluded, because the application boundary names the first stored player
+- No results -> returns `[]`
+- A stored result has no player rows -> omitted from the returned list, because it cannot be shown as a single-player result
+
+Errors:
+
+- None
+
 ### new HttpError
 
 Signature: `new HttpError(statusCode: number, errorCode: string, message: string, reason?: string): HttpError`
@@ -173,20 +354,61 @@ Errors:
 
 - None
 
-### deviceHeadersSchema and saveParamsSchema
+### gameParamsSchema, slotParamsSchema, saveParamsSchema, and deviceHeadersSchema
 
-Signature: `export { deviceHeadersSchema } from '@local/game-server-api'` and `export const saveParamsSchema: TObject<{ gameId: TString; slotNumber: TInteger; saveId: typeof saveIdSchema }>`
-Serves: SYS-26
+Signature: Exported TypeBox object schemas for `{ gameId }`, `{ gameId, slotNumber }`, `{ gameId, slotNumber, saveId }`, and the `x-device-id` header
+Serves: SYS-26, SYS-28, SYS-29, SYS-30
 Uses: CON-7 (`deviceHeadersSchema`, `saveIdSchema`)
-Does: Exposes the TypeBox Fastify route schemas that validate `x-device-id` headers (8 to 64 characters from `A-Z`, `a-z`, `0-9`, `-`) and save route parameters (`gameId`, integer `slotNumber >= 1`, lowercase UUID `saveId`).
+Does: Validates route parameters and the device header on the routes that require one before a handler runs.
 Edge cases:
 
-- Valid `x-device-id` header or valid `{ gameId, slotNumber, saveId }` route parameters -> passes Fastify validation
-- Missing or malformed `x-device-id`, `slotNumber < 1`, or uppercase/non-UUID `saveId` -> fails Fastify validation before route handler execution
+- Valid game, integer slot of 1 or more, lowercase UUID save ID, and 8 to 64 character device header -> passes validation
+- Missing or malformed device header on start, open, or move -> fails before any store or game work
+- Slot list and delete without a device header -> allowed, because neither takes a lock
+- `slotNumber < 1` or an uppercase or non-UUID save ID -> fails validation
 
 Errors:
 
 - Schema validation failure -> converted by `registerErrorHandler` to `400 { error: 'invalid-request', message }`
+
+### defineServerGame
+
+Signature: `defineServerGame<State, NewGameOptionsSchema extends TSchema, MoveSchema extends TSchema>(definition: ServerGameDefinition<State, NewGameOptionsSchema, MoveSchema>): RegisteredGame`
+Serves: SYS-3, SYS-4, SYS-5, SYS-8, SYS-9, SYS-28, SYS-29, SYS-30
+Uses: CON-5 or CON-6 (game rules, including their stored value checks), CON-7 (`GameSummary`, `SummaryDetails`)
+Does: Wraps one game definition so the server can validate its options and moves, create a game with a server seed, read and store its state and format version, apply a move, summarize a state, and read result details without knowing the game's types.
+Edge cases:
+
+- New game options match the game schema -> creates the state and stores it at the current format version
+- Stored state is an older readable version -> upgrades it through the game's upgrade chain before checking it
+- Stored state is newer than the game knows or fails the game check -> throws `HttpError(500, 'broken-save', ...)`
+- Move matches the game schema and is accepted -> returns the new stored state, game over flag, summary, and versioned details
+- Move matches the game schema but the rules refuse it -> returns the refusal reason without a stored state
+- Stored summary details are older -> upgrades them before checking; a broken value throws `BrokenStoredValueError` so the high score route can omit that result
+- Stored summary details are readable -> returns the typed details for the result boundary
+
+Errors:
+
+- Options fail the game schema -> throws `HttpError(400, 'invalid-options', ...)`
+- Move fails the game schema -> throws `HttpError(400, 'invalid-move', ...)`
+- Stored state is broken or too new -> throws `HttpError(500, 'broken-save', ...)`
+- Stored summary details are broken or too new -> throws `BrokenStoredValueError` naming the problem, never an HTTP error
+
+### numberGameServerModule and blockGameServerModule
+
+Signature: `numberGameServerModule: RegisteredGame` and `blockGameServerModule: RegisteredGame`
+Serves: SYS-3, SYS-4, SYS-5, SYS-8, SYS-9, SYS-29, SYS-30
+Uses: CON-5 or CON-6 (game rules)
+Does: Registers each game's ID, categories, options schema, move schema, creation, upgrades, state check, move application, game over check, summary, and details check.
+Edge cases:
+
+- Number Game -> categories `easy`, `normal`, `hard`; options require `difficulty`; moves are `match`, `add-numbers`, and `hint`
+- Block Game -> category `standard`; options are an empty object; the move is `place-shape`
+- Unknown option field or wrong option type -> refused as `invalid-options`
+
+Errors:
+
+- The wrapped game rules throw for a broken stored value or a malformed move -> reported through `defineServerGame` as the matching HTTP error
 
 ### new GameRegistry
 
@@ -219,7 +441,7 @@ Errors:
 ### GameRegistry.getSavedGame
 
 Signature: `getSavedGame(gameId: string): RegisteredGame`
-Serves: CON-1, SYS-26
+Serves: CON-1, SYS-26, SYS-28, SYS-29, SYS-30
 Uses: None
 Does: Returns the registered game for `gameId` or rejects an unknown game ID with the contract 404 error.
 Edge cases:
@@ -274,6 +496,87 @@ Errors:
 - Invalid or missing `playerId` or malformed JSON body -> returns `400 { error: 'invalid-request', message }`
 - Player ID already taken in any letter case -> throws `HttpError(409, 'player-exists', ...)` leaving stored players unchanged
 
+### registerSaveSlotRoutes
+
+Signature: `registerSaveSlotRoutes(app: TypedFastify, dependencies: SaveSlotRouteDependencies): void`
+Serves: CON-1, SYS-3, SYS-4, SYS-7, SYS-8, SYS-26, SYS-28, SYS-32
+Uses: CON-7 (slot and save schemas), CON-5 or CON-6 (create, read, and summarize a game)
+Does: Registers the slot list, start game, open save, and delete save routes; lists every configured slot in slot order, marks an unreadable save as broken, starts a game in an empty slot, opens a save and takes its device lock with a lock-only update, and deletes the named save.
+Edge cases:
+
+- Empty slot -> listed as `save: null`
+- Readable save -> listed with its save ID, player, last played time, and game summary
+- Unreadable save -> listed with its save ID, player, last played time, and `broken: true`, without a summary; readable slots keep their summaries
+- Save above the configured slot count -> not listed and refused as `unknown-slot` on open, move, or delete
+- Start in an empty slot -> creates the game with a fresh save ID, the server seed, and this device as holder; the device header is required
+- Open a readable save -> returns the state and moves only the lock after the state is read; `lastPlayedAt` stays unchanged and the device header is required
+- Open a save in an empty slot or a different save -> `save-gone` before any lock change
+- Delete -> removes only the matching save even when another device holds the lock, and requires no device header
+- Slot list -> requires no device header
+
+Errors:
+
+- Unknown game -> `404 unknown-game`
+- Slot above the configured count -> `404 unknown-slot`
+- Unknown player on start -> `404 unknown-player`
+- Slot already used on start -> `409 slot-in-use`
+- Invalid options on start -> `400 invalid-options`
+- Empty slot or different save on open or delete -> `410 save-gone`
+- Broken save on open -> `500 broken-save` and the lock stays where it was
+- Missing device header on start or open -> `400 invalid-request`
+
+### registerMoveRoutes
+
+Signature: `registerMoveRoutes(app: TypedFastify, dependencies: MoveRouteDependencies): void`
+Serves: CON-1, SYS-5, SYS-6, SYS-7, SYS-9, SYS-26, SYS-29
+Uses: CON-7 (`moveRequestSchema`, `moveResponseSchema`), CON-5 or CON-6 (apply the move)
+Does: Registers `POST /api/games/:gameId/slots/:slotNumber/saves/:saveId/moves`, requires the device header, verifies the save identity before the lock, refuses a move from another device, applies the next move or answers a repeat, stores the new state and move count, and records exactly one result and frees the slot when the move ends the game.
+Edge cases:
+
+- `moveNumber` equals the save move count -> applies the move once and increments the count in the same save
+- `moveNumber` is one less than the count -> answers `{ gameOver: false }` without applying anything
+- Any other `moveNumber` -> `move-out-of-order`
+- Save ID does not match the slot -> `save-gone` before the lock check
+- Device is not the holder -> `opened-elsewhere` without changing anything
+- Move ends the game -> writes the one result and deletes the save in one transaction, then answers `{ gameOver: true, result }`
+- Broken stored state -> `broken-save` without changing the save
+- Well-formed move refused by the rules -> `move-refused` with the rule reason and the save unchanged
+
+Errors:
+
+- Missing or malformed body -> `400 invalid-request`
+- Move fails the game schema -> `400 invalid-move`
+- Unknown game or slot -> `404 unknown-game` or `404 unknown-slot`
+- Broken stored state -> `500 broken-save`
+- Out-of-order move -> `409 move-out-of-order`
+- Wrong device -> `409 opened-elsewhere`
+- Stale save -> `410 save-gone`
+- Rule refusal -> `422 move-refused` with `reason`
+
+### registerHighScoreRoutes
+
+Signature: `registerHighScoreRoutes(app: TypedFastify, dependencies: HighScoreRouteDependencies): void`
+Serves: CON-1, SYS-8, SYS-9, SYS-26, SYS-30
+Uses: CON-7 (`highScoresQuerySchema`, `personalBestsParamsSchema`, high score and personal best answer schemas), CON-5 or CON-6 (read stored summary details)
+Does: Registers the high score and personal best routes with a query schema for optional `category` and `limit`, checks the category and player, reads stored results, upgrades and checks each result's details, catches `BrokenStoredValueError` and omits that result before applying the limit, orders readable results by score with the earlier finish first, and names one player per result.
+Edge cases:
+
+- `limit` omitted -> defaults to 20; a value from 1 to 100 is accepted and any other value is a request error
+- Unreadable details -> that result is skipped while readable results keep their order
+- Limit 1 to 100 -> at most that many readable results, after unreadable ones are removed
+- No category -> every category; known category -> only that category
+- Legacy result naming several players -> returned with its first stored player as `playerId`
+- Personal bests -> the best readable result for the player in each category, sorted in the game's category order
+- No results -> returns an empty list
+
+Errors:
+
+- Unknown game -> `404 unknown-game`
+- Unknown category -> `400 unknown-category`
+- Unknown player on personal bests -> `404 unknown-player`
+- Limit below 1, above 100, or not a whole number -> `400 invalid-request`
+- Broken summary details -> the result is omitted, so no route returns the retired `broken-high-score` code
+
 ### registerWebAppRoutes
 
 Signature: `registerWebAppRoutes(app: TypedFastify, webAppDir: string): Promise<void>`
@@ -295,40 +598,103 @@ Errors:
 ### buildApp
 
 Signature: `buildApp(dependencies: AppDependencies): Promise<TypedFastify>`
-Serves: CON-1, SYS-2, SYS-26, SYS-27, SYS-31, SYS-35
+Serves: CON-1, SYS-2, SYS-26, SYS-27, SYS-28, SYS-29, SYS-30, SYS-31, SYS-33, SYS-35
 Uses: CON-7 (Fastify TypeBox type provider with API Contract schemas)
-Does: Constructs the configured Fastify server with the shared error handler, health routes, player routes, and web app delivery routes, with no authentication or account middleware.
+Does: Constructs the configured Fastify server with the shared error handler, player, save slot, move, high score, health, and web app delivery routes, with no authentication or account middleware.
 Edge cases:
 
 - `logRequests: false` in tests -> builds the server with request logging disabled while preserving full error and route handling
+- Configured slot count -> used for every slot list and slot range check
 
 Errors:
 
 - Static plugin or route registration failure -> rejects the returned promise with the underlying error
 
-### TypedFastify
-
-```ts
-export type TypedFastify = FastifyInstance<
-  RawServerDefault,
-  RawRequestDefaultExpression,
-  RawReplyDefaultExpression,
-  FastifyBaseLogger,
-  TypeBoxTypeProvider
->;
-```
+### GameSummary and SummaryDetails
 
 Fields:
 
-- `FastifyInstance` parameterized with Node HTTP defaults, `FastifyBaseLogger`, and `TypeBoxTypeProvider` so route schemas type request and response handlers directly
+- `GameSummary`: `score: number`, `category: string`, and `details: SummaryDetails` - the CON-7 shape for a slot or result summary
+- `SummaryDetails`: keys are field names and values are `string | number` - the CON-7 shape each game checks itself
 
-### SaveParams
+### ServerGameDefinition, GameMoveOutcome, StartedGame, and StoredGameState
 
 Fields:
 
-- `gameId`: `string` - game identifier route segment
-- `slotNumber`: `number` - whole number slot index (`>= 1`)
-- `saveId`: `string` - lowercase hyphenated UUID validated by `saveIdSchema`
+- `ServerGameDefinition<State, NewGameOptionsSchema extends TSchema, MoveSchema extends TSchema>`: `id: string`, `categories: readonly string[]`, `newGameOptionsSchema: NewGameOptionsSchema`, `moveSchema: MoveSchema`, `createGame(options: Static<NewGameOptionsSchema>, seed: number): State`, `stateUpgrades: readonly ((stored: unknown) => unknown)[]`, `parseState(stored: unknown): State`, `applyMove(state: State, move: Static<MoveSchema>): GameMoveOutcome<State>`, `isGameOver(state: State): boolean`, `summarize(state: State): GameSummary`, `summaryDetailsUpgrades: readonly ((stored: unknown) => unknown)[]`, and `parseSummaryDetails(stored: unknown): SummaryDetails`
+- `GameMoveOutcome<State>`: `{ accepted: true; state: State } | { accepted: false; reason: string }`
+- `StartedGame`: `{ state: unknown; storedState: StoredGameState }`
+- `StoredGameState`: `{ stateJson: string; stateVersion: number }`
+
+### RegisteredMoveOutcome and StoredSummaryDetails
+
+Fields:
+
+- `RegisteredMoveOutcome`: `{ accepted: true; storedState: StoredGameState; gameOver: boolean; summary: GameSummary; storedSummaryDetails: StoredSummaryDetails } | { accepted: false; reason: string }`
+- `StoredSummaryDetails`: `{ detailsJson: string; detailsVersion: number }`
+
+### SaveSlotRouteDependencies, MoveRouteDependencies, and HighScoreRouteDependencies
+
+Fields:
+
+- `SaveSlotRouteDependencies`: `games: GameRegistry`, `players: PlayersStore`, `saves: SaveSlotsStore`, and `saveSlotsPerGame: number`
+- `MoveRouteDependencies`: `database: DatabaseSync`, `games: GameRegistry`, `saves: SaveSlotsStore`, `highScores: HighScoresStore`, and `saveSlotsPerGame: number`
+- `HighScoreRouteDependencies`: `games: GameRegistry`, `players: PlayersStore`, and `highScores: HighScoresStore`
+
+### BrokenStoredValueError
+
+Fields:
+
+- `name`: `'BrokenStoredValueError'` - marks unreadable summary details without turning them into an HTTP error
+- `message`: `string` - the upgrade or check problem, for the server log
+
+### StoredSave
+
+Fields:
+
+- `gameId`: `string` - game identifier
+- `slotNumber`: `number` - slot index from 1
+- `saveId`: `string` - lowercase hyphenated UUID naming this game in the slot
+- `playerId`: `string` - player whose game is saved
+- `stateJson`: `string` - stored game state as JSON
+- `stateVersion`: `number` - game format version of `stateJson`
+- `lockedDeviceId`: `string` - device that opened the save most recently
+- `lastPlayedAt`: `string` - ISO 8601 time of the last start or accepted move
+- `moveCount`: `number` - number of applied moves
+
+### SaveUpdate
+
+Fields:
+
+- `stateJson`: `string` - new stored state as JSON
+- `stateVersion`: `number` - game format version of the new state
+- `lockedDeviceId`: `string` - device that may keep saving
+- `lastPlayedAt`: `string` - ISO 8601 time of the accepted move only; opening uses `lockSave` and leaves it unchanged
+- `moveCount`: `number` - applied move count after the update
+
+### StoredGameResult
+
+Fields:
+
+- `gameId`: `string` - game identifier
+- `playerIds`: `readonly string[]` - players in stored order; a saved game writes exactly one
+- `score`: `number` - final score
+- `category`: `string` - category identifier
+- `detailsJson`: `string` - result details as JSON
+- `detailsVersion`: `number` - game format version of `detailsJson`
+- `finishedAt`: `string` - ISO 8601 finish time
+
+### RegisteredGame
+
+Fields:
+
+- `id`: `string` - unique game identifier matching the URL and browser registry
+- `categories`: `readonly string[]` - category identifiers in display order
+- `startGame`: `(options: unknown, seed: number) => StartedGame` - validates options, creates the state, and returns it with its stored form
+- `readState`: `(stored: StoredGameState) => unknown` - upgrades and checks a stored state
+- `applyMove`: `(stored: StoredGameState, move: unknown) => RegisteredMoveOutcome` - checks and applies one move
+- `summarize`: `(stored: StoredGameState) => GameSummary` - reads a stored state for a slot summary
+- `readSummaryDetails`: `(stored: StoredSummaryDetails) => SummaryDetails` - upgrades and checks result details
 
 ### ServerConfig
 
@@ -339,29 +705,6 @@ Fields:
 - `dataDir`: `string` - directory holding the SQLite database file
 - `saveSlotsPerGame`: `number` - configured save slot count per game in 1 to 100
 
-### ConfigError
-
-Fields:
-
-- `name`: `'ConfigError'` - error class name distinguishing startup configuration errors
-- `message`: `string` - explanation naming the invalid setting and allowed range
-
-### HttpError
-
-Fields:
-
-- `name`: `'HttpError'` - error class name for expected HTTP errors
-- `statusCode`: `number` - HTTP status code
-- `errorCode`: `string` - machine-readable error code from `SYS-26`
-- `message`: `string` - human-readable explanation
-- `reason`: `string | undefined` - optional rule-refusal reason
-
-### RegisteredGame
-
-Fields:
-
-- `id`: `string` - unique game identifier matching the URL and browser game registry (`number-game`, `block-game`); `categories` and save, move, and summary methods are added in M2 when `CON-5` and `CON-6` connect
-
 ### AppDependencies
 
 Fields:
@@ -371,6 +714,13 @@ Fields:
 - `saveSlotsPerGame`: `number` - configured save slot count per game
 - `webAppDir`: `string` - path to the built browser app directory
 - `logRequests`: `boolean` - whether Fastify request logging is enabled
+
+### ConfigError and HttpError
+
+Fields:
+
+- `ConfigError`: `name 'ConfigError'` and a message naming the invalid setting and allowed range
+- `HttpError`: `name 'HttpError'`, `statusCode`, `errorCode`, `message`, and optional `reason`
 
 ## OWNED DATA
 
@@ -400,6 +750,48 @@ CREATE UNIQUE INDEX players_by_player_key ON players (player_key);
 
 Holds every canonical player ID as created, its Unicode case-folded `player_key` for case-insensitive uniqueness, and its ISO 8601 creation timestamp (`SYS-2`, `SYS-33`).
 
+### save_slots table (saved games and device locks)
+
+```sql
+CREATE TABLE save_slots (
+  game_id TEXT NOT NULL,
+  slot_number INTEGER NOT NULL,
+  save_id TEXT NOT NULL UNIQUE,
+  player_id TEXT NOT NULL REFERENCES players (player_id),
+  state_json TEXT NOT NULL,
+  state_version INTEGER NOT NULL,
+  locked_device_id TEXT NOT NULL,
+  last_played_at TEXT NOT NULL,
+  move_count INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (game_id, slot_number)
+) STRICT;
+```
+
+Holds at most one game per game and slot, its unique save identifier for safe links, the game format version of its state, the device that opened it most recently, the last start or accepted move time, and the applied move count (`SYS-3`, `SYS-4`, `SYS-5`, `SYS-6`, `SYS-7`, `SYS-28`, `SYS-29`, `SYS-33`).
+
+### high_scores and high_score_players tables (finished results)
+
+```sql
+CREATE TABLE high_scores (
+  high_score_id INTEGER PRIMARY KEY,
+  game_id TEXT NOT NULL,
+  score INTEGER NOT NULL,
+  category TEXT NOT NULL,
+  details_json TEXT NOT NULL,
+  details_version INTEGER NOT NULL,
+  finished_at TEXT NOT NULL
+) STRICT;
+
+CREATE TABLE high_score_players (
+  high_score_id INTEGER NOT NULL REFERENCES high_scores (high_score_id) ON DELETE CASCADE,
+  player_id TEXT NOT NULL REFERENCES players (player_id),
+  position INTEGER NOT NULL,
+  PRIMARY KEY (high_score_id, position)
+) STRICT;
+```
+
+Holds each finished result once with its game format version of the detail JSON and each player in stored order, so an older multi-player result remains readable while the application boundary uses its first player (`SYS-9`, `SYS-29`, `SYS-30`, `SYS-33`).
+
 ### Database schema version
 
 ```ts
@@ -407,7 +799,7 @@ export const MIGRATIONS: readonly string[];
 // Stored in SQLite as PRAGMA user_version (0 .. MIGRATIONS.length)
 ```
 
-Tracks the applied append-only migration version so existing databases upgrade in place without losing records and newer databases fail loudly (`SYS-33`).
+Tracks the applied append-only migration version so existing databases upgrade in place without losing players, saves, or high scores and newer databases fail loudly (`SYS-33`).
 
 ### Server game registry
 
@@ -418,22 +810,42 @@ Map<string, RegisteredGame>
 
 Holds the single unified map of registered saved games (`number-game` and `block-game`) keyed by `gameId` (`SYS-35`).
 
-Schemas for saves, high scores, device locks, save identifiers, move counts, and last played times are deferred to M2 (their existing SQLite tables remain intact in the append-only migration history).
-
 ## UNIT TESTS
 
 - config: applies documented defaults when environment variables are unset and parses valid settings including boundary values
 - config: throws `ConfigError` naming the setting and range for empty values, non-integers, out-of-range `PORT`, or out-of-range `SAVE_SLOTS_PER_GAME`
 - database/open-database: creates a missing nested data folder and database file, opens an isolated in-memory database with migrations applied, and persists players across close and reopen
+- database/open-database: persists saves and high scores across close and reopen
 - database/open-database: throws an error naming the folder and user ID when the data folder is not writable
 - database/migrations: runs migrations idempotently to the latest version and refuses a database with a newer schema version
 - database/players-store: creates, lists alphabetically, and finds players case-insensitively across ASCII and Unicode letters while rejecting case-folding duplicates
+- database/save-slots-store: inserts a save in an empty slot, lists saves in slot order, finds one by game and slot, updates its state, lock, move count, and last played time, and deletes only the named save
+- database/save-slots-store: refuses a second save in the same slot, reports a vanished save on update or delete, and leaves a newer save untouched when an old save ID is deleted
+- database/save-slots-store: `lockSave` changes only the device lock and leaves the state, state version, last played time, and move count unchanged
+- database/high-scores-store: inserts one result with its player rows atomically, lists top results by score with earlier finish first, and returns a player's result only when that player is in the first stored position
+- database/high-scores-store: rolls back the high score row when a player row cannot be written and refuses a result with no players
 - http-error: formats `HttpError` with and without `reason`, maps validation and malformed JSON errors to `400 invalid-request`, and masks unexpected errors as `500 internal-error`
 - request-schemas: rejects a missing or malformed `x-device-id` header and a non-lowercase-UUID `saveId` with `400 invalid-request`
+- request-schemas: rejects a slot below 1 with `400 invalid-request`
 - games/game-registry: registers and retrieves games by ID, rejects duplicate game IDs, and throws `404 unknown-game` for an unknown ID
+- games/game-registry: validates new game options and moves against the game schema, upgrades and checks stored states, applies an accepted move once, reports a rule refusal without a stored state, and summarizes a state
 - games/create-game-registry: registers both `number-game` and `block-game` in one unified saved-game registry
+- games/number-game and games/block-game: declare the expected categories, options schemas, and move schemas for both games
 - routes/health-routes: serves `GET /api/health` with `200 {"status":"ok"}` without authentication
 - routes/player-routes: lists players, creates valid player IDs with `201`, rejects duplicates in any letter case with `409 player-exists`, and rejects invalid player IDs or malformed JSON with `400 invalid-request`
+- routes/save-slot-routes: lists every configured slot as empty or readable with the right summary and slot order, and hides a stored save above the configured slot count
+- routes/save-slot-routes: lists a broken save with its save ID, player, last played time, and `broken: true` while readable slots keep their summaries, and deletes the broken save without touching another slot
+- routes/save-slot-routes: starts a game in an empty slot with a fresh save ID and this device as holder, refuses a used slot, unknown player, invalid options, unknown game, and slot above the configured count
+- routes/save-slot-routes: opens a save and moves only the lock while leaving `lastPlayedAt` unchanged, refuses an empty slot or different save as `save-gone` before any lock change, reports a broken save without moving the lock, and deletes only the named save without a device header
+- routes/save-slot-routes: refuses a missing device header on start or open as `invalid-request` and accepts a delete without one
+- routes/move-routes: applies the next move once, answers a repeat without applying it again, refuses any other move number as `move-out-of-order`, and rejects a missing or malformed body as `invalid-request`
+- routes/move-routes: refuses a move from another device as `opened-elsewhere`, a stale save as `save-gone` before the lock check, a malformed game move as `invalid-move`, a rule refusal as `move-refused`, and a broken state as `broken-save`
+- routes/move-routes: records exactly one result, names its one player, frees the slot, and returns the game over answer when a move ends the game
+- routes/high-score-routes: lists results best first with earlier finish first on a tie and filters by a known category
+- routes/high-score-routes: omits an unreadable result before applying the limit, keeps readable results in score order, and leaves a newer result out when the limit is already filled by readable ones
+- routes/high-score-routes: returns a legacy multi-player result with its first stored player as `playerId` and returns each player's best readable result per category in the game's category order
+- routes/high-score-routes: uses the default limit of 20 when `limit` is omitted and rejects an unknown category as `400 unknown-category`, an unknown player as `404 unknown-player`, and an out-of-range limit as `400 invalid-request`
+- games/read-stored-json: upgrades readable summary details, reports broken details with `BrokenStoredValueError`, and reports a broken state with `HttpError(500, 'broken-save')`
 - routes/web-app-routes: serves built static assets and returns `index.html` for non-API `GET` paths
 - routes/web-app-routes: returns JSON `404 not-found` for `/api`, unknown `/api/...` paths, non-GET requests outside `/api/`, and non-API `GET` requests when no browser build exists while logging a warning and keeping API routes working
-- app: builds the Fastify instance with error handling, health, player, and web app routes and serves requests with no authentication checks
+- app: builds the Fastify instance with error handling, health, player, save slot, move, high score, and web app routes and serves requests with no authentication checks
