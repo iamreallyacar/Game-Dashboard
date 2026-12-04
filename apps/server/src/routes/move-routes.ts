@@ -90,7 +90,7 @@ export function registerMoveRoutes(app: TypedFastify, dependencies: MoveRouteDep
       });
       return {
         gameOver: true,
-        result: { playerIds: [save.playerId], score, category, details, finishedAt: now },
+        result: { playerId: save.playerId, score, category, details, finishedAt: now },
       };
     },
   );

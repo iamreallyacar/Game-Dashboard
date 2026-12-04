@@ -23,8 +23,12 @@ const DEFAULT_HIGH_SCORE_LIMIT = 20;
 const MAX_HIGH_SCORE_LIMIT = 100;
 
 function describeResult(game: RegisteredGame, result: StoredGameResult): GameResult {
+  const [playerId] = result.playerIds;
+  if (playerId === undefined) {
+    throw new Error('A stored result without a player cannot be shown');
+  }
   return {
-    playerIds: [...result.playerIds],
+    playerId,
     score: result.score,
     category: result.category,
     details: game.readSummaryDetails(result),

@@ -1,9 +1,10 @@
 import { Type, type Static } from 'typebox';
 import { summaryDetailsSchema } from './game-summary-schemas.js';
+import { playerIdSchema } from './player-schemas.js';
 
 export const gameResultSchema = Type.Object({
-  /** Everyone on the result in the order they joined. A saved game result has exactly one. */
-  playerIds: Type.Array(Type.String(), { minItems: 1 }),
+  /** The one player a finished saved game names on its result. */
+  playerId: Type.String(),
   score: Type.Number(),
   category: Type.String(),
   details: summaryDetailsSchema,
@@ -18,9 +19,14 @@ export const personalBestsResponseSchema = Type.Object({
 
 export type GameResult = Static<typeof gameResultSchema>;
 
-// Phase 6 stubs for the M2 high score query contract. Phase 7 replaces them with the category
-// filter and the 1 to 100 limit, so the contract tests fail until that behavior exists.
-export const highScoresQuerySchema = Type.Object({});
+/** The high score query, with an optional category filter and a limit of 1 to 100. */
+export const highScoresQuerySchema = Type.Object({
+  category: Type.Optional(Type.String()),
+  limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 100 })),
+});
 
-// Phase 6 stub for the M2 personal best route parameters. Phase 7 checks the player ID here.
-export const personalBestsParamsSchema = Type.Object({});
+/** The personal best route parameters, including the shared player ID syntax. */
+export const personalBestsParamsSchema = Type.Object({
+  gameId: Type.String(),
+  playerId: playerIdSchema,
+});
