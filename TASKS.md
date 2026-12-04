@@ -164,7 +164,7 @@
   - Component: Web App
   - Unit tests: games/create-browser-game-registry: registers both `number-game` and `block-game` with their names, descriptions, categories, and detail formatters; components/TopResultsTable.svelte: renders ranked results best first with one player ID per row, the formatted details and date, and the empty message; components/TopResultsTable.svelte: shows an error in `role="alert"` when high scores cannot be loaded; components/PersonalBestsList.svelte: renders the best result per category in category order with labels, details, and date, and shows the empty message for a player with no finished games; components/PersonalBestsList.svelte: shows an error in `role="alert"` when personal bests cannot be loaded
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-20: Show save slots on the game page
+- [x] T-20: Show save slots on the game page
   - Milestone: M2
   - Component: Web App
   - Unit tests: components/SaveSlotList.svelte: lists configured slots in order, shows an empty slot with New Game, and shows a readable save with player, score, details, last played time, Continue, and Delete; components/SaveSlotList.svelte: shows a broken save with its player, last played time, Delete, and no summary or Continue, and deletes only that save after confirmation; components/SaveSlotList.svelte: shows a load error with a working `Try again` button and a delete error in `role="alert"` while reloading the list
