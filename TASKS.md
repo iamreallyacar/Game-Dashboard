@@ -159,7 +159,7 @@
   - Component: Web App
   - Unit tests: saving/move-sync: sends queued moves in order, keeps the same move number across a retry, and reports `saving` then `saved`; saving/move-sync: retries a network or server failure after 1, 2, 5, and then 10 seconds, repeating 10 seconds until it succeeds, and clears the retry status on success; saving/move-sync: stops on `opened-elsewhere`, `save-gone`, and other API refusals, reports the matching status, and drops queued moves after `stop`; saving/move-sync: `finishPendingMoves` sends queued moves once without retrying and `hasUnsavedMoves` reflects the queue
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-19: Render high score and personal best tables
+- [x] T-19: Render high score and personal best tables
   - Milestone: M2
   - Component: Web App
   - Unit tests: games/create-browser-game-registry: registers both `number-game` and `block-game` with their names, descriptions, categories, and detail formatters; components/TopResultsTable.svelte: renders ranked results best first with one player ID per row, the formatted details and date, and the empty message; components/TopResultsTable.svelte: shows an error in `role="alert"` when high scores cannot be loaded; components/PersonalBestsList.svelte: renders the best result per category in category order with labels, details, and date, and shows the empty message for a player with no finished games; components/PersonalBestsList.svelte: shows an error in `role="alert"` when personal bests cannot be loaded
