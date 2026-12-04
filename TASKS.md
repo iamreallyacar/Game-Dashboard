@@ -134,7 +134,7 @@
   - Component: Game Server
   - Unit tests: routes/save-slot-routes: lists every configured slot as empty or readable with the right summary and slot order, and hides a stored save above the configured slot count; routes/save-slot-routes: lists a broken save with its save ID, player, last played time, and `broken: true` while readable slots keep their summaries, and deletes the broken save without touching another slot
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-14: Verify start, open, delete, and persistence routes
+- [x] T-14: Verify start, open, delete, and persistence routes
   - Milestone: M2
   - Component: Game Server
   - Unit tests: database/open-database: persists saves and high scores across close and reopen; request-schemas: rejects a slot below 1 with `400 invalid-request`; routes/save-slot-routes: starts a game in an empty slot with a fresh save ID and this device as holder, refuses a used slot, unknown player, invalid options, unknown game, slot above the configured count, and a missing device header; routes/save-slot-routes: opens a save and moves only the lock while leaving `lastPlayedAt` unchanged, refuses an empty slot or different save as `save-gone` before any lock change, refuses a missing device header on open, reports a broken save without moving the lock, and deletes only the named save without a device header
