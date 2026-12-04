@@ -119,7 +119,7 @@
   - Component: API Contract
   - Unit tests: game-summary-schemas: accepts a numeric score with string or number details and rejects a non-numeric score, missing category, or a detail value that is not a string or number; high-score-schemas: accepts a result naming one `playerId` and rejects a result that uses `playerIds` or omits `finishedAt`; high-score-schemas: accepts ranked high score and personal best answer lists and rejects a missing list field; high-score-schemas: accepts a query with no category and no limit, a known category, and a limit from 1 to 100, and rejects a limit below 1, above 100, or not a whole number, and accepts personal best parameters with a valid player ID and rejects an invalid one
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-11: Add slot and move contract shapes
+- [x] T-11: Add slot and move contract shapes
   - Milestone: M2
   - Component: API Contract
   - Unit tests: save-slot-schemas: accepts an empty slot, a readable slot with a summary, and a broken slot marked `broken: true` without a summary; save-slot-schemas: accepts a valid start request with `playerId` and `options`, and a valid opened save with its save ID, slot, player, last played time, move count, and state; save-slot-schemas: rejects a broken slot that also carries a summary, a slot save missing `saveId` or `lastPlayedAt`, a start request missing `playerId` or `options`, and an opened save missing `moveCount` or `saveId`; move-schemas: accepts an applied answer with `gameOver: false` and a game over answer with one result, and rejects a game over answer missing `result`, a false answer carrying `result`, or a request missing `moveNumber`

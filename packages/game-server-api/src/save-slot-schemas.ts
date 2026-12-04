@@ -10,18 +10,33 @@ export const saveIdSchema = Type.String({
   pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
 });
 
-const slotListingSchema = Type.Object({
-  slotNumber: Type.Integer(),
-  save: Type.Union([
-    Type.Object({
-      saveId: saveIdSchema,
-      playerId: Type.String(),
-      lastPlayedAt: Type.String(),
-      summary: gameSummarySchema,
-    }),
-    Type.Null(),
-  ]),
-});
+const readableSlotSaveSchema = Type.Object(
+  {
+    saveId: saveIdSchema,
+    playerId: Type.String(),
+    lastPlayedAt: Type.String(),
+    summary: gameSummarySchema,
+  },
+  { additionalProperties: false },
+);
+
+const brokenSlotSaveSchema = Type.Object(
+  {
+    saveId: saveIdSchema,
+    playerId: Type.String(),
+    lastPlayedAt: Type.String(),
+    broken: Type.Literal(true),
+  },
+  { additionalProperties: false },
+);
+
+const slotListingSchema = Type.Object(
+  {
+    slotNumber: Type.Integer(),
+    save: Type.Union([readableSlotSaveSchema, brokenSlotSaveSchema, Type.Null()]),
+  },
+  { additionalProperties: false },
+);
 
 export const slotListResponseSchema = Type.Object({ slots: Type.Array(slotListingSchema) });
 
