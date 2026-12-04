@@ -66,25 +66,32 @@
           <dl class="slot-details">
             <dt>Player</dt>
             <dd>{slot.save.playerId}</dd>
-            <dt>Score</dt>
-            <dd>{slot.save.summary.score}</dd>
-            {#each game.describeDetails(slot.save.summary.details) as field (field.label)}
-              <dt>{field.label}</dt>
-              <dd>{field.value}</dd>
-            {/each}
+            {#if 'broken' in slot.save}
+              <dt>State</dt>
+              <dd>This save is broken and cannot be continued.</dd>
+            {:else}
+              <dt>Score</dt>
+              <dd>{slot.save.summary.score}</dd>
+              {#each game.describeDetails(slot.save.summary.details) as field (field.label)}
+                <dt>{field.label}</dt>
+                <dd>{field.value}</dd>
+              {/each}
+            {/if}
             <dt>Last played</dt>
             <dd>{formatPlayedAt(slot.save.lastPlayedAt)}</dd>
           </dl>
           <div class="button-row">
-            <button
-              type="button"
-              class="button primary"
-              onclick={() => {
-                onPickSave(slot.slotNumber, saveId);
-              }}
-            >
-              Continue
-            </button>
+            {#if !('broken' in slot.save)}
+              <button
+                type="button"
+                class="button primary"
+                onclick={() => {
+                  onPickSave(slot.slotNumber, saveId);
+                }}
+              >
+                Continue
+              </button>
+            {/if}
             <button
               type="button"
               class="button danger"

@@ -91,11 +91,23 @@ export class HighScoresStore {
     return this.attachPlayers(rows);
   }
 
-  /** Phase 6 stub: Phase 7 returns every result whose first stored player is this player. */
-  listPlayerResults(_gameId: string, _playerId: string): StoredGameResult[] {
-    throw new Error(
-      `HighScoresStore.listPlayerResults is not implemented yet for ${_playerId} in ${_gameId}`,
-    );
+  /**
+   * Every result whose first stored player is this player. A legacy result that names several
+   * players belongs to the first one only, because the application boundary names one player.
+   */
+  listPlayerResults(gameId: string, playerId: string): StoredGameResult[] {
+    const rows = this.database
+      .prepare(
+        `SELECT * FROM high_scores
+         WHERE game_id = ?
+           AND high_score_id IN (
+             SELECT high_score_id FROM high_score_players
+             WHERE player_id = ? AND position = 0
+           )
+         ORDER BY category ASC, score DESC, finished_at ASC, high_score_id ASC`,
+      )
+      .all(gameId, playerId);
+    return this.attachPlayers(rows);
   }
 
   /** The best result in each category among the results the player is on. */

@@ -102,11 +102,14 @@ export class SaveSlotsStore {
     }
   }
 
-  /** Phase 6 stub: Phase 7 moves only the device lock and leaves the rest of the save alone. */
-  lockSave(_saveId: string, _lockedDeviceId: string): void {
-    throw new Error(
-      `SaveSlotsStore.lockSave is not implemented yet for ${_saveId} on ${_lockedDeviceId}`,
-    );
+  /** Moves only the device lock, so opening a save leaves its state and last played time alone. */
+  lockSave(saveId: string, lockedDeviceId: string): void {
+    const result = this.database
+      .prepare('UPDATE save_slots SET locked_device_id = ? WHERE save_id = ?')
+      .run(lockedDeviceId, saveId);
+    if (readChangedRowCount(result) !== 1) {
+      throw new Error(`Save ${saveId} vanished while being locked`);
+    }
   }
 
   deleteSave(saveId: string): void {
