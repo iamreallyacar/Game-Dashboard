@@ -45,9 +45,13 @@ export function readStoredSummaryDetails(
   parse: (stored: unknown) => SummaryDetails,
 ): SummaryDetails {
   try {
-    return parse(upgradeStoredValue(JSON.parse(stored.detailsJson), stored.detailsVersion, upgrades));
+    return parse(
+      upgradeStoredValue(JSON.parse(stored.detailsJson), stored.detailsVersion, upgrades),
+    );
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    throw new BrokenStoredValueError(`A stored high score is broken and cannot be shown: ${reason}`);
+    throw new BrokenStoredValueError(
+      `A stored high score is broken and cannot be shown: ${reason}`,
+    );
   }
 }
