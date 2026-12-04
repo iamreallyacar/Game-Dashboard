@@ -1,6 +1,10 @@
 <script lang="ts">
-  import PlayerPicker from '../components/PlayerPicker.svelte';
+  import GameLeaderboard from '../components/GameLeaderboard.svelte';
+  import NewGameSetup from '../components/NewGameSetup.svelte';
+  import SaveSlotList from '../components/SaveSlotList.svelte';
   import type { BrowserGame } from '../games/browser-game.js';
+  import { navigate } from '../routing/router.js';
+  import { routePath } from '../routing/routes.js';
 
   interface Props {
     readonly game: BrowserGame;
@@ -8,19 +12,39 @@
 
   const { game }: Props = $props();
 
-  let pickedPlayerId: string | null = $state(null);
+  /** The empty slot whose new game is being set up, or null when no setup is open. */
+  let setupSlotNumber: number | null = $state(null);
+
+  function openPlayPage(slotNumber: number, saveId: string): void {
+    navigate(routePath({ page: 'play', gameId: game.id, slotNumber, saveId }));
+  }
 </script>
 
 <h1>{game.name}</h1>
 <p>{game.description}</p>
 
+<GameLeaderboard {game} />
+
 <section class="stack">
-  <PlayerPicker
-    onPick={(playerId: string) => {
-      pickedPlayerId = playerId;
+  <h2>Save slots</h2>
+  <SaveSlotList
+    {game}
+    onPickEmptySlot={(slotNumber: number) => {
+      setupSlotNumber = slotNumber;
     }}
+    onPickSave={openPlayPage}
   />
-  {#if pickedPlayerId !== null}
-    <p>Picked player: <span>{pickedPlayerId}</span></p>
+  {#if setupSlotNumber !== null}
+    {@const slotNumber = setupSlotNumber}
+    <NewGameSetup
+      {game}
+      {slotNumber}
+      onStarted={(saveId: string) => {
+        openPlayPage(slotNumber, saveId);
+      }}
+      onCancel={() => {
+        setupSlotNumber = null;
+      }}
+    />
   {/if}
 </section>

@@ -174,7 +174,7 @@
   - Component: Web App
   - Unit tests: components/GameLeaderboard.svelte: shows All and each category when the game has several categories, shows no filter for a single category, and loads personal bests after a player is picked; components/GameLeaderboard.svelte: shows a player-list fetch error in `role="alert"` while the leaderboard keeps working
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-22: Wire GamePage to the save slots, leaderboard, and new game setup
+- [x] T-22: Wire GamePage to the save slots, leaderboard, and new game setup
   - Milestone: M2
   - Component: Web App
   - Unit tests: pages/GamePage.svelte: renders the game title, description, leaderboard, and slot list together and shows the new-game setup for an empty slot; pages/GamePage.svelte: navigates to the play path when a readable save is continued or a new game starts, and keeps the setup open with the server message when a slot is already in use; components/NewGameSetup.svelte: collects a player and the game's options for the empty slot and calls `onStarted` with the new save ID; components/NewGameSetup.svelte: shows a slot-in-use or other start error and returns to the options step without replacing the other save, and returns to the player step or slot list on request; components/NewGameSetup.svelte: loads the game options lazily and shows a load error in `role="alert"` with a working `Try again` button when the options form fails; pages/GamePage.svelte: replaces the M1 page-level player-picker assertions with the M2 leaderboard, slot list, and new-game setup flow while keeping the title, description, and no-sign-in checks

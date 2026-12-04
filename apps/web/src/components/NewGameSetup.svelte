@@ -30,8 +30,13 @@
     return game.loadNewGameOptionsForm();
   }
 
-  // Starts the download early, so the form is usually ready by the time the options step opens.
-  let optionsFormRequest = $state(loadOptionsForm());
+  // The options form is downloaded only once the player is picked, so the page loads fast.
+  let optionsFormRequest: Promise<Component<NewGameOptionsFormProps>> | null = $state(null);
+
+  function pickPlayer(playerId: string): void {
+    optionsFormRequest = loadOptionsForm();
+    step = { kind: 'options', playerId };
+  }
 
   async function handleOptions(playerId: string, options: unknown): Promise<void> {
     step = { kind: 'starting', playerId };
@@ -55,32 +60,32 @@
 
   {#if step.kind === 'player'}
     <h2>New game in slot {slotNumber}</h2>
-    <PlayerPicker
-      onPick={(playerId: string) => {
-        step = { kind: 'options', playerId };
-      }}
-    />
+    <PlayerPicker onPick={pickPlayer} />
   {:else if step.kind === 'options'}
     {@const playerId = step.playerId}
     <h2>New game in slot {slotNumber} for {playerId}</h2>
-    {#await optionsFormRequest}
+    {#if optionsFormRequest === null}
       <p>Loading the options…</p>
-    {:then NewGameOptionsForm}
-      <NewGameOptionsForm
-        onSubmit={(options: unknown) => {
-          void handleOptions(playerId, options);
-        }}
-      />
-    {:catch error}
-      <p class="error-text" role="alert">Could not load the options: {describeError(error)}</p>
-      <button
-        type="button"
-        class="button primary"
-        onclick={() => (optionsFormRequest = loadOptionsForm())}
-      >
-        Try again
-      </button>
-    {/await}
+    {:else}
+      {#await optionsFormRequest}
+        <p>Loading the options…</p>
+      {:then NewGameOptionsForm}
+        <NewGameOptionsForm
+          onSubmit={(options: unknown) => {
+            void handleOptions(playerId, options);
+          }}
+        />
+      {:catch error}
+        <p class="error-text" role="alert">Could not load the options: {describeError(error)}</p>
+        <button
+          type="button"
+          class="button primary"
+          onclick={() => (optionsFormRequest = loadOptionsForm())}
+        >
+          Try again
+        </button>
+      {/await}
+    {/if}
   {:else}
     <p>Starting the game in slot {slotNumber}…</p>
   {/if}
