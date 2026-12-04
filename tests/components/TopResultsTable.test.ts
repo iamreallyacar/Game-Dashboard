@@ -36,8 +36,7 @@ const RESULTS = [
 
 describe('components/TopResultsTable.svelte', () => {
   it('components_TopResultsTable_renders_ranked_results_with_one_player_per_row', async () => {
-    // The M2 boundary names one player; the current type still says playerIds.
-    listHighScoresMock.mockResolvedValue(RESULTS as never);
+    listHighScoresMock.mockResolvedValue(RESULTS);
     render(TopResultsTable, { props: { game: numberGameBrowserModule, category: null } });
     expect(await screen.findByText('Sam')).toBeTruthy();
     expect(screen.getByText('Ana')).toBeTruthy();

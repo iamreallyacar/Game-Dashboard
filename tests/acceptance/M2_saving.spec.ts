@@ -184,7 +184,9 @@ test('REQ_6_4_opening_the_slot_list_leaves_the_save_with_its_device', async ({
   const laptop = await laptopContext.newPage();
   try {
     await laptop.goto('/games/number-game');
-    await expect(laptop.getByRole('heading', { name: `Slot ${String(slotNumber)}` })).toBeVisible();
+    await expect(
+      laptop.getByRole('heading', { name: `Slot ${String(slotNumber)}`, exact: true }),
+    ).toBeVisible();
     const responsePromise = page.waitForResponse(
       (response) => response.url().includes('/moves') && response.status() === 200,
     );

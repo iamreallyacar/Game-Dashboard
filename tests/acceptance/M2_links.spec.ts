@@ -27,7 +27,7 @@ test.afterEach(() => {
 
 function slotCard(page: import('@playwright/test').Page, slotNumber: number) {
   return page.locator('li.slot', {
-    has: page.getByRole('heading', { name: `Slot ${String(slotNumber)}` }),
+    has: page.getByRole('heading', { name: `Slot ${String(slotNumber)}`, exact: true }),
   });
 }
 
@@ -165,7 +165,7 @@ test('REQ_8_2_deleting_a_broken_save_leaves_the_other_slots_alone', async ({ pag
   await page.goto('/games/number-game');
   await slotCard(page, 2).getByRole('button', { name: 'Delete' }).click();
   await expect(slotCard(page, 2).getByText('Empty')).toBeVisible();
-  await expect(slotCard(page, 1).getByText('30')).toBeVisible();
+  await expect(slotCard(page, 1).getByText('30', { exact: true })).toBeVisible();
   await clearSlot(page, 'number-game', 1);
 });
 
@@ -183,7 +183,7 @@ test('REQ_8_3_an_unreadable_high_score_is_left_out_in_score_order', async ({ pag
   await expect(rows.nth(0)).toContainText('30');
   await expect(rows.nth(1)).toContainText('20');
   await expect(rows.nth(2)).toContainText('10');
-  await expect(page.getByRole('cell', { name: '25' })).toHaveCount(0);
+  await expect(page.getByRole('cell', { name: '25', exact: true })).toHaveCount(0);
   withDatabase((database) => {
     database.prepare('DELETE FROM high_score_players WHERE player_id = ?').run(playerId);
     database

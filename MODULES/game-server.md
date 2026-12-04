@@ -276,16 +276,16 @@ Errors:
 
 ### HighScoresStore.listTopResults
 
-Signature: `listTopResults(gameId: string, category: string | null): StoredGameResult[]`
+Signature: `listTopResults(gameId: string, category: string | null, limit?: number): StoredGameResult[]`
 Serves: CON-1, SYS-9, SYS-30, SYS-33
 Uses: None
-Does: Returns every stored result for the game and optional category ordered by score descending, earlier finish first, and then insertion order.
+Does: Returns stored results for the game and optional category ordered by score descending, earlier finish first, and then insertion order. When `limit` is omitted, returns every stored result so the high score route filters unreadable results before applying its limit; the optional `limit` parameter is retained for legacy store callers.
 Edge cases:
 
 - `category` is `null` -> returns every category
 - No results -> returns `[]`
 - A stored result has no player rows -> omitted from the returned list, because it cannot be shown as a single-player result
-- The route filters unreadable results after this read and only then applies the limit
+- The route calls this without `limit`, filters unreadable results after this read, and only then applies the limit
 
 Errors:
 
@@ -303,6 +303,20 @@ Edge cases:
 - Player is only later on a legacy multi-player result -> excluded, because the application boundary names the first stored player
 - No results -> returns `[]`
 - A stored result has no player rows -> omitted from the returned list, because it cannot be shown as a single-player result
+
+Errors:
+
+- None
+
+### HighScoresStore.listPersonalBests
+
+Signature: `listPersonalBests(gameId: string, playerId: string): StoredGameResult[]`
+Serves: CON-1, SYS-33
+Uses: None
+Does: Retained brownfield store query returning the top stored result per category for any stored result naming `playerId` in any position, used only by the legacy `apps/server/src/database/high-scores-store.test.ts` backfill suite. M2 routes use `listPlayerResults`.
+Edge cases:
+
+- No results -> returns `[]`
 
 Errors:
 

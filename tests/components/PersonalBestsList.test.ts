@@ -27,12 +27,11 @@ const RESULT = (category: string, stage: number, score: number) => ({
 
 describe('components/PersonalBestsList.svelte', () => {
   it('components_PersonalBestsList_renders_one_result_per_category_in_order', async () => {
-    // The M2 boundary names one player; the current type still says playerIds.
     listPersonalBestsMock.mockResolvedValue([
       RESULT('easy', 2, 10),
       RESULT('normal', 6, 840),
       RESULT('hard', 8, 90),
-    ] as never);
+    ]);
     render(PersonalBestsList, { props: { game: numberGameBrowserModule, playerId: 'Sam' } });
     expect(await screen.findByText(/Easy:/)).toBeTruthy();
     expect(screen.getByText(/Normal:/)).toBeTruthy();

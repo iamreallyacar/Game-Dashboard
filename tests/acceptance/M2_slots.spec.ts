@@ -23,7 +23,7 @@ test.beforeEach(({ page }) => {
 
 function slotCard(page: import('@playwright/test').Page, slotNumber: number) {
   return page.locator('li.slot', {
-    has: page.getByRole('heading', { name: `Slot ${String(slotNumber)}` }),
+    has: page.getByRole('heading', { name: `Slot ${String(slotNumber)}`, exact: true }),
   });
 }
 
@@ -42,14 +42,14 @@ test('REQ_3_1_a_used_slot_shows_its_summary_and_an_empty_slot_is_shown_as_empty'
 
   await page.goto('/games/number-game');
   const firstSlot = slotCard(page, 1);
-  await expect(page.getByRole('heading', { name: 'Slot 1' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Slot 1', exact: true })).toBeVisible();
   await expect(firstSlot.getByText(playerId, { exact: true })).toBeVisible();
   await expect(firstSlot.getByText('840', { exact: true })).toBeVisible();
   await expect(firstSlot.getByText('6', { exact: true })).toBeVisible();
   await expect(firstSlot.getByText('Normal', { exact: true })).toBeVisible();
   await expect(firstSlot.getByText('Last played')).toBeVisible();
   await expect(firstSlot.getByText(/11\/1\/2026/)).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Slot 2' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Slot 2', exact: true })).toBeVisible();
   await expect(slotCard(page, 2).getByText('Empty')).toBeVisible();
   await clearSlot(page, 'number-game', 1);
 });
@@ -64,7 +64,7 @@ test('REQ_3_2_the_leaderboard_and_save_slot_list_are_shown_together', async ({
 
   await page.goto('/games/number-game');
   await expect(page.getByText(/No finished games yet/)).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Slot 1' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Slot 1', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'New Game' }).first()).toBeVisible();
   await clearSlot(page, 'number-game', 1);
 });
@@ -137,7 +137,7 @@ test('REQ_3_6_picking_a_player_starts_a_new_block_game_in_an_empty_slot', async 
 test('REQ_3_7_a_new_installation_lists_ten_save_slots_on_either_game_page', async ({ page }) => {
   for (const gameId of ['number-game', 'block-game']) {
     await page.goto(`/games/${gameId}`);
-    await expect(page.getByRole('heading', { name: 'Slot 10' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Slot 10', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: /^Slot \d+$/ })).toHaveCount(10);
   }
 });
@@ -224,12 +224,13 @@ test('REQ_4_4_a_used_block_slot_shows_its_summary_and_continues_where_it_stopped
   seedBlockSave(1, playerId, { score: 420, linesCleared: 17 });
 
   await page.goto('/games/block-game');
-  await expect(page.getByText(playerId, { exact: true })).toBeVisible();
-  await expect(page.getByText('420')).toBeVisible();
-  await expect(page.getByText('Lines cleared')).toBeVisible();
-  await expect(page.getByText('17')).toBeVisible();
-  await expect(page.getByText('Last played')).toBeVisible();
-  await expect(page.getByText(/12\/3\/2026/)).toBeVisible();
+  const firstSlot = slotCard(page, 1);
+  await expect(firstSlot.getByText(playerId, { exact: true })).toBeVisible();
+  await expect(firstSlot.getByText('420', { exact: true })).toBeVisible();
+  await expect(firstSlot.getByText('Lines cleared')).toBeVisible();
+  await expect(firstSlot.getByText('17', { exact: true })).toBeVisible();
+  await expect(firstSlot.getByText('Last played')).toBeVisible();
+  await expect(firstSlot.getByText(/12\/3\/2026/)).toBeVisible();
 
   await openPlayPage(page, 'block-game', 1, OTHER_SAVE_ID);
   await expect(page.getByText('Score', { exact: true })).toBeVisible();

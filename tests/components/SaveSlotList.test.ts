@@ -29,7 +29,7 @@ const BROKEN = {
     saveId: '223e4567-e89b-12d3-a456-426614174000',
     playerId: 'Ana',
     lastPlayedAt: '2026-12-02T12:00:00.000Z',
-    broken: true,
+    broken: true as const,
   },
 };
 
@@ -50,7 +50,7 @@ afterEach(() => {
 
 describe('components/SaveSlotList.svelte', () => {
   it('components_SaveSlotList_lists_empty_and_readable_slots_in_order', async () => {
-    listSlotsMock.mockResolvedValue([READABLE, { slotNumber: 2, save: null }] as never);
+    listSlotsMock.mockResolvedValue([READABLE, { slotNumber: 2, save: null }]);
     const onPickEmptySlot = vi.fn();
     const onPickSave = vi.fn();
     render(SaveSlotList, {
@@ -71,8 +71,7 @@ describe('components/SaveSlotList.svelte', () => {
   });
 
   it('components_SaveSlotList_shows_a_broken_save_and_deletes_only_it', async () => {
-    // The M2 slot list marks a broken save; the current type still requires a summary.
-    listSlotsMock.mockResolvedValue([READABLE, BROKEN, { slotNumber: 3, save: null }] as never);
+    listSlotsMock.mockResolvedValue([READABLE, BROKEN, { slotNumber: 3, save: null }]);
     render(SaveSlotList, {
       props: { game: numberGameBrowserModule, onPickEmptySlot: vi.fn(), onPickSave: vi.fn() },
     });
@@ -104,7 +103,7 @@ describe('components/SaveSlotList.svelte', () => {
 
   it('components_SaveSlotList_shows_a_load_error_and_a_delete_error_alert', async () => {
     listSlotsMock.mockRejectedValueOnce(new Error('network down'));
-    listSlotsMock.mockResolvedValueOnce([{ slotNumber: 1, save: null }] as never);
+    listSlotsMock.mockResolvedValueOnce([{ slotNumber: 1, save: null }]);
     render(SaveSlotList, {
       props: { game: numberGameBrowserModule, onPickEmptySlot: vi.fn(), onPickSave: vi.fn() },
     });
@@ -116,7 +115,7 @@ describe('components/SaveSlotList.svelte', () => {
     cleanup();
     listSlotsMock.mockClear();
 
-    listSlotsMock.mockResolvedValue([READABLE] as never);
+    listSlotsMock.mockResolvedValue([READABLE]);
     deleteSaveMock.mockRejectedValueOnce(new Error('save-gone'));
     render(SaveSlotList, {
       props: { game: numberGameBrowserModule, onPickEmptySlot: vi.fn(), onPickSave: vi.fn() },

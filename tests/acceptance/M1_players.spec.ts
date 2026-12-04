@@ -18,7 +18,7 @@ async function createPlayerOnGamePage(page: Page, playerId: string): Promise<voi
   await openNewGameSetup(page, '/games/number-game');
   await page.getByLabel('New player ID').fill(playerId);
   await page.getByRole('button', { name: 'Create and use' }).click();
-  await expect(page.getByText(playerId, { exact: false }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: new RegExp(`for ${playerId}`) })).toBeVisible();
 }
 
 test('REQ_2_1_a_new_player_can_be_created_and_picked_for_both_games', async ({
@@ -29,7 +29,7 @@ test('REQ_2_1_a_new_player_can_be_created_and_picked_for_both_games', async ({
   await openNewGameSetup(page, '/games/block-game');
   await expect(page.getByRole('button', { name: playerId })).toBeVisible();
   await page.getByRole('button', { name: playerId }).click();
-  await expect(page.getByText(playerId, { exact: false }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: new RegExp(`for ${playerId}`) })).toBeVisible();
 });
 
 test('REQ_2_2_a_taken_name_is_refused_in_another_letter_case', async ({ page }, testInfo) => {
@@ -65,7 +65,9 @@ test('REQ_2_4_a_player_created_on_one_device_can_be_picked_on_another', async ({
     const playerButton = otherPage.getByRole('button', { name: playerId });
     await expect(playerButton).toBeVisible();
     await playerButton.click();
-    await expect(otherPage.getByText(playerId, { exact: false }).first()).toBeVisible();
+    await expect(
+      otherPage.getByRole('heading', { name: new RegExp(`for ${playerId}`) }),
+    ).toBeVisible();
     await expect(otherPage.getByLabel(/password/i)).toHaveCount(0);
   } finally {
     await otherContext.close();
