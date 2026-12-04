@@ -1,4 +1,4 @@
-import { isWholeNumberAtLeast, readStoredFields } from '@local/stored-values';
+import { findUnknownField, isWholeNumberAtLeast, readStoredFields } from '@local/stored-values';
 import { DIFFICULTY_IDS, isDifficultyId, type DifficultyId } from './difficulty.js';
 import type { GameState } from './game-state.js';
 
@@ -37,6 +37,10 @@ function fail(message: string): never {
 /** Checks summary details read back from storage or from the server, and returns them typed. */
 export function parseSummaryDetails(value: unknown): NumberGameSummaryDetails {
   const record = readStoredFields(value) ?? fail('expected an object');
+  const unknownField = findUnknownField(record, ['stage', 'difficulty']);
+  if (unknownField !== null) {
+    fail(`unknown field '${unknownField}'`);
+  }
   const stage = record.get('stage');
   if (!isWholeNumberAtLeast(stage, 1)) {
     fail('stage must be a whole number of 1 or more');
