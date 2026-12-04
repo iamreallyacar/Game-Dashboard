@@ -169,7 +169,7 @@
   - Component: Web App
   - Unit tests: components/SaveSlotList.svelte: lists configured slots in order, shows an empty slot with New Game, and shows a readable save with player, score, details, last played time, Continue, and Delete; components/SaveSlotList.svelte: shows a broken save with its player, last played time, Delete, and no summary or Continue, and deletes only that save after confirmation; components/SaveSlotList.svelte: shows a load error with a working `Try again` button and a delete error in `role="alert"` while reloading the list
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-21: Show leaderboard filters and the personal best picker
+- [x] T-21: Show leaderboard filters and the personal best picker
   - Milestone: M2
   - Component: Web App
   - Unit tests: components/GameLeaderboard.svelte: shows All and each category when the game has several categories, shows no filter for a single category, and loads personal bests after a player is picked; components/GameLeaderboard.svelte: shows a player-list fetch error in `role="alert"` while the leaderboard keeps working
