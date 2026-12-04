@@ -28,6 +28,14 @@ export default defineConfig(
     files: ['apps/web/src/**'],
     languageOptions: { globals: globals.browser },
   },
+  {
+    // Test doubles force values past a mock's type with `as never`. When production types catch
+    // up the cast can become redundant, which is a style detail rather than a test defect.
+    files: ['**/*.test.ts'],
+    rules: {
+      '@typescript-eslint/no-unnecessary-type-assertion': ['error', { typesToIgnore: ['never'] }],
+    },
+  },
   prettierConfig,
   svelte.configs.prettier,
 );
