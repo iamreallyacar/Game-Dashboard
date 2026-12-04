@@ -154,7 +154,7 @@
   - Component: Web App
   - Unit tests: routing/routes: parses a play path with a valid slot and lowercase UUID save ID, maps a slot-only path to `outdated-play-link`, and maps an invalid slot, uppercase save ID, unknown path, or broken encoding to `not-found`; api/api-request: sends a delete without a success body and rejects a failed delete with `ApiError`; api/game-server-api: lists slots, starts a game with this device identity, opens a save, deletes a save, and sends a numbered move to the right paths with the right schemas; api/game-server-api: requests high scores with and without a category and requests personal bests for an encoded player ID
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-18: Verify move sync retry and stop behavior
+- [x] T-18: Verify move sync retry and stop behavior
   - Milestone: M2
   - Component: Web App
   - Unit tests: saving/move-sync: sends queued moves in order, keeps the same move number across a retry, and reports `saving` then `saved`; saving/move-sync: retries a network or server failure after 1, 2, 5, and then 10 seconds, repeating 10 seconds until it succeeds, and clears the retry status on success; saving/move-sync: stops on `opened-elsewhere`, `save-gone`, and other API refusals, reports the matching status, and drops queued moves after `stop`; saving/move-sync: `finishPendingMoves` sends queued moves once without retrying and `hasUnsavedMoves` reflects the queue
