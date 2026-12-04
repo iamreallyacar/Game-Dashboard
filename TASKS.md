@@ -139,7 +139,7 @@
   - Component: Game Server
   - Unit tests: database/open-database: persists saves and high scores across close and reopen; request-schemas: rejects a slot below 1 with `400 invalid-request`; routes/save-slot-routes: starts a game in an empty slot with a fresh save ID and this device as holder, refuses a used slot, unknown player, invalid options, unknown game, slot above the configured count, and a missing device header; routes/save-slot-routes: opens a save and moves only the lock while leaving `lastPlayedAt` unchanged, refuses an empty slot or different save as `save-gone` before any lock change, refuses a missing device header on open, reports a broken save without moving the lock, and deletes only the named save without a device header
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-15: Verify move ordering, device lock, and game over
+- [x] T-15: Verify move ordering, device lock, and game over
   - Milestone: M2
   - Component: Game Server
   - Unit tests: routes/move-routes: applies the next move once, answers a repeat without applying it again, refuses any other move number as `move-out-of-order`, and rejects a missing or malformed body as `invalid-request`; routes/move-routes: refuses a move from another device as `opened-elsewhere`, a stale save as `save-gone` before the lock check, a malformed game move as `invalid-move`, a rule refusal as `move-refused`, and a broken state as `broken-save`; routes/move-routes: records exactly one result, names its one player, frees the slot, and returns the game over answer when a move ends the game
