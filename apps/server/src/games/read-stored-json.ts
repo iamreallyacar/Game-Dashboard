@@ -3,10 +3,7 @@ import type { StoredFormatUpgrade } from '@local/stored-values';
 import { HttpError } from '../http-error.js';
 import { upgradeStoredValue } from './stored-format.js';
 
-/**
- * Phase 6 stub: Phase 7 throws this for summary details that cannot be read, so the high score
- * route can omit that one result instead of failing the whole answer.
- */
+/** Marks summary details that cannot be read, so the high score route can omit that one result. */
 export class BrokenStoredValueError extends Error {
   override readonly name = 'BrokenStoredValueError';
 }
@@ -37,22 +34,20 @@ export const BROKEN_SAVE = {
   code: 'broken-save',
   description: 'This save is broken and cannot be used',
 };
-export const BROKEN_HIGH_SCORE = {
-  code: 'broken-high-score',
-  description: 'A stored high score is broken and cannot be shown',
-};
 
-/** Reads summary details stored with a high score, upgraded and checked by the game. */
+/**
+ * Reads summary details stored with a high score, upgraded and checked by the game. Broken details
+ * are a non-HTTP error so the high score route can omit just that result instead of failing all.
+ */
 export function readStoredSummaryDetails(
   stored: StoredSummaryDetails,
   upgrades: readonly StoredFormatUpgrade[],
   parse: (stored: unknown) => SummaryDetails,
 ): SummaryDetails {
-  return readStoredJson(
-    stored.detailsJson,
-    stored.detailsVersion,
-    upgrades,
-    parse,
-    BROKEN_HIGH_SCORE,
-  );
+  try {
+    return parse(upgradeStoredValue(JSON.parse(stored.detailsJson), stored.detailsVersion, upgrades));
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new BrokenStoredValueError(`A stored high score is broken and cannot be shown: ${reason}`);
+  }
 }

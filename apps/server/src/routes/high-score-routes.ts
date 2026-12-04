@@ -1,13 +1,14 @@
 import {
+  highScoresQuerySchema,
   highScoresResponseSchema,
+  personalBestsParamsSchema,
   personalBestsResponseSchema,
-  playerIdSchema,
   type GameResult,
 } from '@local/game-server-api';
-import { Type } from 'typebox';
 import type { HighScoresStore, StoredGameResult } from '../database/high-scores-store.js';
 import type { PlayersStore } from '../database/players-store.js';
 import type { GameRegistry, RegisteredGame } from '../games/game-registry.js';
+import { BrokenStoredValueError } from '../games/read-stored-json.js';
 import { HttpError } from '../http-error.js';
 import { gameParamsSchema } from '../request-schemas.js';
 import type { TypedFastify } from '../typed-fastify.js';
@@ -20,7 +21,6 @@ export interface HighScoreRouteDependencies {
 }
 
 const DEFAULT_HIGH_SCORE_LIMIT = 20;
-const MAX_HIGH_SCORE_LIMIT = 100;
 
 function describeResult(game: RegisteredGame, result: StoredGameResult): GameResult {
   const [playerId] = result.playerIds;
@@ -36,6 +36,24 @@ function describeResult(game: RegisteredGame, result: StoredGameResult): GameRes
   };
 }
 
+/** Reads the readable results in order, leaving out any whose stored details cannot be read. */
+function describeReadableResults(
+  game: RegisteredGame,
+  storedResults: readonly StoredGameResult[],
+): GameResult[] {
+  const readable: GameResult[] = [];
+  for (const result of storedResults) {
+    try {
+      readable.push(describeResult(game, result));
+    } catch (error) {
+      if (!(error instanceof BrokenStoredValueError)) {
+        throw error;
+      }
+    }
+  }
+  return readable;
+}
+
 function checkCategory(game: RegisteredGame, category: string): void {
   if (!game.categories.includes(category)) {
     throw new HttpError(
@@ -44,6 +62,20 @@ function checkCategory(game: RegisteredGame, category: string): void {
       `'${category}' is not a category of ${game.id}. Use one of ${game.categories.join(', ')}`,
     );
   }
+}
+
+/** Keeps the best readable result in each category, in the game's own category order. */
+function bestPerCategory(game: RegisteredGame, results: readonly GameResult[]): GameResult[] {
+  const bestByCategory = new Map<string, GameResult>();
+  for (const result of results) {
+    if (!bestByCategory.has(result.category)) {
+      bestByCategory.set(result.category, result);
+    }
+  }
+  return game.categories.flatMap((category) => {
+    const result = bestByCategory.get(category);
+    return result === undefined ? [] : [result];
+  });
 }
 
 export function registerHighScoreRoutes(
@@ -55,25 +87,20 @@ export function registerHighScoreRoutes(
     {
       schema: {
         params: gameParamsSchema,
-        querystring: Type.Object({
-          category: Type.Optional(Type.String()),
-          limit: Type.Integer({
-            minimum: 1,
-            maximum: MAX_HIGH_SCORE_LIMIT,
-            default: DEFAULT_HIGH_SCORE_LIMIT,
-          }),
-        }),
+        querystring: highScoresQuerySchema,
         response: { 200: highScoresResponseSchema },
       },
     },
     (request) => {
       const game = games.getSavedGame(request.params.gameId);
-      const { category, limit } = request.query;
+      const { category } = request.query;
       if (category !== undefined) {
         checkCategory(game, category);
       }
-      const topResults = highScores.listTopResults(game.id, category ?? null, limit);
-      return { highScores: topResults.map((result) => describeResult(game, result)) };
+      const limit = request.query.limit ?? DEFAULT_HIGH_SCORE_LIMIT;
+      const storedResults = highScores.listTopResults(game.id, category ?? null);
+      const readableResults = describeReadableResults(game, storedResults);
+      return { highScores: readableResults.slice(0, limit) };
     },
   );
 
@@ -81,20 +108,16 @@ export function registerHighScoreRoutes(
     '/api/games/:gameId/personal-bests/:playerId',
     {
       schema: {
-        params: Type.Object({ gameId: Type.String(), playerId: playerIdSchema }),
+        params: personalBestsParamsSchema,
         response: { 200: personalBestsResponseSchema },
       },
     },
     (request) => {
       const game = games.getSavedGame(request.params.gameId);
       const playerId = requirePlayerId(players, request.params.playerId);
-      const personalBests = highScores
-        .listPersonalBests(game.id, playerId)
-        .sort(
-          (first, second) =>
-            game.categories.indexOf(first.category) - game.categories.indexOf(second.category),
-        );
-      return { personalBests: personalBests.map((result) => describeResult(game, result)) };
+      const storedResults = highScores.listPlayerResults(game.id, playerId);
+      const readableResults = describeReadableResults(game, storedResults);
+      return { personalBests: bestPerCategory(game, readableResults) };
     },
   );
 }

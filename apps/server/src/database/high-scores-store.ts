@@ -71,23 +71,17 @@ export class HighScoresStore {
   }
 
   /**
-   * Best results first. Ties go to whoever got there first. A null category means all of them.
-   * Without a limit the caller gets every stored result; the high score route applies its own
-   * limit after removing unreadable results.
+   * Every stored result for the game and optional category, best first, with ties going to the
+   * earlier finish. The high score route removes unreadable results and then applies its limit.
    */
-  listTopResults(
-    gameId: string,
-    category: string | null,
-    limit = Number.MAX_SAFE_INTEGER,
-  ): StoredGameResult[] {
+  listTopResults(gameId: string, category: string | null): StoredGameResult[] {
     const rows = this.database
       .prepare(
         `SELECT * FROM high_scores
          WHERE game_id = ? AND (? IS NULL OR category = ?)
-         ORDER BY score DESC, finished_at ASC, high_score_id ASC
-         LIMIT ?`,
+         ORDER BY score DESC, finished_at ASC, high_score_id ASC`,
       )
-      .all(gameId, category, category, limit);
+      .all(gameId, category, category);
     return this.attachPlayers(rows);
   }
 
@@ -110,39 +104,23 @@ export class HighScoresStore {
     return this.attachPlayers(rows);
   }
 
-  /** The best result in each category among the results the player is on. */
-  listPersonalBests(gameId: string, playerId: string): StoredGameResult[] {
-    const rows = this.database
-      .prepare(
-        `SELECT * FROM (
-           SELECT high_scores.*, ROW_NUMBER() OVER (
-             PARTITION BY category ORDER BY score DESC, finished_at ASC, high_score_id ASC
-           ) AS rank_in_category
-           FROM high_scores
-           WHERE game_id = ?
-             AND high_score_id IN (
-               SELECT high_score_id FROM high_score_players WHERE player_id = ?
-             )
-         )
-         WHERE rank_in_category = 1
-         ORDER BY category`,
-      )
-      .all(gameId, playerId);
-    return this.attachPlayers(rows);
-  }
-
+  /**
+   * Attaches the stored players to each row. A result with no player rows is left out, because it
+   * cannot be shown as a single-player result.
+   */
   private attachPlayers(rows: Record<string, SQLOutputValue>[]): StoredGameResult[] {
     const selectPlayers = this.database.prepare(
       'SELECT player_id FROM high_score_players WHERE high_score_id = ? ORDER BY position',
     );
-    return rows.map((row) => {
+    const results: StoredGameResult[] = [];
+    for (const row of rows) {
       const playerIds = selectPlayers
         .all(readIntegerColumn(row, 'high_score_id'))
         .map((playerRow) => readTextColumn(playerRow, 'player_id'));
-      if (playerIds.length === 0) {
-        throw new Error('A stored result has no players');
+      if (playerIds.length > 0) {
+        results.push(toGameResult(row, playerIds));
       }
-      return toGameResult(row, playerIds);
-    });
+    }
+    return results;
   }
 }
