@@ -14,7 +14,7 @@
   - Phase 6 (Tests, M1): 2026-12-03
   - Phase 7 (Implementation, M1): 2026-12-03
   - Phase 5 (Module design, M2): 2026-12-03
-  - Phase 6 (Tests, M2): 2026-12-03
+  - Phase 6 (Tests, M2): 2026-12-04
 
 ## MILESTONES
 
@@ -62,9 +62,10 @@
 
 ## HANDOVER
 
-- Stopped at: M2 Phase 6 (Tests) is approved on 2026-12-03 and committed (`TESTING.md`, M2 unit, Svelte component, integration, system, and Playwright acceptance tests under `tests/`, the approved M1 GamePage and `M1_players.spec.ts` transitions, the aligned one-player `playerId` assertions in legacy `apps/server/src/routes/high-score-routes.test.ts` and `apps/server/src/routes/move-routes.test.ts`, and minimal Phase 6 stubs).
-- Review status: `testing-reviewer` ran three fresh rounds; all six real findings from Round 3 were fixed and verified before approval (typecheck, lint, format:check green; all remaining test failures are expected-red missing M2 behaviors).
-- Next step: Begin Phase 7 (Implementation) for M2: implement T-10 through T-28 one task at a time with one atomic commit per task, replacing the Phase 6 stubs and making every M2, M1, and brownfield test pass without editing or weakening any test file, then run `implementation-reviewer`.
+- Stopped at: M2 Phase 6 (Tests) is approved on 2026-12-04 and committed. STATUS now reads Phase 7 (Implementation); no Phase 7 code work has started.
+- Review status: the final fresh `testing-reviewer` returned PASS across all M2 acceptance criteria, SYS slices, CON connections, and T-10 through T-28 unit tests. Static checks (`typecheck`, `lint`, `format:check`) pass; remaining Vitest and Playwright failures are the expected-red missing M2 behaviors listed in `TESTING.md`.
+- Approved test transitions: `tests/components/GamePage.test.ts` and `tests/acceptance/M1_players.spec.ts` follow the M2 game page flow while preserving all M1 REQ-2 checks; `apps/server/src/routes/high-score-routes.test.ts` and `apps/server/src/routes/move-routes.test.ts` align HTTP result assertions from legacy `playerIds` to M2 single-player `playerId` (SYS-9 and SYS-30). Every other brownfield and M1 test is unchanged.
+- Next step: begin Phase 7 (Implementation) for M2: implement T-10 through T-28 one task at a time with one atomic commit per task, replacing the Phase 6 stubs and making every M2, M1, and brownfield test pass without editing or weakening any test file, then run `implementation-reviewer`.
 
 ## TASK LIST
 

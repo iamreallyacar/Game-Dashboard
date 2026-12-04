@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { deleteSave, listSlots } from '../../apps/web/src/api/game-server-api.js';
 import SaveSlotList from '../../apps/web/src/components/SaveSlotList.svelte';
@@ -114,6 +114,7 @@ describe('components/SaveSlotList.svelte', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('heading', { name: 'Slot 1' })).toBeTruthy();
     cleanup();
+    listSlotsMock.mockClear();
 
     listSlotsMock.mockResolvedValue([READABLE] as never);
     deleteSaveMock.mockRejectedValueOnce(new Error('save-gone'));
@@ -122,6 +123,8 @@ describe('components/SaveSlotList.svelte', () => {
     });
     await fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
     expect((await screen.findByRole('alert')).textContent).toContain('Could not delete the save');
-    expect(listSlotsMock).toHaveBeenCalledTimes(2);
+    await waitFor(() => {
+      expect(listSlotsMock).toHaveBeenCalledTimes(2);
+    });
   });
 });

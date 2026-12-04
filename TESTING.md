@@ -36,7 +36,10 @@ The existing tests next to the source stay in place and keep running. They do no
 
 The new V3 tests in `tests/` are the traceability source for the milestones. Existing tests are kept as extra regression coverage and must not be edited, weakened, or deleted.
 
-The one approved M1 to M2 transition is the game page flow. `tests/components/GamePage.test.ts` replaces the temporary M1 page-level `PlayerPicker` assertions with the M2 leaderboard, save slot list, and new-game setup flow while keeping the title, description, and no-sign-in checks. `tests/acceptance/M1_players.spec.ts` opens an empty slot's New game setup before reaching `PlayerPicker`; every REQ-2.1 to REQ-2.4 check and every `components/PlayerPicker.svelte` assertion stays intact. No other M1 or brownfield test is edited.
+The approved M1 to M2 test transitions are:
+
+- Game page flow: `tests/components/GamePage.test.ts` replaces the temporary M1 page-level `PlayerPicker` assertions with the M2 leaderboard, save slot list, and new-game setup flow while keeping the title, description, and no-sign-in checks. `tests/acceptance/M1_players.spec.ts` opens an empty slot's New game setup before reaching `PlayerPicker`; every REQ-2.1 to REQ-2.4 check and every `components/PlayerPicker.svelte` assertion stays intact.
+- Single-player result contract (SYS-9 and SYS-30): `apps/server/src/routes/high-score-routes.test.ts` and `apps/server/src/routes/move-routes.test.ts` align their HTTP response assertions from legacy `playerIds` to single-player `playerId` (naming only the first stored player on a legacy multi-player result). No other M1 or brownfield test is edited.
 
 ## PASS AND FAIL EXPECTATIONS
 

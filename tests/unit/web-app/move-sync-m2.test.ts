@@ -1,10 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, NetworkError } from '../../../apps/web/src/api/api-request.js';
-import {
-  MoveSync,
-  RETRY_DELAYS_MS,
-  type SaveStatus,
-} from '../../../apps/web/src/saving/move-sync.js';
+import { MoveSync, type SaveStatus } from '../../../apps/web/src/saving/move-sync.js';
 
 interface PendingSend {
   readonly move: unknown;
@@ -69,17 +65,24 @@ describe('saving/move-sync M2', () => {
     const { sends, sendMove } = createFakeSender();
     const sync = new MoveSync(sendMove, 4, (status) => statuses.push(status));
     sync.saveMove('only');
-    for (const delay of RETRY_DELAYS_MS) {
+    const delays = [1000, 2000, 5000, 10000];
+    let expectedSendCount = 1;
+    for (const delay of delays) {
       lastSend(sends).fail(new NetworkError('offline'));
       await vi.advanceTimersByTimeAsync(0);
-      await vi.advanceTimersByTimeAsync(delay);
+      await vi.advanceTimersByTimeAsync(delay - 1);
+      expect(sends).toHaveLength(expectedSendCount);
+      await vi.advanceTimersByTimeAsync(1);
+      expectedSendCount += 1;
+      expect(sends).toHaveLength(expectedSendCount);
       expect(sends.at(-1)?.moveNumber).toBe(4);
     }
-    expect(sends).toHaveLength(RETRY_DELAYS_MS.length + 1);
     lastSend(sends).fail(new ApiError(500, 'internal-error', 'Server broke', null));
     await vi.advanceTimersByTimeAsync(0);
-    await vi.advanceTimersByTimeAsync(RETRY_DELAYS_MS[RETRY_DELAYS_MS.length - 1] ?? 10_000);
-    expect(sends).toHaveLength(RETRY_DELAYS_MS.length + 2);
+    await vi.advanceTimersByTimeAsync(10_000 - 1);
+    expect(sends).toHaveLength(expectedSendCount);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(sends).toHaveLength(expectedSendCount + 1);
     lastSend(sends).succeed();
     await vi.runAllTimersAsync();
     expect(statuses.at(-1)).toEqual({ kind: 'saved' });

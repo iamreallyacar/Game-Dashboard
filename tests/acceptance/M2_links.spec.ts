@@ -178,9 +178,11 @@ test('REQ_8_3_an_unreadable_high_score_is_left_out_in_score_order', async ({ pag
   seedUnreadableNumberResult(playerId, 25, '2026-01-04T00:00:00.000Z');
 
   await page.goto('/games/number-game');
-  await expect(page.getByRole('cell', { name: '30' })).toBeVisible();
-  await expect(page.getByRole('cell', { name: '20' })).toBeVisible();
-  await expect(page.getByRole('cell', { name: '10' })).toBeVisible();
+  const rows = page.locator('tbody tr');
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toContainText('30');
+  await expect(rows.nth(1)).toContainText('20');
+  await expect(rows.nth(2)).toContainText('10');
   await expect(page.getByRole('cell', { name: '25' })).toHaveCount(0);
   withDatabase((database) => {
     database.prepare('DELETE FROM high_score_players WHERE player_id = ?').run(playerId);
