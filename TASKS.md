@@ -62,10 +62,14 @@
 
 ## HANDOVER
 
-- Stopped at: M2 Phase 6 (Tests) is approved on 2026-12-04 and committed. STATUS now reads Phase 7 (Implementation); no Phase 7 code work has started.
-- Review status: the final fresh `testing-reviewer` returned PASS across all M2 acceptance criteria, SYS slices, CON connections, and T-10 through T-28 unit tests. Static checks (`typecheck`, `lint`, `format:check`) pass; remaining Vitest and Playwright failures are the expected-red missing M2 behaviors listed in `TESTING.md`.
+- Stopped at: M2 Phase 7 code is implemented and committed for T-10 through T-28. Build, typecheck, lint, format, and every Vitest suite (unit, Svelte component, integration, system, brownfield) pass. Playwright acceptance is blocked before the Phase 7 approval gate by Phase 6 test locator defects, so no Phase 7 approval date is recorded.
+- Review status: `implementation-reviewer` has not run yet, because acceptance verification fails on the test locators below rather than on M2 behavior.
+- Blocker for the next session:
+  - Slot headings are matched by substring. `getByRole('heading', { name: 'Slot 1' })` also matches the required `Slot 10` heading from REQ-3.7, so REQ-3.1, REQ-3.2, REQ-6.4, REQ-7.2, and REQ-8.2 fail with strict-mode violations in `tests/acceptance/M2_slots.spec.ts`, `M2_saving.spec.ts`, and `M2_links.spec.ts`. The `slotCard` helper in `M2_slots.spec.ts` and `M2_links.spec.ts` needs an exact heading match.
+  - REQ-4.4 uses an unscoped `getByText(playerId, { exact: true })`, which matches both the slot's player value and the personal-bests `<option>` text. The assertion should be scoped to the slot card.
+  - REQ-2.1 and REQ-2.4 use an unscoped `getByText(playerId, { exact: false }).first()`, and the first DOM match is the hidden personal-bests option. The assertion should target the visible setup heading or player button.
 - Approved test transitions: `tests/components/GamePage.test.ts` and `tests/acceptance/M1_players.spec.ts` follow the M2 game page flow while preserving all M1 REQ-2 checks; `apps/server/src/routes/high-score-routes.test.ts` and `apps/server/src/routes/move-routes.test.ts` align HTTP result assertions from legacy `playerIds` to M2 single-player `playerId` (SYS-9 and SYS-30). Every other brownfield and M1 test is unchanged.
-- Next step: begin Phase 7 (Implementation) for M2: implement T-10 through T-28 one task at a time with one atomic commit per task, replacing the Phase 6 stubs and making every M2, M1, and brownfield test pass without editing or weakening any test file, then run `implementation-reviewer`.
+- Next step: with user approval, go back to Phase 6 and fix only those acceptance locators, then re-run the full verification from `TESTING.md`, run `implementation-reviewer`, and stop at the M2 Phase 7 approval gate.
 
 ## TASK LIST
 
