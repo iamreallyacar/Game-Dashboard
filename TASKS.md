@@ -2,8 +2,8 @@
 
 ## STATUS
 
-- Current phase: Phase 7 (Implementation)
-- Active milestone: M2
+- Current phase: Phase 5 (Module design)
+- Active milestone: M3
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
   - Phase 1 (Requirements): 2026-12-03
@@ -15,6 +15,7 @@
   - Phase 7 (Implementation, M1): 2026-12-03
   - Phase 5 (Module design, M2): 2026-12-03
   - Phase 6 (Tests, M2): 2026-12-04
+  - Phase 7 (Implementation, M2): 2026-12-04
 
 ## MILESTONES
 
@@ -62,10 +63,9 @@
 
 ## HANDOVER
 
-- Stopped at: M2 Phase 7 code is implemented and committed for T-10 through T-28, and the user-approved Phase 6 acceptance locator and redundant `as never` cast fixes are applied. Ready to re-run full verification and run `implementation-reviewer` before the M2 Phase 7 approval gate.
-- Review status: `implementation-reviewer` has not run yet.
-- Approved test transitions: `tests/components/GamePage.test.ts` and `tests/acceptance/M1_players.spec.ts` follow the M2 game page flow while preserving all M1 REQ-2 checks; `apps/server/src/routes/high-score-routes.test.ts` and `apps/server/src/routes/move-routes.test.ts` align HTTP result assertions from legacy `playerIds` to M2 single-player `playerId` (SYS-9 and SYS-30); on 2026-12-04 the user also approved fixing strict-mode Playwright locators in `M1_players.spec.ts`, `M2_slots.spec.ts`, `M2_saving.spec.ts`, and `M2_links.spec.ts`, removing the six redundant Phase 6 `as never` casts in `TopResultsTable.test.ts`, `PersonalBestsList.test.ts`, and `SaveSlotList.test.ts` (allowing `eslint.config.js` to stay strict), and documenting the brownfield-retained `HighScoresStore.listTopResults(..., limit?)` and `HighScoresStore.listPersonalBests` methods in `MODULES/game-server.md`. Every other brownfield and M1 test is unchanged.
-- Next step: run the full verification suite from `TESTING.md` (including Playwright acceptance), run a fresh `implementation-reviewer` for M2 until PASS, and stop at the M2 Phase 7 approval gate.
+- Stopped at: M2 Phase 7 (Implementation) is approved on 2026-12-04 and committed. STATUS now reads Phase 5 (Module design) for M3; no M3 work has started.
+- Review status: a fresh `implementation-reviewer` returned PASS on Round 1 across all six checklist items (Findings: none). Build, typecheck, strict lint, format check, all 831 Vitest tests (148 files), and all 84 Playwright acceptance tests pass.
+- Next step: start a fresh session for M3 Phase 5 (Module design) covering Number Game gameplay, feedback, and reduced-motion highlight across Web App, Game Server, Number Game Rules, Seeded Random, and Stored Value Checks.
 
 ## TASK LIST
 
