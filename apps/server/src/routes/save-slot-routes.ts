@@ -4,6 +4,7 @@ import {
   slotListResponseSchema,
   startGameRequestSchema,
   type OpenedSave,
+  type SlotListing,
 } from '@local/game-server-api';
 import type { PlayersStore } from '../database/players-store.js';
 import type { SaveSlotsStore, StoredSave } from '../database/save-slots-store.js';
@@ -24,6 +25,28 @@ export interface SaveSlotRouteDependencies {
   readonly players: PlayersStore;
   readonly saves: SaveSlotsStore;
   readonly saveSlotsPerGame: number;
+}
+
+/** Lists a save with its summary, or marks it broken so it can still be deleted. */
+function describeSlotSave(game: RegisteredGame, save: StoredSave): SlotListing['save'] {
+  try {
+    return {
+      saveId: save.saveId,
+      playerId: save.playerId,
+      lastPlayedAt: save.lastPlayedAt,
+      summary: game.summarize(save),
+    };
+  } catch (error) {
+    if (error instanceof HttpError && error.errorCode === 'broken-save') {
+      return {
+        saveId: save.saveId,
+        playerId: save.playerId,
+        lastPlayedAt: save.lastPlayedAt,
+        broken: true,
+      };
+    }
+    throw error;
+  }
 }
 
 function describeOpenSave(game: RegisteredGame, save: StoredSave): OpenedSave {
@@ -54,15 +77,7 @@ export function registerSaveSlotRoutes(
         const save = savesBySlot.get(slotNumber);
         return {
           slotNumber,
-          save:
-            save === undefined
-              ? null
-              : {
-                  saveId: save.saveId,
-                  playerId: save.playerId,
-                  lastPlayedAt: save.lastPlayedAt,
-                  summary: game.summarize(save),
-                },
+          save: save === undefined ? null : describeSlotSave(game, save),
         };
       });
       return { slots };
