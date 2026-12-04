@@ -194,7 +194,7 @@
   - Component: Number Game Rules
   - Unit tests: new-game: creates stage 1 with a 10-wide board, the preset's Add Numbers uses and hints, difficulty, score 0, and the generator state for the seed, and the same seed gives the same board; parse-game-state: accepts a valid saved state with digits, empty cells, whole-row length, known difficulty, allowed uses and hints, and a valid random state; parse-game-state: rejects an unknown field, a non-digit cell, a length that is not whole rows of 10, an empty row, bad score or stage, wrong difficulty, too many uses or hints, and an invalid random state; summary: returns score, difficulty as the category, and stage and difficulty details, and parseSummaryDetails accepts exact details while rejecting a bad stage, unknown difficulty, and extra field; stored-format-upgrades: upgrades a version 1 state and result details with width 10, and reports another width or a non-object as broken
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-26: Verify Number Game baseline match and game over
+- [x] T-26: Verify Number Game baseline match and game over
   - Milestone: M2
   - Component: Number Game Rules
   - Unit tests: match: clears a valid pair in a row, column, diagonal, and reading-order edge with line of sight; match: refuses an out-of-range index, same cell, empty cell, non-pair, and blocked path without changing the state, and removes a fully empty row while leaving a partly filled row in place; move: dispatches match, add-numbers, and hint moves to their rules and returns the accepted state or refusal reason; find-pair: returns false while a pair exists, false when no pair exists but Add Numbers remains, and true when neither remains
