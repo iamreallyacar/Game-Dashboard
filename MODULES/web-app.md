@@ -15,6 +15,27 @@ Component: Web App in `ARCHITECTURE.md`
 - `games/create-browser-game-registry`: Builds the browser game registry containing both the Number Game and the Block Game. Public.
 - `games/number-game/number-game-module`: Exports the Number Game registration metadata, difficulty category labels, detail formatter, and lazy loaders. Private.
 - `games/number-game/describe-number-game-details`: Formats a Number Game summary's stage and difficulty for a slot or result. Private.
+- `games/number-game/NumberGameOptionsForm.svelte`: Collects the difficulty for a new Number Game and submits it to the new-game setup. Public.
+- `games/number-game/NumberGamePlayScreen.svelte`: Runs one Number Game board, applies matches and actions, sends every accepted move to the save queue, and shows feedback, sound, and the game over panel. Public.
+- `games/number-game/NumberGameBoard.svelte`: Draws the numbered and empty cells, marks selected, hinted, and refused cells, and places the match effects over the board. Private.
+- `games/number-game/NumberGameActionBar.svelte`: Shows the Add Numbers control with its uses left and the Hint control with its allowance. Private.
+- `games/number-game/NumberGameMatchEffect.svelte`: Shows the points, cheer words, burst, and reduced-motion static highlight over a cleared pair. Private.
+- `games/number-game/tap-cell.ts`: Turns a cell tap into a selection, deselection, match, or refusal. Private.
+- `games/number-game/match-effect.ts`: Defines one cleared-pair effect and its board positions. Private.
+- `games/number-game/match-refusal-messages.ts`: Holds the readable message for each Number Game match refusal. Private.
+- `games/number-game/difficulty-labels.ts`: Holds the display label for each difficulty. Private.
+- `games/number-game/number-game-sounds.ts`: Maps each Number Game event to its sound and lists every sound to preload. Private.
+- `games/reduced-motion-preference.svelte.ts`: Reads the device reduced-motion preference and reports changes. Private.
+- `games/timed-state.svelte.ts`: Shows a value or a list of effects for a fixed time and clears them on dispose. Private.
+- `games/board-position.ts`: Defines a zero-based board row and column used to place effects. Private.
+- `components/PointsPopUp.svelte`: Shows the floating points and cheer words over a board cell. Private.
+- `components/GameOverPanel.svelte`: Shows why a game ended, the final result, and the new-game and dashboard choices. Private.
+- `components/StatusBar.svelte`: Shows the labelled values a game keeps on screen, such as score, stage, and difficulty. Private.
+- `components/pop-up-timing.ts`: Holds the time a points pop-up stays on screen. Private.
+- `components/board-grid-line.ts`: Holds the line width shared by the board grid and its effects. Private.
+- `audio/sound-player.ts`: Defines tone, clip, one-of, and layered sounds and plays them through one shared player, returning any spoken cheer words. Public.
+- `audio/clip-sounds.ts`: Builds the shared game-over, cheer, and wrong-match clip pools. Private.
+- `audio/bell-tones.ts`: Builds a bell-like tone from a main note and a quiet overtone. Private.
 - `games/block-game/block-game-module`: Exports the Block Game registration metadata, standard category label, detail formatter, and lazy loaders. Private.
 - `games/block-game/describe-block-game-details`: Formats a Block Game summary's lines cleared for a slot or result. Private.
 - `App.svelte`: Renders the site header with the dashboard title link, resolves the active page from the router and registry, and wraps page rendering in an error boundary. Public.
@@ -508,6 +529,387 @@ Errors:
 - Open failure -> displayed in `role="alert"` with the retry and save slot actions
 - Save failure -> reported through `MoveSync` and `SaveStatusBanner`
 
+### NumberGameOptionsForm
+
+Signature: `Component<NewGameOptionsFormProps>` (Svelte component `NumberGameOptionsForm.svelte`)
+Serves: SYS-14
+Uses: CON-2 (`DIFFICULTY_IDS`, `DIFFICULTY_PRESETS`)
+Does: Offers Easy, Normal, and Hard with each preset's Add Numbers and hint counts, and submits the chosen difficulty to the new-game setup.
+Edge cases:
+
+- Opened for a new game -> Normal is chosen first
+- Easy, Normal, or Hard chosen -> the form shows that preset's Add Numbers and hint counts
+- Submitted -> calls `onSubmit({ difficulty })` with the chosen difficulty
+
+Errors:
+
+- None -> the schema for the start request is checked by `startGame`
+
+### NumberGamePlayScreen
+
+Signature: `Component<PlayScreenProps>` (Svelte component `NumberGamePlayScreen.svelte`)
+Serves: SYS-5, SYS-10, SYS-11, SYS-12, SYS-13, SYS-14, SYS-15, SYS-16, SYS-24, SYS-29
+Uses: CON-2 (parse a state, apply a match, Add Numbers, a hint, and the game over check), `SoundPlayer`, `reduced-motion-preference`
+Does: Reads the opened state, runs the board and action bar, applies every move locally through the Number Game rules, sends each accepted move to `saveMove`, and shows the matching feedback, sound, reduced-motion highlight, and game over panel.
+Edge cases:
+
+- First tap -> selects the number and plays the select sound
+- Same number tapped again -> deselects it and changes nothing else
+- Two numbers that pair with line of sight -> clears them, shows the burst or static highlight, floating points, and cheer words, plays the match or stage-clear sound, and queues the match
+- Refused pair -> clears the selection, flashes both cells, shows the refusal message, plays the wrong-match sound, and saves nothing
+- Add Numbers accepted -> places the digits, spends one use, plays its sound, and queues `{ type: 'add-numbers' }`
+- Hint accepted -> highlights the pair, spends one hint, plays its sound, and queues `{ type: 'hint' }`
+- Board cleared -> shows the stage-cleared message and plays the stage-clear sound
+- No pair and no Add Numbers -> disables the board and shows the game over panel with the final score and stage, while the move that ended the game plays the game-over sound
+- No pair but Add Numbers remains -> shows the Add Numbers suggestion until the player acts
+- Sound muted -> plays no sound and shows no cheer words
+- Device asks for reduced motion -> cleared cells keep a static highlight while the points and cheer words stay visible for the same time
+
+Errors:
+
+- Stored state fails the game check -> `parseGameState` throws and the error reaches the page error boundary
+- A rule refusal -> shown as feedback; the local state and the save queue stay unchanged
+
+### NumberGameBoard
+
+Signature: `Component<{ readonly cells: readonly Cell[]; readonly width: number; readonly selectedIndex: CellIndex | null; readonly hintPair: CellPair | null; readonly rejectedPair: CellPair | null; readonly matchEffects: readonly MatchEffect[]; readonly reducedMotion: boolean; readonly disabled: boolean; readonly onTap: (index: CellIndex) => void }>` (Svelte component `NumberGameBoard.svelte`)
+Serves: SYS-10, SYS-16, SYS-24
+Uses: CON-2 (`rowOf`, `columnOf`, cell types)
+Does: Draws every numbered cell as a button with its row and column in the accessible name, draws empty cells without a control, and marks selected, hinted, and refused cells.
+Edge cases:
+
+- Numbered cell -> a button labelled `Row R, column C: D` and pressed only while selected
+- Empty cell -> a non-interactive empty square with no accessible name
+- Hinted or refused pair -> both cells carry the matching marker
+- Match effect present -> the effect is drawn over the cells at the positions taken before the match
+- `disabled` true at game over -> every numbered cell stops accepting taps
+- Reduced motion -> the cleared-pair effect shows a static highlight instead of moving bursts
+
+Errors:
+
+- None -> the board only presents the state and effects it was given
+
+### NumberGameActionBar
+
+Signature: `Component<{ readonly addNumbersLeft: number; readonly hintsLeft: HintAllowance; readonly hintsAllowed: boolean; readonly hintShown: boolean; readonly onAddNumbers: () => void; readonly onHint: () => void }>` (Svelte component `NumberGameActionBar.svelte`)
+Serves: SYS-13, SYS-14
+Uses: CON-2 (`HintAllowance`)
+Does: Shows Add Numbers with its uses left and Hint with its allowance, hiding Hint when the difficulty gives none.
+Edge cases:
+
+- Add Numbers uses above zero -> button enabled and labelled with the count
+- Add Numbers uses at zero -> button disabled
+- Easy -> Hint shows `unlimited`
+- Normal with hints left -> Hint enabled and shows the count left
+- Hard -> Hint is not shown
+- A hint is already on screen or no hints remain -> Hint disabled
+
+Errors:
+
+- None
+
+### NumberGameMatchEffect
+
+Signature: `Component<{ readonly effect: MatchEffect; readonly reducedMotion: boolean }>` (Svelte component `NumberGameMatchEffect.svelte`)
+Serves: SYS-16, SYS-24
+Uses: `PointsPopUp`
+Does: Places the cleared-pair effect over the two cells and shows the points and cheer words, using moving bursts or a static highlight.
+Edge cases:
+
+- Normal motion -> both cells show an expanding burst
+- Reduced motion -> both cells show a static highlight for the effect's time, and the points and words only fade
+- Cheer words present -> shown beside the points, larger than the points
+- No cheer words (muted) -> only the points are shown
+
+Errors:
+
+- None
+
+### tapCell
+
+Signature: `tapCell(state: GameState, selectedIndex: CellIndex | null, tappedIndex: CellIndex): TapOutcome`
+Serves: SYS-10, SYS-11, SYS-29
+Uses: CON-2 (`applyMatch` and the cell types)
+Does: Turns one tap into a selection, deselection, accepted match, or refusal without changing the state itself.
+Edge cases:
+
+- No selection and a numbered cell -> `{ kind: 'selected', selectedIndex }`
+- Same cell tapped again -> `{ kind: 'deselected' }`
+- Empty or missing cell -> `{ kind: 'ignored' }`
+- Second numbered cell -> the result of `applyMatch`, returned as `matched` or `refused`
+
+Errors:
+
+- None -> rule refusals are returned as `refused` with their reason
+
+### TapOutcome
+
+Fields:
+
+- `{ kind: 'ignored' }` - an empty or missing cell was tapped
+- `{ kind: 'selected'; selectedIndex: CellIndex }` - the first number is selected
+- `{ kind: 'deselected' }` - the selected number was tapped again
+- `{ kind: 'matched'; firstIndex: CellIndex; secondIndex: CellIndex; match: Extract<MatchResult, { accepted: true }> }` - the match was accepted
+- `{ kind: 'refused'; firstIndex: CellIndex; secondIndex: CellIndex; reason: MatchRefusal }` - the rules refused the pair
+
+### MatchEffect
+
+Fields:
+
+- `id`: `number` - tells apart effects shown at the same time
+- `firstCell` and `secondCell`: `BoardPosition` - positions taken before the match
+- `pointsEarned`: `number` - points this move added
+- `cheerWords`: `string | null` - the spoken Chinese words of the cheer, or null when no cheer plays
+
+### BoardPosition
+
+Fields:
+
+- `row`: `number` - zero-based board row
+- `column`: `number` - zero-based board column
+
+### NUMBER_GAME_SOUNDS and NumberGameSoundName
+
+Signature: `NUMBER_GAME_SOUNDS: Readonly<Record<NumberGameSoundName, Sound>>` and `NUMBER_GAME_PRELOADED_SOUNDS: readonly Sound[]`
+Serves: SYS-16
+Uses: `audio/sound-player`, `audio/clip-sounds`, `audio/bell-tones`
+Does: Maps each Number Game event to its tone, clip, or layered sound and lists every sound for preloading.
+Edge cases:
+
+- Select -> one short tone
+- Match -> the shared cheer pool
+- Wrong match -> the Mandarin `fan shu` clip
+- Add Numbers and hint -> their own tone sequences
+- Stage clear -> a run of bells layered over the cheer pool
+- Game over -> the shared game-over clip pool
+
+Fields:
+
+- `NumberGameSoundName`: `'select' | 'matchShout' | 'wrongMatch' | 'addNumbers' | 'hint' | 'stageClear' | 'gameOver'` - one sound per Number Game event
+
+Errors:
+
+- None
+
+### createReducedMotionPreference
+
+Signature: `createReducedMotionPreference(): { readonly reduced: boolean; dispose(): void }`
+Serves: SYS-24
+Uses: `window.matchMedia('(prefers-reduced-motion: reduce)')`
+Does: Reports the device reduced-motion preference and updates it when the device setting changes, until `dispose` removes the listener.
+Edge cases:
+
+- Device asks for reduced motion -> `reduced` is `true`
+- Device does not ask for reduced motion -> `reduced` is `false`
+- Setting changes while the screen is open -> `reduced` follows the new value
+- `dispose` called -> the listener is removed and later changes no longer update it
+
+Errors:
+
+- None
+
+### SoundPlayer
+
+Signature: `new SoundPlayer(environment: SoundPlayerEnvironment): SoundPlayer` with `readonly muted: boolean`, `setMuted(muted: boolean): void`, `preload(sounds: readonly Sound[]): void`, and `play(sound: Sound): string | null`
+Serves: SYS-16
+Uses: `storage`, `createAudioContext`, `fetchClipBytes`, `chooseOptionIndex` from `SoundPlayerEnvironment`
+Does: Plays tones, recorded clips, a random choice from a pool, or layered sounds through one shared audio context, and returns the Chinese words spoken by any clips that were picked.
+Edge cases:
+
+- Sound on -> starts or resumes the audio context and plays the sound
+- Muted -> returns `null` and starts no sound
+- Clip -> fetched and decoded once, then played from memory
+- One-of -> picks one option with `chooseOptionIndex` and plays it
+- Layered -> plays every layer and collects the spoken words in order
+- Spoken cheer words -> returned as one space-separated string so the board can show them
+
+Errors:
+
+- Clip fetch or decode fails -> logs the error and leaves the screen usable; the next play may retry
+- No option at the chosen index -> throws `Error`, because the chooser broke its range
+- `oneOfSound([])` -> throws `Error` when the sound is built
+
+### SoundPlayerEnvironment
+
+Fields:
+
+- `storage`: `Storage` - keeps the device mute choice
+- `createAudioContext`: `() => AudioContext` - makes the browser audio context on the first play
+- `fetchClipBytes`: `(url: string) => Promise<ArrayBuffer>` - loads a recorded clip
+- `chooseOptionIndex`: `(optionCount: number) => number` - picks one option from a one-of sound from 0 up to, but not including, `optionCount`
+
+### Tone, ClipSound, and the other sound types
+
+Fields:
+
+- `Tone`: `frequencyHz: number`, `waveform: OscillatorType`, `peakGain: number`, `startSeconds: number`, and `fadeSeconds: number` - one plain tone inside a sound cue
+- `ToneSound`: `kind: 'tones'` and `tones: readonly Tone[]` - tones played together
+- `ClipSound`: `kind: 'clip'`, `url: string`, `gain: number`, and `spokenWords: string | null` - one recorded clip, its loudness, and the words it says
+- `OneOfSound`: `kind: 'one-of'` and `options: readonly Sound[]` - one sound picked at random each time
+- `LayeredSound`: `kind: 'layered'` and `layers: readonly Sound[]` - sounds started together
+- `Sound`: `ToneSound | ClipSound | OneOfSound | LayeredSound`
+
+### toneSound
+
+Signature: `toneSound(tones: readonly Tone[]): ToneSound`
+Serves: SYS-16
+Uses: `Tone` and `ToneSound`
+Does: Builds a sound from plain tones.
+Edge cases:
+
+- One or more tones -> every tone starts at its own offset and fades for its own time
+- Empty list -> builds a tone sound that plays nothing
+
+Errors:
+
+- None
+
+### clipSound
+
+Signature: `clipSound(url: string, gain = 1): ClipSound`
+Serves: SYS-16
+Uses: `ClipSound`
+Does: Builds a recorded clip with the given loudness and no spoken words.
+Edge cases:
+
+- `gain` omitted -> plays the file at its own loudness, 1
+- `gain` above 1 -> plays louder
+
+Errors:
+
+- None
+
+### spokenClipSound
+
+Signature: `spokenClipSound(url: string, spokenWords: string): ClipSound`
+Serves: SYS-16
+Uses: `ClipSound`
+Does: Builds a recorded clip that also carries the Chinese words it says, so the board can show them.
+Edge cases:
+
+- Played with sound on -> `SoundPlayer.play` returns the words
+- Played while muted -> returns `null` and shows no words
+
+Errors:
+
+- None
+
+### oneOfSound
+
+Signature: `oneOfSound(options: readonly Sound[]): OneOfSound`
+Serves: SYS-16
+Uses: `Sound` and `OneOfSound`
+Does: Builds a sound that picks one option at random each time it plays.
+Edge cases:
+
+- One option -> that option always plays
+- Several options -> `chooseOptionIndex` picks one
+
+Errors:
+
+- Empty list -> throws `Error`, because a pool with nothing to play is a mistake
+
+### layeredSound
+
+Signature: `layeredSound(layers: readonly Sound[]): LayeredSound`
+Serves: SYS-16
+Uses: `Sound` and `LayeredSound`
+Does: Builds a sound that starts every layer together, such as a cheer over a run of bells.
+Edge cases:
+
+- Several layers -> all start together and their spoken words are collected in order
+- Empty list -> builds a layered sound that plays nothing
+
+Errors:
+
+- None
+
+### CHEER_SOUND, GAME_OVER_SOUND, and WRONG_MATCH_SOUND
+
+Fields:
+
+- `CHEER_SOUND`: `OneOfSound` - every cheer clip, each carrying its Chinese words
+- `GAME_OVER_SOUND`: `OneOfSound` - every game-over clip
+- `WRONG_MATCH_SOUND`: `ClipSound` - the Mandarin `fan shu` clip
+
+### bellTones
+
+Signature: `bellTones(frequencyHz: number, startSeconds: number, peakGain: number, ringSeconds: number): Tone[]`
+Serves: SYS-16
+Uses: `Tone`
+Does: Returns a main tone and a quiet overtone that fades sooner, so the sound rings like a bell instead of a beep.
+Edge cases:
+
+- Any note -> the overtone sits at about 2.76 times the main frequency with a tenth of its peak gain
+- Ring time -> the overtone fades in about a third of the main ring time
+
+Errors:
+
+- None
+
+### PointsPopUp
+
+Signature: `Component<{ readonly pointsEarned: number; readonly cheerWords: string | null; readonly textCellShare: number; readonly riseCells: number }>` (Svelte component `PointsPopUp.svelte`)
+Serves: SYS-16, SYS-24
+Uses: `pop-up-timing`
+Does: Shows `+points` over a board cell and the cheer words beside them, floating up and fading without changing the game.
+Edge cases:
+
+- Cheer words present -> shown larger than the points and kept for about two seconds
+- No cheer words -> only the points are shown
+- Reduced motion -> points and words fade in and out in place instead of rising
+- Hidden from assistive technology -> `aria-hidden` so the same result is not announced twice
+
+Errors:
+
+- None
+
+### GameOverPanel
+
+Signature: `Component<{ readonly reason: string; readonly finalResult: string; readonly newGamePath: string; readonly dashboardPath: string; readonly newGameLabel?: string }>` (Svelte component `GameOverPanel.svelte`)
+Serves: SYS-15, SYS-16
+Uses: None
+Does: Shows the game over heading, why the game ended, the final score and stage, and links to a new game and the dashboard.
+Edge cases:
+
+- Any finished game -> both links work and the panel is polite for assistive technology
+- `newGameLabel` omitted -> the link reads `New Game`
+
+Errors:
+
+- None
+
+### StatusBar
+
+Signature: `Component<{ readonly fields: readonly DetailField[] }>` (Svelte component `StatusBar.svelte`)
+Serves: SYS-15
+Uses: None
+Does: Shows each labelled value, such as score, stage, and difficulty, side by side during play.
+Edge cases:
+
+- Several fields -> laid out in one row sized to the field count
+- Empty list -> renders an empty status bar
+
+Errors:
+
+- None
+
+### createTimedValue and createTimedList
+
+Signature: `createTimedValue<Value>(showMs: number): { readonly current: Value | null; show(value: Value): void; dispose(): void }` and `createTimedList<Item extends { readonly id: number }>(showMs: number): { readonly items: readonly Item[]; add(build: (id: number) => Item): void; dispose(): void }`
+Serves: SYS-16, SYS-24
+Uses: None
+Does: Shows one value or a list of effects for a fixed time, replaces an older value when a newer one arrives, and clears every timer on dispose.
+Edge cases:
+
+- New value before the old timer ends -> the new value replaces it and the timer restarts
+- Several effects added -> each stays for its own time and leaves without removing the others
+- `dispose` called as the screen closes -> no timer changes state afterwards
+
+Errors:
+
+- None
+
 ### OutdatedPlayLinkPage
 
 Signature: `Component<{ readonly game: BrowserGame }>` (Svelte component `OutdatedPlayLinkPage.svelte`)
@@ -784,6 +1186,32 @@ interface PlayPageState {
 
 Holds the active URL route resolved by `App.svelte`, the empty slot being set up, slot and form loading state, leaderboard filters, and the open game's save status (`SYS-1`, `SYS-3`, `SYS-9`, `SYS-25`). In `GameLeaderboardState`, a null category means All and a null player means no player is picked yet.
 
+### Number Game play state
+
+```ts
+interface NumberGamePlayState {
+  gameState: GameState;
+  selectedIndex: CellIndex | null;
+  hintPair: CellPair | null;
+  rejectedPair: CellPair | null;
+  feedback: { readonly text: string; readonly tone: 'info' | 'error' } | null;
+  matchEffects: readonly MatchEffect[];
+  reducedMotion: boolean;
+}
+```
+
+Holds the browser copy of the open Number Game, the player's selection and hint, the refused pair and message that are shown briefly, the match effects still on screen, and the device motion preference used for the static highlight (`SYS-10`, `SYS-11`, `SYS-12`, `SYS-13`, `SYS-14`, `SYS-15`, `SYS-16`, `SYS-24`, `SYS-29`).
+
+### Reduced motion preference
+
+```ts
+interface ReducedMotionPreference {
+  readonly reduced: boolean;
+}
+```
+
+Holds the device setting read from `prefers-reduced-motion: reduce`, kept current while a play screen is open (`SYS-24`).
+
 ### Pending move queue
 
 ```ts
@@ -863,3 +1291,22 @@ Holds the game state parsed from the opened save and the player's transient sele
 - components/PersonalBestsList.svelte: shows an error in `role="alert"` when personal bests cannot be loaded
 - components/SaveStatusBanner.svelte: renders nothing while saved or saving and shows the exact retry, opened-elsewhere, save-gone, and out-of-sync notices with their actions
 - components/SaveGoneNotice.svelte: shows the supplied message with working Save Slots and Dashboard links and no reload control
+- reduced-motion-preference: starts from the device preference, follows a change while the screen is open, and removes its listener on dispose
+- NumberGameMatchEffect.svelte: shows a static highlight on both cleared cells under reduced motion and still shows the points and cheer words, while normal motion shows the bursts
+- NumberGamePlayScreen.svelte: passes the current device reduced-motion preference to the cleared-pair highlight
+- tap-cell: selects a number, deselects the same number, ignores an empty cell, matches a pair, and refuses a bad pair with its reason without changing the state
+- number-game-sounds: maps every Number Game event to a sound and lists every sound for preloading
+- audio/sound-player: preloads clips, plays tones, clips, one-of, and layered sounds, returns the spoken cheer words, starts no sound while muted, and reports a failed clip load, a one-of with no option at the chosen index, and `oneOfSound([])`
+- audio/bell-tones: builds a bell with a main tone and a quieter overtone that fades sooner
+- audio/sound-player: builds a tone, a clip, a spoken clip, a one-of pool, and a layered sound and rejects an empty one-of pool
+- NumberGameBoard.svelte: renders numbered buttons with row and column names, empty cells without controls, selected, hinted, and refused markers, draws a match effect over the positions taken before the match, and disables cells at game over
+- NumberGameActionBar.svelte: shows Add Numbers uses and disables it at zero, shows unlimited hints on Easy, hides Hint on Hard, and disables Hint while shown or at zero
+- StatusBar.svelte: shows each labelled value in order during play
+- PointsPopUp.svelte: shows the points, shows the cheer words when present, fades in place under reduced motion, and hides both from assistive technology
+- GameOverPanel.svelte: shows the reason, the final result, and working new-game and dashboard links
+- games/timed-state: shows a value for its time, replaces it with a newer value and restarts the timer, removes each list item on its own timer, and clears every timer on dispose
+- NumberGamePlayScreen.svelte: selects and deselects a number, clears a pair with points and cheer words, refuses a wrong pair with its message and no saved move, and sends the accepted match
+- NumberGamePlayScreen.svelte: Add Numbers places digits and sends the move, a hint highlights a pair, spends one hint, and sends the hint move, a stage clear shows its message, and game over shows the final score and stage
+- NumberGamePlayScreen.svelte: shows the Add Numbers suggestion when no pair is left and uses remain
+- NumberGamePlayScreen.svelte: plays the matching sound for every event and plays the game-over sound alone when a move ends the game
+- NumberGamePlayScreen.svelte: shows no cheer words while sound is muted

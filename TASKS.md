@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- Current phase: Phase 5 (Module design)
+- Current phase: Phase 6 (Tests)
 - Active milestone: M3
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
@@ -16,6 +16,7 @@
   - Phase 5 (Module design, M2): 2026-12-03
   - Phase 6 (Tests, M2): 2026-12-04
   - Phase 7 (Implementation, M2): 2026-12-04
+  - Phase 5 (Module design, M3): 2026-12-05
 
 ## MILESTONES
 
@@ -63,9 +64,9 @@
 
 ## HANDOVER
 
-- Stopped at: M2 Phase 7 (Implementation) is approved on 2026-12-04 and committed. STATUS now reads Phase 5 (Module design) for M3; no M3 work has started.
-- Review status: a fresh `implementation-reviewer` returned PASS on Round 1 across all six checklist items (Findings: none). Build, typecheck, strict lint, format check, all 831 Vitest tests (148 files), and all 84 Playwright acceptance tests pass.
-- Next step: start a fresh session for M3 Phase 5 (Module design) covering Number Game gameplay, feedback, and reduced-motion highlight across Web App, Game Server, Number Game Rules, Seeded Random, and Stored Value Checks.
+- Stopped at: M3 Phase 5 (Module design) is approved on 2026-12-05 and committed. STATUS now reads Phase 6 (Tests) for M3; no M3 Phase 6 work has started.
+- Review status: fresh `module-design-reviewer` sessions passed Game Server and Stored Value Checks on Round 1, and Seeded Random and Number Game Rules on Round 3. The Web App reached the 3-round cap after Round 3 found two Check 5 test-plan gaps: `bellTones` had no planned test, the sound-builder test named no listed module, and `games/timed-state` had no planned test. The user approved Option 2, so those test-plan fixes were applied without a fourth Web App review round.
+- Next step: start a fresh session for M3 Phase 6 (Tests) covering Number Game gameplay, feedback, and reduced-motion highlight across Web App, Game Server, Number Game Rules, Seeded Random, and Stored Value Checks.
 
 ## TASK LIST
 
@@ -208,4 +209,54 @@
   - Milestone: M2
   - Component: Block Game Rules
   - Unit tests: place-shape: places the first shape of a hand, fills only its own cells with its fixed colour, empties its slot, raises the score by one per placed block, and keeps the other two shapes; place-shape: deals a new fair hand once the third shape is placed and refuses a slot index outside 0 to 2, an empty slot, a placement outside the board, a placement on a filled cell, and a placement after game over without changing the state; move: applies a placement move through the placement rule and returns the accepted state or the refusal reason; game-over: returns false while any remaining shape fits and true when every remaining shape fits nowhere, skipping empty slots
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-29: Add the reduced-motion static highlight to Number Game clears
+  - Milestone: M3
+  - Component: Web App
+  - Unit tests: reduced-motion-preference: starts from the device preference, follows a change while the screen is open, and removes its listener on dispose; NumberGameMatchEffect.svelte: shows a static highlight on both cleared cells under reduced motion and still shows the points and cheer words, while normal motion shows the bursts; NumberGamePlayScreen.svelte: passes the current device reduced-motion preference to the cleared-pair highlight
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-30: Add Number Game tap and sound unit tests
+  - Milestone: M3
+  - Component: Web App
+  - Unit tests: tap-cell: selects a number, deselects the same number, ignores an empty cell, matches a pair, and refuses a bad pair with its reason without changing the state; number-game-sounds: maps every Number Game event to a sound and lists every sound for preloading
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-31: Add sound player unit tests
+  - Milestone: M3
+  - Component: Web App
+  - Unit tests: audio/sound-player: preloads clips, plays tones, clips, one-of, and layered sounds, returns the spoken cheer words, starts no sound while muted, and reports a failed clip load, a one-of with no option at the chosen index, and `oneOfSound([])`; audio/bell-tones: builds a bell with a main tone and a quieter overtone that fades sooner; audio/sound-player: builds a tone, a clip, a spoken clip, a one-of pool, and a layered sound and rejects an empty one-of pool
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-32: Add Number Game board, action bar, and feedback component tests
+  - Milestone: M3
+  - Component: Web App
+  - Unit tests: NumberGameBoard.svelte: renders numbered buttons with row and column names, empty cells without controls, selected, hinted, and refused markers, draws a match effect over the positions taken before the match, and disables cells at game over; NumberGameActionBar.svelte: shows Add Numbers uses and disables it at zero, shows unlimited hints on Easy, hides Hint on Hard, and disables Hint while shown or at zero; StatusBar.svelte: shows each labelled value in order during play; PointsPopUp.svelte: shows the points, shows the cheer words when present, fades in place under reduced motion, and hides both from assistive technology; GameOverPanel.svelte: shows the reason, the final result, and working new-game and dashboard links; games/timed-state: shows a value for its time, replaces it with a newer value and restarts the timer, removes each list item on its own timer, and clears every timer on dispose
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-33: Add Number Game match and refusal component tests
+  - Milestone: M3
+  - Component: Web App
+  - Unit tests: NumberGamePlayScreen.svelte: selects and deselects a number, clears a pair with points and cheer words, refuses a wrong pair with its message and no saved move, and sends the accepted match
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-34: Add Number Game action, stage, game over, and sound component tests
+  - Milestone: M3
+  - Component: Web App
+  - Unit tests: NumberGamePlayScreen.svelte: Add Numbers places digits and sends the move, a hint highlights a pair, spends one hint, and sends the hint move, a stage clear shows its message, and game over shows the final score and stage; NumberGamePlayScreen.svelte: shows the Add Numbers suggestion when no pair is left and uses remain; NumberGamePlayScreen.svelte: plays the matching sound for every event and plays the game-over sound alone when a move ends the game; NumberGamePlayScreen.svelte: shows no cheer words while sound is muted
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-35: Add Number Game board, pair, line-of-sight, and scoring unit tests
+  - Milestone: M3
+  - Component: Number Game Rules
+  - Unit tests: board: reads rows and columns from a reading-order index, counts the numbers on the board, lists the digits still present, pads a part row, and removes only fully empty rows; pair: pairs equal digits and digits that add up to 10, lists partners, and finds the pair groups with an odd count; line-of-sight: finds pairs across a row, a column, a diagonal, and the reading-order edge, stops at the board edge, and refuses when another number blocks the path; scoring: awards 10 for a pair, 50 for each removed empty row, and 500 multiplied by the cleared stage for a stage clear
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-36: Add Number Game Add Numbers unit tests
+  - Milestone: M3
+  - Component: Number Game Rules
+  - Unit tests: add-numbers: spends one use, adds the counted number of digits after the last number using only digits still on the board, pads the last row, leaves every pair group even, and is deterministic for the same seed; add-numbers: adds at least 10 digits, adds half the remaining numbers rounded up when that is more, and adds one more digit when an odd pair group needs it; add-numbers: makes the first added digit pair with the last number on the board when the added count is larger than the count of odd pair groups; add-numbers: leaves at least one pair with line of sight after the press on a stuck board, and refuses with `no-uses-left` without changing the board or throws when the board has no numbers
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-37: Add Number Game hint, stage clear, stage board, and stuck unit tests
+  - Milestone: M3
+  - Component: Number Game Rules
+  - Unit tests: hint: returns a visible pair with one hint spent, keeps unlimited hints on Easy, refuses with no hints or no pair without spending a hint; stage-clear: adds 500 times the cleared stage, advances the stage, fills a new clearable board, resets the preset's uses and hints, and throws while numbers remain; stage-board: starts a clearable board with the difficulty's opening pair count and gives the same board and generator state for the same seed; find-pair: returns the first visible pair in reading order, lists every visible pair, and distinguishes stuck from game over
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-38: Add Seeded Random unit tests
+  - Milestone: M3
+  - Component: Seeded Random
+  - Unit tests: seeded-random: turns a safe integer seed into a stable 32-bit state, accepts an in-range state, rejects an out-of-range or fractional state, and rejects a fractional or unsafe seed; seeded-random: draws the same fraction and next state for the same starting state; seeded-random: draws an item from a list with the same result for the same state and rejects an empty list; seeded-random: draws weighted items by weight, rejects a weight below 1 or a fractional weight, and rejects an empty list
   - Done when: listed unit tests pass and all previously passing tests still pass

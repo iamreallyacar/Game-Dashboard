@@ -15,14 +15,15 @@ Component: Number Game Rules in `ARCHITECTURE.md`
 - `stored-format-upgrades`: Holds the append-only state and summary detail upgrade lists. Public.
 - `find-pair`: Finds valid pairs and exposes the game over check used when a move ends a game. Public.
 - `cell`: Defines a digit and an empty cell. Public.
-- `board`: Reads rows and columns, counts numbers, and removes empty rows. Private.
+- `board`: Reads rows and columns, counts numbers, pads the last row, and removes empty rows. Public.
 - `pair`: Decides whether two digits pair. Private.
 - `line-of-sight`: Checks row, column, diagonal, and reading-order paths without wrapping. Private.
 - `scoring`: Holds match, empty-row, and stage-clear points. Private.
 - `stage-clear`: Adds the stage bonus, advances the stage, and fills the next board. Private.
 - `stage-board`: Builds clearable starting boards with the right number of opening pairs. Private.
 - `solution-plan`, `planned-pair-digits`, `added-numbers-candidate`, and `clear-search`: Support the starting board and Add Numbers searches. Private.
-- `add-numbers` and `hint`: Apply the other move variants accepted by the move route. Private.
+- `add-numbers`: Counts and places new digits after the last number, keeps every pair group even, and spends one use. Public.
+- `hint`: Finds a pair with line of sight and spends one hint only when a pair exists. Public.
 - `index`: Re-exports the public game rules from `@local/number-game`. Public.
 
 ## PUBLIC INTERFACE
@@ -47,8 +48,8 @@ Errors:
 ### applyMatch
 
 Signature: `applyMatch(state: GameState, firstIndex: CellIndex, secondIndex: CellIndex): MatchResult`
-Serves: CON-2, CON-5, SYS-5, SYS-29
-Uses: CON-8 (stored field and whole-number checks through state parsing)
+Serves: CON-2, CON-5, SYS-5, SYS-11, SYS-12, SYS-15, SYS-29
+Uses: CON-8 (stored field and whole-number checks through state parsing), CON-10 (draws for the next stage board when the board empties)
 Does: Checks that two cells hold a pair with line of sight, clears them, removes rows that became fully empty, adds the pair and row points, and advances the stage when the board empties.
 Edge cases:
 
@@ -65,6 +66,74 @@ Errors:
 - Digits do not pair -> returns `not-a-pair`
 - Another number blocks the path -> returns `no-line-of-sight`
 - None of the refusals change the state
+
+### applyAddNumbers
+
+Signature: `applyAddNumbers(state: GameState): AddNumbersResult`
+Serves: CON-2, CON-5, SYS-5, SYS-13, SYS-15, SYS-29
+Uses: CON-10 (draws the digits to add)
+Does: Spends one Add Numbers use and places new digits in reading order right after the last number on the board, using only digits still on the board, keeps every pair group even, and adds one more digit when that is needed to make the groups even.
+Edge cases:
+
+- Uses remain -> adds half the remaining numbers rounded up, at least 10, plus 1 when the count and the odd pair groups leave an odd number, and returns the new state with one fewer use
+- The first digit when more digits are added than the count of odd pair groups -> pairs with the last number on the board, so the new run opens with a match
+- The last row is partly filled -> pads it to 10 cells before adding the new digits
+- A board with 20 numbers or fewer -> calls the result a small board, tries 8 draws, and keeps the one that can be cleared or that leaves the fewest numbers
+- A board with more than 20 numbers -> builds one draw from the generator state
+- No uses remain -> returns `{ accepted: false, reason: 'no-uses-left' }` without changing the state
+
+Errors:
+
+- The board has no numbers -> throws `Error`, because a cleared board must advance the stage instead
+
+### applyHint
+
+Signature: `applyHint(state: GameState): HintResult`
+Serves: CON-2, CON-5, SYS-14, SYS-29
+Uses: None
+Does: Finds the first pair with line of sight in reading order and returns it with one hint spent only when that pair exists.
+Edge cases:
+
+- Hints remain -> returns the highlighted pair and one fewer hint
+- Easy with unlimited hints -> returns the pair and keeps `unlimited`
+- No hints remain -> returns `{ accepted: false, reason: 'no-hints-left' }` without changing the state
+- No pair exists -> returns `{ accepted: false, reason: 'no-pair-available' }` and spends no hint
+
+Errors:
+
+- None -> every refusal is returned as `{ accepted: false, reason }`
+
+### isStuck
+
+Signature: `isStuck(state: GameState): boolean`
+Serves: CON-2, SYS-15
+Uses: None
+Does: Reports whether no pair has line of sight while Add Numbers uses remain, so the play screen can suggest Add Numbers.
+Edge cases:
+
+- A pair exists -> returns `false`
+- No pair exists but Add Numbers remains -> returns `true`
+- No pair exists and Add Numbers is used up -> returns `false`, because `isGameOver` is true instead
+
+Errors:
+
+- None
+
+### BOARD_WIDTH, rowOf, and columnOf
+
+Signature: `BOARD_WIDTH = 10`, `rowOf(index: CellIndex, width: number): number`, and `columnOf(index: CellIndex, width: number): number`
+Serves: CON-2, SYS-10
+Uses: None
+Does: Names the fixed board width and converts a reading-order cell index into its zero-based row or column for drawing and effect placement.
+Edge cases:
+
+- First cell of the board (`index 0`) -> row 0 and column 0
+- Last cell of a complete row (`index 9` with width 10) -> row 0 and column 9
+- First cell of the second row (`index 10` with width 10) -> row 1 and column 0
+
+Errors:
+
+- None
 
 ### applyMove
 
@@ -87,14 +156,14 @@ Errors:
 
 Signature: `parseGameState(value: unknown): GameState`
 Serves: CON-5, SYS-4, SYS-8, SYS-28, SYS-29
-Uses: CON-8 (`readStoredFields`, `findUnknownField`, `isWholeNumberAtLeast`)
-Does: Checks that an upgraded stored value has exactly the Number Game fields, a valid board, score, stage, difficulty, remaining uses, hints, and generator state, and returns it typed. The random state is checked as a whole number from 0 to 4294967295 with the shared whole-number check plus that upper bound.
+Uses: CON-8 (`readStoredFields`, `findUnknownField`, `isWholeNumberAtLeast`), CON-10 (`isRandomState`)
+Does: Checks that an upgraded stored value has exactly the Number Game fields, a valid board, score, stage, difficulty, remaining uses, hints, and generator state, and returns it typed.
 Edge cases:
 
 - Valid saved state -> returns the typed state without copying unrelated fields
 - Unknown field -> fails at the field name
 - Cells that are not digits or null, a length that is not whole rows of 10, or a fully empty row -> fails with the first problem
-- Negative or fractional score, stage below 1, wrong difficulty, uses above the preset, hints above the preset or not `unlimited` on Easy, or random state outside 0 to 4294967295 -> fails with the first problem
+- Negative or fractional score, stage below 1, wrong difficulty, uses above the preset, hints above the preset or not `unlimited` on Easy, or a random state that is not a whole number from 0 to 4294967295 -> fails with the first problem
 
 Errors:
 
@@ -193,12 +262,11 @@ Fields:
 - `Digit`: `1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9`
 - `Cell`: `Digit | null` - a numbered cell or an empty cell
 
-### GameState, NewGameOptions, and CellIndex
+### GameState and CellIndex
 
 Fields:
 
 - `GameState`: `cells: readonly Cell[]`, `score: number`, `stage: number`, `difficulty: DifficultyId`, `addNumbersLeft: number`, `hintsLeft: HintAllowance`, and `randomState: RandomState`
-- `NewGameOptions`: `difficulty: DifficultyId` and `seed: number`
 - `CellIndex`: `number` - position in reading order starting at 0
 
 ### NumberGameMove, MoveResult, and MatchResult
@@ -210,6 +278,21 @@ Fields:
 - `MatchResult`: `{ accepted: true; state: GameState; removedRowCount: number; stageCleared: boolean } | { accepted: false; reason: MatchRefusal }`
 - `MatchRefusal`: `'cell-out-of-range' | 'same-cell' | 'empty-cell' | 'not-a-pair' | 'no-line-of-sight'`
 - `MoveRefusal`: `MatchRefusal | 'no-uses-left' | 'no-hints-left' | 'no-pair-available'`
+
+### NewGameOptions
+
+Fields:
+
+- `difficulty`: `DifficultyId` - the chosen preset
+- `seed`: `number` - the caller's seed, turned into the first generator state
+
+### CellPair, AddNumbersResult, and HintResult
+
+Fields:
+
+- `CellPair`: `firstIndex: CellIndex` and `secondIndex: CellIndex` - one visible pair in reading order
+- `AddNumbersResult`: `{ accepted: true; state: GameState; addedCount: number } | { accepted: false; reason: 'no-uses-left' }`
+- `HintResult`: `{ accepted: true; state: GameState; pair: CellPair } | { accepted: false; reason: 'no-hints-left' | 'no-pair-available' }`
 
 ### NumberGameSummary and NumberGameSummaryDetails
 
@@ -268,3 +351,15 @@ Holds the append-only upgrade chain for saved states and result details, so an o
 - summary: returns score, difficulty as the category, and stage and difficulty details, and parseSummaryDetails accepts exact details while rejecting a bad stage, unknown difficulty, and extra field
 - stored-format-upgrades: upgrades a version 1 state and result details with width 10, and reports another width or a non-object as broken
 - find-pair: returns false while a pair exists, false when no pair exists but Add Numbers remains, and true when neither remains
+- board: reads rows and columns from a reading-order index, counts the numbers on the board, lists the digits still present, pads a part row, and removes only fully empty rows
+- pair: pairs equal digits and digits that add up to 10, lists partners, and finds the pair groups with an odd count
+- line-of-sight: finds pairs across a row, a column, a diagonal, and the reading-order edge, stops at the board edge, and refuses when another number blocks the path
+- scoring: awards 10 for a pair, 50 for each removed empty row, and 500 multiplied by the cleared stage for a stage clear
+- add-numbers: spends one use, adds the counted number of digits after the last number using only digits still on the board, pads the last row, leaves every pair group even, and is deterministic for the same seed
+- add-numbers: adds at least 10 digits, adds half the remaining numbers rounded up when that is more, and adds one more digit when an odd pair group needs it
+- add-numbers: makes the first added digit pair with the last number on the board when the added count is larger than the count of odd pair groups
+- add-numbers: leaves at least one pair with line of sight after the press on a stuck board, and refuses with `no-uses-left` without changing the board or throws when the board has no numbers
+- hint: returns a visible pair with one hint spent, keeps unlimited hints on Easy, refuses with no hints or no pair without spending a hint
+- stage-clear: adds 500 times the cleared stage, advances the stage, fills a new clearable board, resets the preset's uses and hints, and throws while numbers remain
+- stage-board: starts a clearable board with the difficulty's opening pair count and gives the same board and generator state for the same seed
+- find-pair: returns the first visible pair in reading order, lists every visible pair, and distinguishes stuck from game over
