@@ -212,7 +212,7 @@
   - Component: Block Game Rules
   - Unit tests: place-shape: places the first shape of a hand, fills only its own cells with its fixed colour, empties its slot, raises the score by one per placed block, and keeps the other two shapes; place-shape: deals a new fair hand once the third shape is placed and refuses a slot index outside 0 to 2, an empty slot, a placement outside the board, a placement on a filled cell, and a placement after game over without changing the state; move: applies a placement move through the placement rule and returns the accepted state or the refusal reason; game-over: returns false while any remaining shape fits and true when every remaining shape fits nowhere, skipping empty slots
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-29: Add the reduced-motion static highlight to Number Game clears
+- [x] T-29: Add the reduced-motion static highlight to Number Game clears
   - Milestone: M3
   - Component: Web App
   - Unit tests: reduced-motion-preference: starts from the device preference, follows a change while the screen is open, and removes its listener on dispose; NumberGameMatchEffect.svelte: shows a static highlight on both cleared cells under reduced motion and still shows the points and cheer words, while normal motion shows the bursts; NumberGamePlayScreen.svelte: passes the current device reduced-motion preference to the cleared-pair highlight

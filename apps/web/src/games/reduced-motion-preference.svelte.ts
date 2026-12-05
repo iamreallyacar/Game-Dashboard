@@ -1,19 +1,25 @@
-/**
- * Reports whether the device asks for reduced motion.
- *
- * Phase 6 stub: the real behavior is written in Phase 7. It always reports normal motion so the
- * new tests can run and fail on the missing behavior instead of failing to import the module.
- */
+/** Reports whether the device asks for reduced motion (PL-20). */
 export function createReducedMotionPreference(): {
   readonly reduced: boolean;
   dispose(): void;
 } {
+  // Environments without matchMedia, such as jsdom, have no device setting to read.
+  const mediaQuery =
+    typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)')
+      : null;
+  let reduced: boolean = $state(mediaQuery?.matches ?? false);
+  const handleChange = (event: MediaQueryListEvent): void => {
+    reduced = event.matches;
+  };
+  mediaQuery?.addEventListener('change', handleChange);
   return {
     get reduced() {
-      return false;
+      return reduced;
     },
+    /** Removes the device listener, so nothing changes after the screen is gone. */
     dispose() {
-      // Phase 7 removes the device listener here.
+      mediaQuery?.removeEventListener('change', handleChange);
     },
   };
 }

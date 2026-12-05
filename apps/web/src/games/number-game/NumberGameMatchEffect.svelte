@@ -8,16 +8,23 @@
     readonly reducedMotion: boolean;
   }
 
-  // Phase 7 reads reducedMotion to choose the burst or the static highlight.
-  // eslint-disable-next-line svelte/no-unused-props
-  const { effect }: Props = $props();
+  const { effect, reducedMotion }: Props = $props();
 
-  const burstCells: readonly BoardPosition[] = $derived([effect.firstCell, effect.secondCell]);
+  const effectCells: readonly BoardPosition[] = $derived([effect.firstCell, effect.secondCell]);
 </script>
 
 <!-- Placed over the board cells, which must be its nearest size container (NG-30). -->
-{#each burstCells as cell, burstIndex (burstIndex)}
-  <span class="over-cell burst" style:--row={cell.row} style:--column={cell.column}></span>
+{#each effectCells as cell, effectIndex (effectIndex)}
+  {#if reducedMotion}
+    <span
+      class="over-cell static-highlight"
+      style:--row={cell.row}
+      style:--column={cell.column}
+      aria-hidden="true"
+    ></span>
+  {:else}
+    <span class="over-cell burst" style:--row={cell.row} style:--column={cell.column}></span>
+  {/if}
 {/each}
 <span
   class="over-cell"
@@ -64,7 +71,16 @@
     }
   }
 
-  /* Without movement the bursts are left out (PL-20). */
+  /* Without movement both cleared cells keep a still highlight for the effect's time (PL-20). */
+  .static-highlight {
+    width: var(--cell-pitch);
+    aspect-ratio: 1;
+    border: 3px solid var(--color-accent);
+    border-radius: 8%;
+    background: color-mix(in srgb, var(--color-accent) 25%, transparent);
+  }
+
+  /* A device setting that changes between renders still leaves the bursts out (PL-20). */
   @media (prefers-reduced-motion: reduce) {
     .burst {
       display: none;
