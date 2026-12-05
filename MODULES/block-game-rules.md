@@ -5,7 +5,7 @@ Component: Block Game Rules in `ARCHITECTURE.md`
 ## MODULES
 
 - `game-id`: Exports the single game ID used by the server registry and browser registry. Public.
-- `game-state`: Defines the fixed board size, cell index, shape slots, and complete stored game state. Public.
+- `game-state`: Defines the fixed board size and slot count, the board grid and cell index, the shape slots, and the complete stored game state. Public.
 - `shape-catalogue`: Defines each fixed shape's ID, cells, size, colour, and deal weights, and looks one up by ID. Public.
 - `new-game`: Creates an empty board and the first fair hand from a seed. Public.
 - `place-shape`: Applies one shape placement, clears full lines, scores it, and deals the next hand when the hand is used. Public.
@@ -17,7 +17,7 @@ Component: Block Game Rules in `ARCHITECTURE.md`
 - `index`: Re-exports the public game rules from `@local/block-game`. Public.
 - `board-cell`: Defines a block colour and an empty cell. Private.
 - `board`: Builds an empty board, maps rows and columns, and finds full rows and columns. Private.
-- `shape-fit`: Checks shape bounds, filled cells, and whether a shape fits anywhere. Private.
+- `shape-fit`: Checks shape bounds, filled cells, whether a shape fits at a position or anywhere, and which lines a placement would clear. Private.
 - `place-and-clear`: Fills a shape and clears every full row and column. Private.
 - `scoring`: Holds placement and line-clear points. Private.
 - `deal-shapes`, `deal-weights`, and `fair-hand`: Choose a hand from the catalogue by weight, move the weights, and search for a hand that can be placed in full. Private.
@@ -27,7 +27,7 @@ Component: Block Game Rules in `ARCHITECTURE.md`
 ### createGame
 
 Signature: `createGame(options: NewGameOptions): GameState`
-Serves: CON-3, CON-6, SYS-3, SYS-4, SYS-28
+Serves: CON-3, CON-6, SYS-3, SYS-4, SYS-17, SYS-19, SYS-28
 Uses: CON-11 (seeded random draws for the first hand)
 Does: Creates an empty 10 by 10 board, a first fair hand of three shapes, score 0, streak 0, no lines cleared, no shapes placed, and the generator state that follows the hand.
 Edge cases:
@@ -43,7 +43,7 @@ Errors:
 ### applyPlacement
 
 Signature: `applyPlacement(state: GameState, slotIndex: number, topRow: number, leftColumn: number): PlacementResult`
-Serves: CON-3, CON-6, SYS-5, SYS-29
+Serves: CON-3, CON-6, SYS-5, SYS-17, SYS-20, SYS-21, SYS-22, SYS-29
 Uses: CON-11 (seeded random draws when the placement finishes a hand)
 Does: Takes the shape from one slot, places the top-left of its bounding box at the given board row and column, fills its cells with its colour, clears every full row and column, scores the placement, empties the slot, and deals the next hand once all three slots are empty.
 Edge cases:
@@ -67,7 +67,7 @@ Errors:
 ### applyMove
 
 Signature: `applyMove(state: GameState, move: BlockGameMove): MoveResult`
-Serves: CON-3, CON-6, SYS-5, SYS-29
+Serves: CON-3, CON-6, SYS-5, SYS-17, SYS-20, SYS-29
 Uses: CON-11 (random draws when the placement finishes a hand)
 Does: Applies the single placement move and returns the accepted state or the placement refusal reason.
 Edge cases:
@@ -100,7 +100,7 @@ Errors:
 ### summarizeGame
 
 Signature: `summarizeGame(state: GameState): BlockGameSummary`
-Serves: CON-6, CON-3, SYS-3, SYS-4, SYS-8, SYS-9, SYS-29
+Serves: CON-6, CON-3, SYS-3, SYS-4, SYS-8, SYS-9, SYS-22, SYS-29
 Uses: None
 Does: Returns the score, the single `standard` category, and details containing the number of lines cleared.
 Edge cases:
@@ -130,7 +130,7 @@ Errors:
 ### isGameOver
 
 Signature: `isGameOver(state: Pick<GameState, 'cells' | 'slots'>): boolean`
-Serves: CON-6, SYS-9, SYS-29
+Serves: CON-6, SYS-9, SYS-22, SYS-29
 Uses: None
 Does: Reports whether none of the shapes left in the hand fits anywhere on the board.
 Edge cases:
@@ -146,7 +146,7 @@ Errors:
 ### getShape
 
 Signature: `getShape(id: ShapeId): BlockShape`
-Serves: CON-3, CON-6, SYS-4, SYS-29
+Serves: CON-3, CON-6, SYS-4, SYS-18, SYS-29
 Uses: None
 Does: Returns the catalogue entry for a shape ID so the browser and server can read the same cells, size, colour, and weights.
 Edge cases:
@@ -157,6 +157,101 @@ Edge cases:
 Errors:
 
 - Unknown shape ID -> throws `RangeError` naming the ID
+
+### BOARD_SIZE
+
+Signature: `BOARD_SIZE: 10`
+Serves: CON-3, CON-6, SYS-17
+Uses: None
+Does: Holds the fixed number of rows and columns of the Block Game board.
+Edge cases:
+
+- Every Block Game -> the same 10 by 10 board for the whole game
+- A stored state -> must hold exactly `BOARD_SIZE * BOARD_SIZE` cells
+
+Errors:
+
+- None
+
+### cellIndexAt
+
+Signature: `cellIndexAt(row: number, column: number): CellIndex`
+Serves: CON-3, CON-6, SYS-17, SYS-20
+Uses: None
+Does: Turns a zero-based board row and column into the cell's reading-order index.
+Edge cases:
+
+- `(0, 0)` -> `0`
+- `(2, 4)` -> `24`
+- A row or column at or past the board edge -> an index outside the 100 cells, which a caller must not use
+
+Errors:
+
+- None -> the conversion is arithmetic; the caller owns the range check
+
+### rowOf and columnOf
+
+Signature: `rowOf(index: CellIndex): number` and `columnOf(index: CellIndex): number`
+Serves: CON-3, CON-6, SYS-17, SYS-20
+Uses: None
+Does: Turns a reading-order cell index back into its zero-based row or column.
+Edge cases:
+
+- `24` -> row `2` and column `4`
+- An index outside 0 to 99 -> an out-of-range line, which a caller must not use
+
+Errors:
+
+- None
+
+### shapeFitsAt
+
+Signature: `shapeFitsAt(board: BoardGrid, shapeId: ShapeId, topRow: number, leftColumn: number): boolean`
+Serves: CON-3, CON-6, SYS-17, SYS-20
+Uses: None
+Does: Reports whether the shape's own cells stay on the board and avoid every filled cell when the top-left of its bounding box is at the given row and column.
+Edge cases:
+
+- Shape fits -> `true`
+- Shape partly or wholly off the board -> `false`
+- A fractional row or column -> `false`
+- One or more shape cells on a filled board cell -> `false`
+- Empty cells inside the shape's bounding box -> ignored, so a shape can wrap a filled cell
+
+Errors:
+
+- None -> every bad placement is reported as `false`
+
+### shapeFitsAnywhere
+
+Signature: `shapeFitsAnywhere(board: BoardGrid, shapeId: ShapeId): boolean`
+Serves: CON-3, CON-6, SYS-17, SYS-22
+Uses: None
+Does: Searches every top-left position and reports whether the shape fits at least one of them.
+Edge cases:
+
+- At least one position fits -> `true`
+- Every position is off the board or on a filled cell -> `false`
+
+Errors:
+
+- None
+
+### linesClearedByPlacement
+
+Signature: `linesClearedByPlacement(board: BoardGrid, shapeId: ShapeId, topRow: number, leftColumn: number): FullLines`
+Serves: CON-3, SYS-20
+Uses: None
+Does: Returns the rows and columns that would be full after the shape filled in at the given position, for the landing preview before a placement.
+Edge cases:
+
+- Shape fits and fills lines -> the full row and column numbers in increasing order
+- Shape fits and fills no line -> `{ rows: [], columns: [] }`
+- Shape does not fit -> throws, so a caller checks `shapeFitsAt` first
+
+Errors:
+
+- Shape does not fit at the position -> throws `RangeError` naming the shape and position
 
 ### GAME_STATE_UPGRADES and SUMMARY_DETAILS_UPGRADES
 
@@ -214,15 +309,22 @@ Fields:
 - `BlockGameSummary`: `score: number`, `category: string`, and `details: BlockGameSummaryDetails`
 - `BlockGameSummaryDetails`: `linesCleared: number`
 
-### BlockShape, ShapeId, BoardCell, and ShapeColour
+### BlockShape, ShapeCell, ShapeId, BoardCell, and ShapeColour
 
 Fields:
 
 - `BlockShape`: `id: ShapeId`, `cells: readonly ShapeCell[]`, `height: number`, `width: number`, `colour: ShapeColour`, `startingWeight: number`, and `lateWeight: number`
-- `ShapeCell`: `{ rowOffset: number; columnOffset: number }`
+- `ShapeCell`: `rowOffset: number` and `columnOffset: number` - one block counted from the top-left of its bounding box
 - `ShapeId`: the literal string union of every `id` in `SHAPE_CATALOGUE`, such as `single` or `square-2`; a stored ID is never renamed or removed
 - `BoardCell`: `ShapeColour | null` - the colour index of a filled cell or empty
 - `ShapeColour`: `0 | 1 | 2 | 3 | 4 | 5 | 6 | 7`
+
+### FullLines
+
+Fields:
+
+- `rows`: `readonly number[]` - full row numbers in increasing order
+- `columns`: `readonly number[]` - full column numbers in increasing order
 
 ## OWNED DATA
 
@@ -278,8 +380,12 @@ Holds the append-only upgrade chain for saved states and result details, so an o
 - parse-game-state: rejects an unknown field, a wrong cell count, a bad colour, a full line, an invalid hand, all-empty slots, mismatched empty slots, bad counters, and an invalid random state
 - place-shape: places the first shape of a hand, fills only its own cells with its fixed colour, empties its slot, raises the score by one per placed block, and keeps the other two shapes
 - place-shape: deals a new fair hand once the third shape is placed and refuses a slot index outside 0 to 2, an empty slot, a placement outside the board, a placement on a filled cell, and a placement after game over without changing the state
+- place-shape: clears full rows and columns together, counts the crossing cell once for each line, scores one point per placed block plus 10 times the squared line count times the streak, and extends or resets the streak
 - move: applies a placement move through the placement rule and returns the accepted state or the refusal reason
 - summary: returns score, the `standard` category, and `linesCleared`, and parseSummaryDetails accepts exact details while rejecting an extra field, a negative value, or a non-whole value
 - shape-catalogue: returns a known shape with its fixed cells, size, colour, and weights and throws `RangeError` for an unknown ID
+- board: turns a row and column into the reading-order cell index and back for the fixed 10 by 10 board
+- shape-fit: reports whether a shape fits at a position or anywhere, lets a shape wrap a filled cell that sits in a gap of its bounding box, and previews the rows and columns a placement would clear
+- shape-fit: throws when asked for the lines a shape would clear where the shape does not fit
 - game-over: returns false while any remaining shape fits and true when every remaining shape fits nowhere, skipping empty slots
 - stored-format-upgrades: exposes empty upgrade lists so format version 1 is current for both saved states and result details

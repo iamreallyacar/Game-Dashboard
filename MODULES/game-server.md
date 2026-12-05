@@ -411,7 +411,7 @@ Errors:
 ### numberGameServerModule and blockGameServerModule
 
 Signature: `numberGameServerModule: RegisteredGame` and `blockGameServerModule: RegisteredGame`
-Serves: SYS-3, SYS-4, SYS-5, SYS-8, SYS-9, SYS-29, SYS-30
+Serves: SYS-3, SYS-4, SYS-5, SYS-8, SYS-9, SYS-17, SYS-18, SYS-19, SYS-20, SYS-21, SYS-22, SYS-29, SYS-30
 Uses: CON-5 or CON-6 (game rules)
 Does: Registers each game's ID, categories, options schema, move schema, creation, upgrades, state check, move application, game over check, summary, and details check.
 Edge cases:
@@ -542,7 +542,7 @@ Errors:
 ### registerMoveRoutes
 
 Signature: `registerMoveRoutes(app: TypedFastify, dependencies: MoveRouteDependencies): void`
-Serves: CON-1, SYS-5, SYS-6, SYS-7, SYS-9, SYS-26, SYS-29
+Serves: CON-1, SYS-5, SYS-6, SYS-7, SYS-9, SYS-21, SYS-22, SYS-26, SYS-29
 Uses: CON-7 (`moveRequestSchema`, `moveResponseSchema`), CON-5 or CON-6 (apply the move)
 Does: Registers `POST /api/games/:gameId/slots/:slotNumber/saves/:saveId/moves`, requires the device header, verifies the save identity before the lock, refuses a move from another device, applies the next move or answers a repeat, stores the new state and move count, and records exactly one result and frees the slot when the move ends the game.
 Edge cases:

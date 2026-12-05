@@ -38,6 +38,20 @@ Component: Web App in `ARCHITECTURE.md`
 - `audio/bell-tones.ts`: Builds a bell-like tone from a main note and a quiet overtone. Private.
 - `games/block-game/block-game-module`: Exports the Block Game registration metadata, standard category label, detail formatter, and lazy loaders. Private.
 - `games/block-game/describe-block-game-details`: Formats a Block Game summary's lines cleared for a slot or result. Private.
+- `games/block-game/BlockGameOptionsForm.svelte`: Submits the empty Block Game options to the new-game setup. Public.
+- `games/block-game/BlockGamePlayScreen.svelte`: Runs one Block Game board, places shapes by drag or by two selections, sends every accepted placement to the save queue, and shows previews, feedback, sound, reduced motion, and the game over panel. Public.
+- `games/block-game/BlockGameBoard.svelte`: Draws the fixed board, turns cells into row-and-column destination buttons while a slot is selected, and shows placement previews and clear effects. Private.
+- `games/block-game/BlockGameSlots.svelte`: Draws the three shape slots as buttons, marks the selected and returned slot, and starts a drag or a selection. Private.
+- `games/block-game/BlockGameShape.svelte`: Draws one fixed shape at a requested cell size. Private.
+- `games/block-game/BlockGameClearEffect.svelte`: Shows cleared cells and points after a line clear, with a static highlight under reduced motion. Private.
+- `games/block-game/block-game-selection`: Chooses a shape slot, builds a destination-cell preview and move, and describes a destination for assistive technology. Private.
+- `games/block-game/block-colours`: Holds the display colour for each block colour index. Private.
+- `games/block-game/block-game-sounds`: Maps each Block Game event to its sound and lists every sound to preload. Private.
+- `games/block-game/clear-effect`: Defines one line-clear effect and its board positions. Private.
+- `games/block-game/describe-shape`: Describes a shape's block count and size for an accessible name. Private.
+- `games/block-game/drop-target`: Turns pointer positions and board measurements into a snapped drop target and a grabbed-shape offset. Private.
+- `games/block-game/placement-preview`: Builds the landing and line-clear preview for one drop or destination. Private.
+- `games/block-game/placement-refusal-messages`: Holds the readable message for each Block Game placement refusal. Private.
 - `App.svelte`: Renders the site header with the dashboard title link, resolves the active page from the router and registry, and wraps page rendering in an error boundary. Public.
 - `pages/DashboardPage.svelte`: Renders the list of registered games with each game's name, description, and link to its game page. Public.
 - `pages/GamePage.svelte`: Combines the game heading, leaderboard, save slots, and new-game setup, and navigates to the play page when a save starts or continues. Public.
@@ -513,7 +527,7 @@ Errors:
 ### PlayPage
 
 Signature: `Component<{ readonly game: SavedBrowserGame; readonly slotNumber: number; readonly saveId: string }>` (Svelte component `PlayPage.svelte`)
-Serves: SYS-1, SYS-4, SYS-5, SYS-6, SYS-7, SYS-25, SYS-29
+Serves: SYS-1, SYS-4, SYS-5, SYS-6, SYS-7, SYS-25, SYS-29, SYS-36
 Uses: CON-1 (`openSave`, `sendMove`), CON-2 or CON-3 (through the game's play screen)
 Does: Opens the named save and the game's lazy play screen together, builds a `MoveSync` from the returned move count, passes every accepted move to the queue, and shows the save status banner above the screen.
 Edge cases:
@@ -523,6 +537,7 @@ Edge cases:
 - Save ended, was deleted, or was replaced -> shows the game over notice with Save Slots and Dashboard and no reload control
 - API unreachable -> shows `Could not load slot N: <message>` with `Try again` and `Save Slots`
 - Leaving with queued moves -> sends them once through `finishPendingMoves`; a browser unload with unsaved moves asks for confirmation
+- Phone portrait (360 by 640) and laptop (1280 by 800) viewports -> the header, status, board, slots, and notices fit the viewport width without sideways scrolling
 
 Errors:
 
@@ -686,6 +701,366 @@ Edge cases:
 Fields:
 
 - `NumberGameSoundName`: `'select' | 'matchShout' | 'wrongMatch' | 'addNumbers' | 'hint' | 'stageClear' | 'gameOver'` - one sound per Number Game event
+
+Errors:
+
+- None
+
+### BlockGameOptionsForm
+
+Signature: `Component<NewGameOptionsFormProps>` (Svelte component `BlockGameOptionsForm.svelte`)
+Serves: SYS-3
+Uses: None
+Does: Submits an empty options object, because the Block Game board has no choices to collect.
+Edge cases:
+
+- Submitted -> calls `onSubmit({})`
+- The board is always 10 by 10 -> no option controls are shown
+
+Errors:
+
+- None -> the start request schema accepts only an empty options object
+
+### BlockGamePlayScreen
+
+Signature: `Component<PlayScreenProps>` (Svelte component `BlockGamePlayScreen.svelte`)
+Serves: SYS-5, SYS-17, SYS-18, SYS-19, SYS-20, SYS-21, SYS-22, SYS-24, SYS-29, SYS-36
+Uses: CON-3 (`parseGameState`, `applyPlacement`, `shapeFitsAnywhere`, `isGameOver`, shape and cell types), `block-game-selection` (`chooseSlot`, `previewPlacementForCell`, `placementMoveFor`, `describeDestination`), `drop-target` (`findDropTarget`, `grabOffsetFor`, `cellPitchOf`), `placement-preview` (`buildPlacementPreview`), `block-game-sounds`, `placement-refusal-messages`, `clear-effect`, `BlockGameBoard`, `BlockGameSlots`, `BlockGameClearEffect`, `SoundPlayer`, `reduced-motion-preference`
+Does: Reads the opened state, runs the board and shape slots, places a shape by drag or by two selections, applies every placement locally through the Block Game rules, sends each accepted move to `saveMove`, passes the game over flag and motion preference to the slots, and shows the matching preview, feedback, sound, reduced-motion highlight, and game over panel.
+Edge cases:
+
+- Opened save -> parses the stored state and draws the fixed 10 by 10 board, score, streak, lines, and three shape slots
+- Slot activated -> marks the slot selected, turns the board into destination cell buttons, and focuses the first destination cell for keyboard play
+- Empty slot activated -> shows the `slot-empty` refusal message, marks the slot as returned, and saves nothing
+- Same slot activated again -> clears the selection and returns the board to its non-interactive image
+- Slot pointer press released without a board target -> selects that slot; a completed drag placement consumes the release and does not also select the slot
+- Destination cell focused -> shows the cells the selected shape would fill and any lines it would clear
+- Destination cell chosen where the shape fits -> places the shape, clears the selection, shows the clear effect and points, plays the placement or line-clear sound, and queues `{ type: 'place-shape', slotIndex, topRow, leftColumn }`
+- Destination cell chosen where the shape does not fit -> keeps the shape in its slot and the slot selected, shakes the slot or shows its static error border, shows the refusal message, plays the wrong-placement sound, and saves nothing
+- Shape dragged over the board -> shows the same landing and line-clear preview and places on drop; leaving the board, cancelling the pointer, or leaving the window returns the shape without a move
+- Last shape of a hand placed -> the three slots refill with the next fair hand at once
+- Lines cleared -> score, streak, and lines update, the cleared cells show the flash or static highlight, and the cheer words appear with the points
+- No remaining shape fits -> passes `disabled` to the slots, ignores any later slot activation, and shows the game over panel with the final score and lines cleared, while the move that ended the game plays the game over sound alone
+- Sound muted -> plays no sound and shows no cheer words
+- Device asks for reduced motion -> cleared cells keep a static highlight for the effect's time while the points and cheer words stay visible
+- Phone portrait (360 by 640) and laptop (1280 by 800) viewports -> the board and three slots stay inside the viewport width with no sideways scrolling
+
+Errors:
+
+- Stored state fails the game check -> `parseGameState` throws and the error reaches the page error boundary
+- A rule refusal -> shown as feedback; the local state, the selection, and the save queue keep their places
+
+### BlockGameBoard
+
+Signature: `Component<{ readonly cells: readonly BoardCell[]; readonly preview: PlacementPreview | null; readonly previewColour: ShapeColour | null; readonly clearEffects: readonly ClearEffect[]; readonly selecting: boolean; readonly reducedMotion: boolean; readonly onPreviewCell: (position: BoardPosition | null) => void; readonly onChooseCell: (position: BoardPosition) => void; boardElement?: HTMLElement | undefined }>` (Svelte component `BlockGameBoard.svelte`)
+Serves: SYS-17, SYS-20, SYS-21, SYS-24
+Uses: CON-3 (`BOARD_SIZE`, `BoardCell`, `CellIndex`, `ShapeColour`), `block-game-selection` (`describeDestination`), `placement-preview` (`PlacementPreview`), `clear-effect` (`ClearEffect`), `BLOCK_COLOURS`, `BlockGameClearEffect`
+Does: Draws the fixed board and, while a slot is selected, every cell as a destination button whose accessible name is built by `describeDestination`, together with fitting, blocked, and clearing previews and any clear effects.
+Edge cases:
+
+- `selecting` is true while a slot is selected and no drag is active -> every cell, empty or filled, is a destination button
+- `selecting` is false while no slot is selected or a shape is being dragged -> the board stays one labelled image with 100 drawn cells and no cell controls, while a drag still shows its preview over those cells
+- Slot selected -> every cell is a button labelled by `describeDestination` and marked `filled` when it holds a block
+- Cell focused or pointed at -> calls `onPreviewCell` with its position, so the preview follows the destination
+- Focus or pointer leaves the board -> calls `onPreviewCell(null)` and removes the preview
+- Preview fits -> its covered cells show the shape colour as a ghost and every cell of a line it would clear shows the clear frame
+- Preview does not fit -> its on-board cells show the blocked stripes and no line is framed
+- Clear effect present -> the effect is drawn over the cells at the positions taken before the clear
+- Reduced motion -> cleared cells show a static highlight instead of the moving flash
+
+Errors:
+
+- None -> the board only presents the state, preview, and effects it was given
+
+### BlockGameSlots
+
+Signature: `Component<{ readonly slots: ShapeSlots; readonly slotFits: readonly boolean[]; readonly selectedSlotIndex: number | null; readonly draggedSlotIndex: number | null; readonly returnedSlotIndex: number | null; readonly disabled: boolean; readonly reducedMotion: boolean; readonly onSelect: (slotIndex: number) => void; readonly onPickUp: (slotIndex: number, event: PointerEvent) => void }>` (Svelte component `BlockGameSlots.svelte`)
+Serves: SYS-17, SYS-20, SYS-22, SYS-24
+Uses: CON-3 (`getShape`, `ShapeId`, `ShapeSlots`), `BlockGameShape`, `describe-shape`
+Does: Draws the three shape slots as buttons, exposes the selected slot, and starts either a drag or a two-selection placement.
+Edge cases:
+
+- Occupied slot -> a button labelled `Slot N: <shape description>, drag it onto the board`
+- Empty slot -> an activatable button labelled `Slot N: empty` with no shape drawn; activating it calls `onSelect`, and the play screen answers with its `slot-empty` refusal
+- Selected slot -> pressed, and its label says it is selected and asks for a destination cell
+- Shape fits nowhere yet -> the slot is faded and dashed and its label says `fits nowhere yet`
+- Pointer press -> a filled slot starts a drag; a press released without a board target selects the slot; an empty slot starts no drag
+- Enter or Space -> selects or deselects the slot without a pointer
+- Returned slot -> shakes with the animation, or keeps a static error border with no shake when `reducedMotion` is true
+- `disabled` true at game over -> every slot button is disabled and starts neither a drag nor a selection
+
+Errors:
+
+- None
+
+### BlockGameShape
+
+Signature: `Component<{ readonly shapeId: ShapeId; readonly cellSize: string; readonly gap: string }>` (Svelte component `BlockGameShape.svelte`)
+Serves: SYS-18
+Uses: CON-3 (`getShape`), `BLOCK_COLOURS`
+Does: Draws only the blocks of one fixed shape, at the requested cell size and gap, in the catalogue colour.
+Edge cases:
+
+- Known shape ID -> draws its own cells inside its bounding box and nothing else
+- Holder supplies the accessible name -> the drawing itself is hidden from assistive technology
+
+Errors:
+
+- Unknown shape ID -> `getShape` throws `RangeError`, because a caller must hold a validated shape ID
+
+### BlockGameClearEffect
+
+Signature: `Component<{ readonly effect: ClearEffect; readonly reducedMotion: boolean }>` (Svelte component `BlockGameClearEffect.svelte`)
+Serves: SYS-21, SYS-22, SYS-24
+Uses: `PointsPopUp`
+Does: Places the cleared-cell effect and the points over the board, using a moving flash or a static highlight.
+Edge cases:
+
+- Normal motion -> every cleared cell shows the expanding flash
+- Reduced motion -> every cleared cell keeps a static highlight for the effect's time
+- Cheer words present -> shown beside the floating points
+- No cheer words (muted) -> only the points are shown
+
+Errors:
+
+- None
+
+### chooseSlot
+
+Signature: `chooseSlot(slots: ShapeSlots, current: SlotSelection | null, slotIndex: number): SlotChoice`
+Serves: SYS-17, SYS-20
+Uses: CON-3 (`ShapeSlots`, `ShapeId`)
+Does: Turns a slot activation into a new selection, a deselection, or a refusal without changing the game state.
+Edge cases:
+
+- Slot holds a shape and is not selected -> `{ kind: 'selected', selection }`
+- Slot is the current selection -> `{ kind: 'deselected' }`
+- Another filled slot is activated while one is selected -> switches to the new slot
+- Slot is empty -> `{ kind: 'refused', reason: 'slot-empty' }`
+- Index outside 0 to 2 or not an integer -> `{ kind: 'refused', reason: 'slot-out-of-range' }`
+
+Errors:
+
+- None -> every refusal is returned as a value
+
+### SlotSelection and SlotChoice
+
+Fields:
+
+- `SlotSelection`: `slotIndex: number` and `shapeId: ShapeId` - the chosen shape slot and the shape it holds
+- `SlotChoice`: `{ kind: 'selected'; selection: SlotSelection } | { kind: 'deselected' } | { kind: 'refused'; reason: 'slot-empty' | 'slot-out-of-range' }`
+
+### previewPlacementForCell
+
+Signature: `previewPlacementForCell(board: BoardGrid, shapeId: ShapeId, position: BoardPosition): PlacementPreview`
+Serves: SYS-20
+Uses: CON-3 (`getShape`, `shapeFitsAt`, `linesClearedByPlacement`)
+Does: Builds the landing and line-clear preview with the top-left of the shape's bounding box on the chosen cell, without throwing when the shape would leave the board.
+Edge cases:
+
+- Shape fits -> covered cells and every cell of the rows and columns it would clear
+- Shape would cover a filled cell or leave the board -> `fits: false`, only the on-board covered cells, and no clearing cells
+- Any position on the board -> returns a preview
+
+Errors:
+
+- None -> an impossible destination is reported as `fits: false`
+
+### placementMoveFor
+
+Signature: `placementMoveFor(selection: SlotSelection, position: BoardPosition): BlockGameMove`
+Serves: SYS-5, SYS-29
+Uses: CON-3 (`BlockGameMove`)
+Does: Builds the place-shape move for the selected slot and chosen destination cell.
+Edge cases:
+
+- Any position -> `{ type: 'place-shape', slotIndex, topRow: position.row, leftColumn: position.column }`
+
+Errors:
+
+- None
+
+### describeDestination
+
+Signature: `describeDestination(position: BoardPosition): string`
+Serves: SYS-20
+Uses: None
+Does: Names a destination cell for assistive technology.
+Edge cases:
+
+- `{ row: 2, column: 3 }` -> `Row 3, column 4`
+
+Errors:
+
+- None
+
+### buildPlacementPreview
+
+Signature: `buildPlacementPreview(board: BoardGrid, shapeId: ShapeId, target: DropTarget): PlacementPreview`
+Serves: SYS-20
+Uses: CON-3 (`getShape`, `cellIndexAt`, `shapeFitsAt`, `linesClearedByPlacement`)
+Does: Builds the landing and line-clear preview for a drag drop whose target keeps the whole shape on the board.
+Edge cases:
+
+- Shape fits -> covered cells and clearing cells
+- Shape covers a filled cell -> `fits: false` and no clearing cells
+- Target keeps the shape on the board -> never returns `null`
+
+Errors:
+
+- Target would put any part of the shape off the board -> throws `RangeError`
+
+### PlacementPreview
+
+Fields:
+
+- `coveredCellIndexes`: `readonly CellIndex[]` - every cell the shape's blocks would land on
+- `fits`: `boolean` - whether the shape may be placed there
+- `clearingCellIndexes`: `readonly CellIndex[]` - every cell of the rows and columns that would clear, or empty when the shape does not fit
+
+### cellPitchOf
+
+Signature: `cellPitchOf(metrics: BoardMetrics): number`
+Serves: SYS-20
+Uses: None
+Does: Returns the distance from the start of one board cell to the start of the next.
+Edge cases:
+
+- Measured board -> the cell width plus one grid line, shared across the 10 columns
+
+Errors:
+
+- None
+
+### grabOffsetFor
+
+Signature: `grabOffsetFor(shape: ShapeBox, cellPitchPx: number, pointerType: string): ScreenPoint`
+Serves: SYS-20
+Uses: None
+Does: Says where a pointer holds the dragged shape, measured from the shape's top-left corner.
+Edge cases:
+
+- Mouse or pen -> the middle of the shape
+- Touch -> the bottom middle, lifted above the finger by `TOUCH_LIFT_PX`
+
+Errors:
+
+- None
+
+### findDropTarget
+
+Signature: `findDropTarget(metrics: BoardMetrics, shape: ShapeBox, shapeTopLeft: ScreenPoint): DropTarget | null`
+Serves: SYS-20
+Uses: CON-3 (`BOARD_SIZE`)
+Does: Snaps a dragged shape to the board cell its top-left corner is nearest, or returns `null` when its middle is not over the board.
+Edge cases:
+
+- Shape near an edge -> pulled fully back onto the board
+- Shape's middle off the board -> `null`
+- Shape further than one cell past an edge of the board -> `null`
+
+Errors:
+
+- None
+
+### ScreenPoint, BoardMetrics, ShapeBox, DropTarget, and TOUCH_LIFT_PX
+
+Fields:
+
+- `ScreenPoint`: `x: number` and `y: number` - a point in CSS pixels from a pointer event
+- `BoardMetrics`: `left: number`, `top: number`, `innerWidth: number`, and `gridLinePx: number` - where the board cells are on the screen and how wide one grid line is
+- `ShapeBox`: `width: number` and `height: number` - the shape's bounding box in cells
+- `DropTarget`: `topRow: number` and `leftColumn: number` - the board position for the top-left of the shape's bounding box
+- `TOUCH_LIFT_PX`: `number` - the distance a touch drag is lifted above the finger
+
+### describeShape
+
+Signature: `describeShape(shape: BlockShape): string`
+Serves: SYS-20
+Uses: CON-3 (`BlockShape`)
+Does: Builds a short spoken shape description, such as `4 blocks, 2 wide, 2 tall`, for a slot's accessible name.
+Edge cases:
+
+- One block -> `1 block`
+- Several blocks -> the count followed by `blocks` and the bounding-box width and height
+
+Errors:
+
+- None
+
+### BLOCK_GAME_SOUNDS, BlockGameSoundName, and BLOCK_GAME_PRELOADED_SOUNDS
+
+Signature: `BLOCK_GAME_SOUNDS: Readonly<Record<BlockGameSoundName, Sound>>` and `BLOCK_GAME_PRELOADED_SOUNDS: readonly Sound[]`
+Serves: SYS-22
+Uses: `audio/sound-player`, `audio/clip-sounds`, `audio/bell-tones`
+Does: Maps each fixed Block Game event to its sound and lists every sound the play screen preloads.
+Edge cases:
+
+- Shape picked up -> one short tone
+- Shape placed without a clear -> the wooden knock clip
+- Shape refused -> the wrong-placement tone pair
+- Game over -> the shared game-over clip pool
+- Line clear -> `lineClearSound` for the current lines and streak
+
+Fields:
+
+- `BlockGameSoundName`: `'pickUp' | 'place' | 'invalidDrop' | 'gameOver'` - one sound per fixed Block Game event
+
+Errors:
+
+- None
+
+### lineClearSound
+
+Signature: `lineClearSound(clearedLineCount: number, streak: number): Sound`
+Serves: SYS-21, SYS-22
+Uses: `audio/sound-player`, `audio/clip-sounds`, `audio/bell-tones`
+Does: Layers a shared cheer over a rising run of bells, with one more bell for each extra line and for a streak of 2 or more, so bigger clears sound bigger.
+Edge cases:
+
+- One line with no streak -> at least one bell under the cheer
+- Several lines or a streak of 2 or more -> more bells, up to the five-note run
+- Muted device -> `SoundPlayer.play` returns no words and starts no audio
+
+Errors:
+
+- None
+
+### BLOCK_COLOURS
+
+Signature: `BLOCK_COLOURS: Readonly<Record<ShapeColour, string>>`
+Serves: SYS-18
+Uses: CON-3 (`ShapeColour`)
+Does: Holds the display colour for each block colour index so a shape's blocks keep their colour on the board, in a slot, and while dragged.
+Edge cases:
+
+- Every colour index 0 to 7 -> one fixed CSS colour
+- Filled cells are also raised -> colour is not the only way to tell a block from an empty cell
+
+Errors:
+
+- None
+
+### ClearEffect
+
+Fields:
+
+- `id`: `number` - tells apart effects shown at the same time
+- `clearedCells`: `readonly BoardPosition[]` - every cell emptied by the cleared lines
+- `pointsAt`: `BoardPosition` - the middle of the placed shape, where the points float up
+- `pointsEarned`: `number` - points this placement added
+- `cheerWords`: `string | null` - the spoken Chinese words of the cheer, or null when no cheer plays
+
+### PLACEMENT_REFUSAL_MESSAGES
+
+Signature: `PLACEMENT_REFUSAL_MESSAGES: Readonly<Record<PlacementRefusal, string>>`
+Serves: SYS-20
+Uses: CON-3 (`PlacementRefusal`)
+Does: Holds the readable refusal message shown for each placement refusal reason.
+Edge cases:
+
+- Each refusal reason -> one plain sentence naming why the shape cannot go there
+- Game over -> says the game is over
 
 Errors:
 
@@ -1202,6 +1577,37 @@ interface NumberGamePlayState {
 
 Holds the browser copy of the open Number Game, the player's selection and hint, the refused pair and message that are shown briefly, the match effects still on screen, and the device motion preference used for the static highlight (`SYS-10`, `SYS-11`, `SYS-12`, `SYS-13`, `SYS-14`, `SYS-15`, `SYS-16`, `SYS-24`, `SYS-29`).
 
+### Block Game play state
+
+```ts
+interface SlotSelection {
+  slotIndex: number;
+  shapeId: ShapeId;
+}
+
+interface ActiveDrag {
+  slotIndex: number;
+  shapeId: ShapeId;
+  pointerId: number;
+  grabOffset: ScreenPoint;
+  cellPitchPx: number;
+  shapeTopLeft: ScreenPoint;
+  target: DropTarget | null;
+}
+
+interface BlockGamePlayState {
+  gameState: GameState;
+  selectedSlot: SlotSelection | null;
+  focusedCell: BoardPosition | null;
+  drag: ActiveDrag | null;
+  returnedSlotIndex: number | null;
+  feedback: string | null;
+  clearEffects: readonly ClearEffect[];
+  reducedMotion: boolean;
+}
+```
+
+Holds the browser copy of the open Block Game, the selected shape slot and focused destination cell, the shape being dragged, the slot that just refused a placement, the refusal message, the clear effects still on screen, and the device motion preference used for the static highlight (`SYS-17`, `SYS-18`, `SYS-20`, `SYS-21`, `SYS-22`, `SYS-24`, `SYS-29`).
 ### Reduced motion preference
 
 ```ts
@@ -1310,3 +1716,23 @@ Holds the game state parsed from the opened save and the player's transient sele
 - NumberGamePlayScreen.svelte: shows the Add Numbers suggestion when no pair is left and uses remain
 - NumberGamePlayScreen.svelte: plays the matching sound for every event and plays the game-over sound alone when a move ends the game
 - NumberGamePlayScreen.svelte: shows no cheer words while sound is muted
+- games/block-game/block-game-selection: selects a filled slot, switches to another filled slot, deselects the same slot, and refuses an empty or out-of-range slot without changing the game state
+- games/block-game/block-game-selection: builds a destination preview that lists the covered cells and the lines to clear, marks a blocked or off-board destination as not fitting, and describes the cell and its placement move
+- games/block-game/drop-target: snaps a dragged shape to the nearest cell, pulls it back from an edge, lifts a touch drag above the finger, and gives no target off the board
+- games/block-game/placement-preview: shows the covered and clearing cells for a fitting drop, marks an occupied drop as not fitting, and throws for a drop target that sticks out of the board
+- games/block-game/describe-shape: describes a shape's block count and size for an accessible name
+- games/block-game/block-game-sounds: maps each Block Game event to a sound, rings more bells for more lines or a streak, and lists every sound to preload
+- games/block-game/BlockGameSlots.svelte: renders each occupied slot as a pressed-aware button with its slot number and shape description, marks the selected and returned slot, keeps an empty slot activatable with its refusal, marks a shape that fits nowhere, and selects by mouse or touch press and release and by Enter or Space
+- games/block-game/BlockGameSlots.svelte: disables every slot at game over so no drag or selection starts
+- games/block-game/BlockGameSlots.svelte: shakes the returned slot under normal motion and gives it a static error border under reduced motion
+- games/block-game/BlockGameBoard.svelte: turns the cells into row-and-column destination buttons while a slot is selected, marks fitting, blocked, and clearing previews, and stays a labelled image with no cell controls while no slot is selected or a shape is dragged
+- games/block-game/BlockGameShape.svelte: draws only the shape's own blocks at its fixed colour
+- games/block-game/BlockGameClearEffect.svelte: shows a static highlight on every cleared cell under reduced motion and the flash under normal motion, while keeping the points and cheer words
+- games/block-game/BlockGamePlayScreen.svelte: selects a slot and a destination cell, moves focus to the first destination cell after a keyboard slot selection, previews the focused cell, places the shape, saves the placement move, and shows the next hand after the third placement
+- games/block-game/BlockGamePlayScreen.svelte: refuses an activated empty slot with its message and marks that slot, and ignores slot activation after game over
+- games/block-game/BlockGamePlayScreen.svelte: refuses a destination where the shape does not fit with its message and sound while keeping the shape selected, and deselects or switches the slot on request
+- games/block-game/BlockGamePlayScreen.svelte: still places a shape by drag with its landing and line-clear preview, and cancels a drag without changing the state
+- games/block-game/BlockGamePlayScreen.svelte: plays the picked-up, placement, line-clear, refusal, and game-over sounds, with the game-over sound alone when a placement ends the game
+- games/block-game/BlockGamePlayScreen.svelte: shows the score, streak, and lines, clears lines with points and cheer words, and shows the game over panel with the final result
+- games/block-game/BlockGamePlayScreen.svelte: passes the device reduced-motion preference to cleared cells
+- games/block-game/BlockGameOptionsForm.svelte: submits an empty options object and shows no game options

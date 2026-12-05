@@ -34,7 +34,7 @@ Fields:
 ### createRandomState
 
 Signature: `createRandomState(seed: number): RandomState`
-Serves: CON-10, SYS-10, SYS-13, SYS-14, SYS-15
+Serves: CON-10, CON-11, SYS-10, SYS-13, SYS-14, SYS-15, SYS-17, SYS-19
 Uses: None
 Does: Turns any safe integer seed into the generator state that starts a game's sequence.
 Edge cases:
@@ -80,7 +80,7 @@ Errors:
 ### drawWeightedItem
 
 Signature: `drawWeightedItem<Item>(randomState: RandomState, items: readonly Item[], weightOf: (item: Item) => number): RandomDraw<Item>`
-Serves: CON-11
+Serves: CON-11, SYS-17, SYS-19, SYS-21
 Uses: `drawRandomFraction`
 Does: Draws one item where its chance is its weight divided by the total of all weights, and returns it with the next generator state. The Block Game keeps using this draw, and M3 does not change it.
 Edge cases:

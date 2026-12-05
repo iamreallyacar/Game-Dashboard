@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- Current phase: Phase 5 (Module design)
+- Current phase: Phase 6 (Tests)
 - Active milestone: M4
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
@@ -19,6 +19,7 @@
   - Phase 5 (Module design, M3): 2026-12-05
   - Phase 6 (Tests, M3): 2026-12-05
   - Phase 7 (Implementation, M3): 2026-12-05
+  - Phase 5 (Module design, M4): 2026-12-05
 
 ## MILESTONES
 
@@ -66,11 +67,11 @@
 
 ## HANDOVER
 
-- Stopped at: M3 Phase 7 (Implementation) is approved on 2026-12-05 and committed. STATUS now reads Phase 5 (Module design) for M4; no M4 work has started.
-- Review status: implementation-reviewer passed M3 Phase 7 in its first round with no findings.
-- Verification: build, typecheck, lint, and format check pass. The full Vitest suite is 170 files and 917 tests, and Playwright is 178 tests, all passing on the laptop and phone viewports.
-- Implementation notes: T-29 added the device reduced-motion preference and the static cleared-pair highlight, with a normal-motion fallback where `window.matchMedia` is unavailable. T-30 to T-38 were verification tasks whose Phase 6 tests already passed. No test file was edited during Phase 7.
-- Next step: start a fresh session for M4 Phase 5 (Module design) to design the Block Game gameplay, two-selection and keyboard placement, drag coverage, feedback, and reduced-motion slice for the Web App, Block Game Rules, Seeded Random, Stored Value Checks, and Game Server components.
+- Stopped at: M4 Phase 5 (Module design) is approved on 2026-12-05 and committed. STATUS now reads Phase 6 (Tests) for M4; no M4 test work has started.
+- Review status: Block Game Rules, Game Server, Seeded Random, and Stored Value Checks passed their module-design reviews. Web App reached the three-round cap with one remaining one-line finding, and the user approved applying the BlockGameSlots Serves fix without a fourth review.
+- Verification: format check passes for the changed design documents and task list. No M4 source or test code has been written yet.
+- Design notes: T-39 adds two-selection and keyboard placement, T-40 keeps cleared cells and refused slots clear under reduced motion, T-41 and T-42 add the missing V3 Web App unit tests, and T-43 adds the missing V3 Block Game Rules unit tests. The Game Server, Seeded Random, and Stored Value Checks components have no M4 delta.
+- Next step: start a fresh session for M4 Phase 6 (Tests) to write the failing Block Game and missing V3 tests. Do not start Phase 6 in this session.
 
 ## TASK LIST
 
@@ -263,4 +264,29 @@
   - Milestone: M3
   - Component: Seeded Random
   - Unit tests: seeded-random: turns a safe integer seed into a stable 32-bit state, accepts an in-range state, rejects an out-of-range or fractional state, and rejects a fractional or unsafe seed; seeded-random: draws the same fraction and next state for the same starting state; seeded-random: draws an item from a list with the same result for the same state and rejects an empty list; seeded-random: draws weighted items by weight, rejects a weight below 1 or a fractional weight, and rejects an empty list
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-39: Add two-selection and keyboard placement to the Block Game
+  - Milestone: M4
+  - Component: Web App
+  - Unit tests: games/block-game/block-game-selection: selects, switches, and deselects a filled slot and refuses an empty or out-of-range slot; games/block-game/block-game-selection: previews a destination cell, marks a blocked or off-board destination as not fitting, and describes the cell and its placement move; games/block-game/BlockGameSlots.svelte: renders occupied slots as pressed-aware buttons with slot numbers and shape descriptions, marks the selected and returned slot, keeps an empty slot activatable with its refusal, marks a shape that fits nowhere, selects by mouse or touch press and release, and selects with Enter or Space; games/block-game/BlockGameSlots.svelte: disables every slot at game over so no drag or selection starts; games/block-game/BlockGameBoard.svelte: turns cells into row-and-column destination buttons while a slot is selected, marks fitting, blocked, and clearing previews, and stays a labelled image with no cell controls while no slot is selected or a shape is dragged; games/block-game/BlockGamePlayScreen.svelte: selects a slot and a destination cell, moves focus to the first destination cell after a keyboard slot selection, previews the focused cell, places the shape, saves the placement move, and shows the next hand after the third placement; games/block-game/BlockGamePlayScreen.svelte: refuses an activated empty slot with its message and marks that slot, and ignores slot activation after game over
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-40: Keep Block Game cleared cells and refused slots clear under reduced motion
+  - Milestone: M4
+  - Component: Web App
+  - Unit tests: games/block-game/BlockGameClearEffect.svelte: shows a static highlight on every cleared cell under reduced motion and the flash under normal motion, while keeping the points and cheer words; games/block-game/BlockGameSlots.svelte: shakes the returned slot under normal motion and gives it a static error border under reduced motion; games/block-game/BlockGamePlayScreen.svelte: passes the device reduced-motion preference to cleared cells and the returned slot
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-41: Verify Block Game placement components with V3 unit tests
+  - Milestone: M4
+  - Component: Web App
+  - Unit tests: games/block-game/BlockGamePlayScreen.svelte: refuses a destination where the shape does not fit with its message and sound while keeping the shape selected, deselects or switches the slot on request, still places a dragged shape with its landing and line-clear preview, cancels a drag without a move, and shows the score, streak, and lines with the clear effect and game over panel; games/block-game/BlockGameOptionsForm.svelte: submits an empty options object and shows no game options; games/block-game/BlockGameShape.svelte: draws only the shape's own blocks at its fixed colour; games/block-game/BlockGamePlayScreen.svelte: plays the picked-up, placement, line-clear, refusal, and game-over sounds, with the game-over sound alone when a placement ends the game
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-42: Verify Block Game drag, preview, description, and sound helpers with V3 unit tests
+  - Milestone: M4
+  - Component: Web App
+  - Unit tests: games/block-game/drop-target: snaps a dragged shape to the nearest cell, pulls it back from an edge, lifts a touch drag above the finger, and gives no target off the board; games/block-game/placement-preview: shows the covered and clearing cells for a fitting drop, marks an occupied drop as not fitting, and throws for a drop target that sticks out of the board; games/block-game/describe-shape: describes a shape's block count and size for an accessible name; games/block-game/block-game-sounds: maps each Block Game event to a sound, rings more bells for more lines or a streak, and lists every sound to preload
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-43: Verify Block Game fit helpers and line scoring with V3 unit tests
+  - Milestone: M4
+  - Component: Block Game Rules
+  - Unit tests: board: turns a row and column into the reading-order cell index and back for the fixed 10 by 10 board; shape-fit: reports whether a shape fits at a position or anywhere, lets a shape wrap a filled cell in a bounding-box gap, and previews the rows and columns a placement would clear; shape-fit: throws when asked for the lines a shape would clear where it does not fit; place-shape: clears full rows and columns together, counts the crossing cell once, scores one point per placed block plus 10 times the squared line count times the streak, and extends or resets the streak
   - Done when: listed unit tests pass and all previously passing tests still pass
