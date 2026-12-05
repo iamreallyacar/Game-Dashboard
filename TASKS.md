@@ -257,7 +257,7 @@
   - Component: Number Game Rules
   - Unit tests: hint: returns a visible pair with one hint spent, keeps unlimited hints on Easy, refuses with no hints or no pair without spending a hint; stage-clear: adds 500 times the cleared stage, advances the stage, fills a new clearable board, resets the preset's uses and hints, and throws while numbers remain; stage-board: starts a clearable board with the difficulty's opening pair count and gives the same board and generator state for the same seed; find-pair: returns the first visible pair in reading order, lists every visible pair, and distinguishes stuck from game over
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-38: Add Seeded Random unit tests
+- [x] T-38: Add Seeded Random unit tests
   - Milestone: M3
   - Component: Seeded Random
   - Unit tests: seeded-random: turns a safe integer seed into a stable 32-bit state, accepts an in-range state, rejects an out-of-range or fractional state, and rejects a fractional or unsafe seed; seeded-random: draws the same fraction and next state for the same starting state; seeded-random: draws an item from a list with the same result for the same state and rejects an empty list; seeded-random: draws weighted items by weight, rejects a weight below 1 or a fractional weight, and rejects an empty list
