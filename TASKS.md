@@ -275,7 +275,7 @@
   - Component: Web App
   - Unit tests: games/block-game/BlockGameClearEffect.svelte: shows a static highlight on every cleared cell under reduced motion and the flash under normal motion, while keeping the points and cheer words; games/block-game/BlockGameSlots.svelte: shakes the returned slot under normal motion and gives it a static error border under reduced motion; games/block-game/BlockGamePlayScreen.svelte: passes the device reduced-motion preference to cleared cells and the returned slot
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-41: Verify Block Game placement components with V3 unit tests
+- [x] T-41: Verify Block Game placement components with V3 unit tests
   - Milestone: M4
   - Component: Web App
   - Unit tests: games/block-game/BlockGamePlayScreen.svelte: refuses a destination where the shape does not fit with its message and sound while keeping the shape selected, deselects or switches the slot on request, still places a dragged shape with its landing and line-clear preview, cancels a drag without a move, and shows the score, streak, and lines with the clear effect and game over panel; games/block-game/BlockGameOptionsForm.svelte: submits an empty options object and shows no game options; games/block-game/BlockGameShape.svelte: draws only the shape's own blocks at its fixed colour; games/block-game/BlockGamePlayScreen.svelte: plays the picked-up, placement, line-clear, refusal, and game-over sounds, with the game-over sound alone when a placement ends the game
