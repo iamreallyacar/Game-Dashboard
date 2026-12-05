@@ -308,7 +308,7 @@
   - Component: Web App
   - Unit tests: NumberGamePlayScreen.svelte: a muted pair clear still shows its points and no cheer words, and the next clear after unmuting shows the cheer words again; BlockGamePlayScreen.svelte: a muted line clear still shows its points and no cheer words, and the next clear after unmuting shows the cheer words again
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-47: Add a sound clip credits check
+- [x] T-47: Add a sound clip credits check
   - Milestone: M5
   - Component: Web App
   - Unit tests: audio/clip-credits: accepts a credits table that names Wikimedia Commons in words or through a `commons.wikimedia.org` source URL and gives every clip a source, author, licence, and change; audio/clip-credits: reports a clip with no row and a row with a blank source, author, licence, or change; audio/clip-credits: reports a document that names Wikimedia Commons neither in words nor through a source URL and returns a problem instead of throwing for a malformed table
