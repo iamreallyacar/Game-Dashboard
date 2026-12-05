@@ -217,7 +217,7 @@
   - Component: Web App
   - Unit tests: reduced-motion-preference: starts from the device preference, follows a change while the screen is open, and removes its listener on dispose; NumberGameMatchEffect.svelte: shows a static highlight on both cleared cells under reduced motion and still shows the points and cheer words, while normal motion shows the bursts; NumberGamePlayScreen.svelte: passes the current device reduced-motion preference to the cleared-pair highlight
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-30: Add Number Game tap and sound unit tests
+- [x] T-30: Add Number Game tap and sound unit tests
   - Milestone: M3
   - Component: Web App
   - Unit tests: tap-cell: selects a number, deselects the same number, ignores an empty cell, matches a pair, and refuses a bad pair with its reason without changing the state; number-game-sounds: maps every Number Game event to a sound and lists every sound for preloading
