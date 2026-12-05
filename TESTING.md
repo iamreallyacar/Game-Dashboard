@@ -25,6 +25,10 @@ The acceptance command needs Chromium for Playwright. Install it once with `npx 
 - Component tests declare their browser environment with `// @vitest-environment jsdom` at the top of the file. Plain unit tests run in the Node environment.
 - M2 test files are grouped by the planned task list: API Contract unit tests for T-10 and T-11, Game Server unit and route tests for T-12 to T-16, Web App and component tests for T-17 to T-23, Stored Value Checks for T-24, Number Game Rules for T-25 and T-26, and Block Game Rules for T-27 and T-28.
 
+- M3 test files are grouped by the planned task list: Web App reduced-motion, tap, sound, and component tests for T-29 to T-34, Number Game Rules for T-35 to T-37, and Seeded Random for T-38. The M3 acceptance files are `M3_matches.spec.ts`, `M3_add_numbers_hints.spec.ts`, `M3_stages_game_over.spec.ts`, `M3_feedback.spec.ts`, and `M3_motion.spec.ts`.
+
+- Browser-only unit tests, such as `tests/unit/web-app/reduced-motion-preference.test.ts`, declare `// @vitest-environment jsdom` just like component tests.
+
 ## BROWNFIELD TESTS
 
 The existing tests next to the source stay in place and keep running. They do not carry V3 trace IDs because they were written before this workflow, so they are backfill regression tests.
@@ -42,9 +46,20 @@ The approved M1 to M2 test transitions are:
 - Single-player result contract (SYS-9 and SYS-30): `apps/server/src/routes/high-score-routes.test.ts` and `apps/server/src/routes/move-routes.test.ts` align their HTTP response assertions from legacy `playerIds` to single-player `playerId` (naming only the first stored player on a legacy multi-player result). No other M1 or brownfield test is edited.
 - Approved M2 Phase 6 test-authoring fixes (2026-12-04): Playwright slot heading locators in `tests/acceptance/M2_slots.spec.ts`, `tests/acceptance/M2_saving.spec.ts`, and `tests/acceptance/M2_links.spec.ts` use `exact: true` so `Slot 1` does not match `Slot 10`; `REQ-8.2` uses `getByText('30', { exact: true })` and `REQ-8.3` uses `getByRole('cell', { name: '25', exact: true })` so score numbers do not match timestamps or player ID digits; `REQ-4.4` scopes the slot summary assertions to `slotCard(page, 1)` with exact numeric checks; `tests/acceptance/M1_players.spec.ts` asserts the visible setup heading `for <playerId>` instead of matching a hidden `<option>`; and redundant Phase 6 `as never` casts in `tests/components/TopResultsTable.test.ts`, `tests/components/PersonalBestsList.test.ts`, and `tests/components/SaveSlotList.test.ts` are removed now that the M2 contract types are implemented.
 
+- Approved M3 Phase 6 stubs (2026-12-05): `apps/web/src/games/reduced-motion-preference.svelte.ts` declares `createReducedMotionPreference(): { readonly reduced: boolean; dispose(): void }` but always reports normal motion. `NumberGameMatchEffect.svelte` and `NumberGameBoard.svelte` declare the `reducedMotion` props from their Phase 5 signatures, and `NumberGamePlayScreen.svelte` passes the stub preference to the board. Phase 7 replaces the stub and renders the static highlight. No existing test assertion was edited or weakened.
+
+- Approved M3 test-harness fix (2026-12-05): `tests/acceptance/m2-helpers.ts` sets `PRAGMA busy_timeout = 5000` in `withDatabase`, so a reset waits for the running acceptance server's short write lock instead of failing with `database is locked`.
+
 ## PASS AND FAIL EXPECTATIONS
 
-The M2 test run is a brownfield split, not a greenfield all-red run.
+The M3 test run is a brownfield split, not a greenfield all-red run.
+
+- New tests for M3 behavior that is still missing must fail because the behavior is absent, not because of a syntax, import, or fixture error. The M3 expected-red set covers only T-29: the three `reduced-motion-preference` unit tests (the Phase 6 stub reports normal motion and installs no listener), the `NumberGameMatchEffect` static-highlight component test, the `NumberGamePlayScreen` reduced-motion component test, and `REQ_20_7_SYS_24` static-highlight acceptance test on both viewports. That is 5 expected-red Vitest tests and 2 expected-red Playwright test cases. Every other new M3 test is expected green.
+- The expected-red acceptance case must fail at `.static-highlight` count 2, never at a missing board, a broken click, or a fixture error.
+- Backfill tests for behavior that already works must pass immediately. This includes Number Game board, pair, line-of-sight, scoring, Add Numbers, hint, stage clear, stage board, stuck and game over rules, Seeded Random, Number Game taps, sound mapping, the sound player, bells, timed state, the Number Game board, action bar, status bar, points pop-up, game over panel, play screen matches and actions, and every M1, M2, system, integration, and brownfield test outside the T-29 expected-red set.
+- A backfill test that fails is a regression in the test harness or test code, not an expected red test.
+
+The M2 test run was a brownfield split, not a greenfield all-red run.
 
 - New tests for M2 behavior that is still missing must fail because the behavior is absent, not because of a syntax, import, or fixture error. The M2 expected-red set covers the one-player `playerId` result shape, including the `TopResultsTable` row, the broken-save marker, omitting unreadable and orphan high scores before the limit, the lock-only save method, the `BrokenStoredValueError` boundary, the M2 high score query contract, the outgoing browser start and move contract checks, the exact Number Game summary detail fields, the lazy new-game options download, and the GamePage save slot, leaderboard, and new-game wiring.
 - Backfill tests for behavior that already works must pass immediately. This includes browser play routes, device identity, the move sync retry schedule, save slot and move persistence, game registry validation, stored value checks, Number Game matching and game over, Block Game placement and game over, player bests, the play page notices, and every brownfield and M1 test outside the approved GamePage and M1_players navigation transition.
@@ -65,3 +80,8 @@ The M2 test run is a brownfield split, not a greenfield all-red run.
 - `tests/components/PlayPage.test.ts` replaces the shared sound player with a no-op mock, because jsdom has no `AudioContext` and the save queue is what the test checks.
 - The high score store read takes an optional limit for the high score route. Unit tests call it without a limit so unreadable-result filtering and the limit stay in the route, as `MODULES/game-server.md` describes.
 - The Phase 6 stubs are deliberately incomplete so the red tests run instead of failing to import: `SaveSlotsStore.lockSave`, `HighScoresStore.listPlayerResults`, `BrokenStoredValueError`, and the M2 high score query schemas. Phase 7 replaces each stub with its real behavior.
+
+- `tests/acceptance/m3-helpers.ts` reads the board back from the numbered button labels, clicks reading-order indexes, seeds and opens Number Game saves, and installs the audio recorder that replaces `AudioContext`, `OscillatorNode`, and `GainNode` with counters for tone and clip starts.
+- M3 play-screen and match-effect component tests mock `audio/sound-player` because jsdom has no `AudioContext`; the tests assert the sound passed to `play` and the cheer words it returns.
+- The `PointsPopUp` reduced-motion fade is checked in the real browser by `REQ_20_7_SYS_24`, because jsdom does not apply `prefers-reduced-motion` media queries.
+- Playwright acceptance tests use exact cell labels such as `Row 3, column 5: 7`, scope status values to `.status-bar dd`, and scope slot values to the slot card. They never match slot titles, scores, or hidden options with an unscoped substring.

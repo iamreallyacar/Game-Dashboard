@@ -19,6 +19,7 @@
   import GameOverPanel from '../../components/GameOverPanel.svelte';
   import StatusBar from '../../components/StatusBar.svelte';
   import type { BoardPosition } from '../board-position.js';
+  import { createReducedMotionPreference } from '../reduced-motion-preference.svelte.js';
   import type { DetailField, PlayScreenProps } from '../browser-game.js';
   import { DIFFICULTY_LABELS } from './difficulty-labels.js';
   import { POP_UP_LONGEST_MS } from '../../components/pop-up-timing.js';
@@ -54,6 +55,7 @@
 
   const soundPlayer = getSoundPlayer();
   soundPlayer.preload(NUMBER_GAME_PRELOADED_SOUNDS);
+  const reducedMotion = createReducedMotionPreference();
 
   const gameOver = $derived(isGameOver(gameState));
   // Score and stage stay on screen during play (NG-22, NG-24).
@@ -72,6 +74,7 @@
   const hintsAllowed = $derived(DIFFICULTY_PRESETS[gameState.difficulty].hintsPerStage !== 0);
 
   onDestroy(() => {
+    reducedMotion.dispose();
     rejectedPair.dispose();
     feedback.dispose();
     matchEffects.dispose();
@@ -202,6 +205,7 @@
     {hintPair}
     rejectedPair={rejectedPair.current}
     matchEffects={matchEffects.items}
+    reducedMotion={reducedMotion.reduced}
     disabled={gameOver}
     onTap={handleTap}
   />

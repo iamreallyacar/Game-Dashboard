@@ -27,4 +27,25 @@ describe('CON-5 Game Server to Number Game Rules', () => {
     expect(outcome.summary).toEqual(summarizeGame(movedState));
     expect(applyMove(state, { type: 'hint' }).accepted).toBe(true);
   });
+
+  it('CON_5_server_applies_hint_and_add_numbers_moves_through_the_same_rules', () => {
+    const game = createGameRegistry().getSavedGame('number-game');
+    const started = game.startGame({ difficulty: 'normal' }, 12345);
+    const hint = game.applyMove(started.storedState, { type: 'hint' });
+    expect(hint.accepted).toBe(true);
+    if (!hint.accepted) {
+      return;
+    }
+    const hintedState = parseGameState(JSON.parse(hint.storedState.stateJson));
+    expect(hintedState.hintsLeft).toBe(2);
+
+    const added = game.applyMove(hint.storedState, { type: 'add-numbers' });
+    expect(added.accepted).toBe(true);
+    if (!added.accepted) {
+      return;
+    }
+    const addedState = parseGameState(JSON.parse(added.storedState.stateJson));
+    expect(addedState.addNumbersLeft).toBe(4);
+    expect(added.summary).toEqual(summarizeGame(addedState));
+  });
 });

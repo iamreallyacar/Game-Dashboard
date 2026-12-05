@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- Current phase: Phase 6 (Tests)
+- Current phase: Phase 7 (Implementation)
 - Active milestone: M3
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
@@ -17,6 +17,7 @@
   - Phase 6 (Tests, M2): 2026-12-04
   - Phase 7 (Implementation, M2): 2026-12-04
   - Phase 5 (Module design, M3): 2026-12-05
+  - Phase 6 (Tests, M3): 2026-12-05
 
 ## MILESTONES
 
@@ -64,9 +65,10 @@
 
 ## HANDOVER
 
-- Stopped at: M3 Phase 5 (Module design) is approved on 2026-12-05 and committed. STATUS now reads Phase 6 (Tests) for M3; no M3 Phase 6 work has started.
-- Review status: fresh `module-design-reviewer` sessions passed Game Server and Stored Value Checks on Round 1, and Seeded Random and Number Game Rules on Round 3. The Web App reached the 3-round cap after Round 3 found two Check 5 test-plan gaps: `bellTones` had no planned test, the sound-builder test named no listed module, and `games/timed-state` had no planned test. The user approved Option 2, so those test-plan fixes were applied without a fourth Web App review round.
-- Next step: start a fresh session for M3 Phase 6 (Tests) covering Number Game gameplay, feedback, and reduced-motion highlight across Web App, Game Server, Number Game Rules, Seeded Random, and Stored Value Checks.
+- Stopped at: M3 Phase 6 (Tests) is approved on 2026-12-05 and committed. STATUS now reads Phase 7 (Implementation) for M3; no M3 Phase 7 work has started.
+- Review status: testing-reviewer Round 1 and Round 2 findings were fixed. Round 3 reached the 3-round cap on REQ_10_4, whose fixture did not match row 3 columns 2 and 6. The user approved Option 1, so the fixture now seeds `['1........1', '2........2', '.5...5...1']`, clicks indexes 21 and 25, and asserts both fives disappear with score 10. The corrected `tests/acceptance/M3_matches.spec.ts` passes 30/30 in Playwright without a fourth review.
+- Verification split: build, lint, and format check pass. Vitest unit and component tests are 233 pass and 5 expected-red T-29 tests. Integration is 18 pass and 0 fail, system is 72 pass and 0 fail, and brownfield `packages` and `apps` are 589 pass and 0 fail. The last full Playwright run was 176 pass and 2 expected-red REQ_20_7_SYS_24 static-highlight cases, one each on laptop and phone.
+- Next step: start a fresh session for M3 Phase 7 (Implementation) to implement the reduced-motion preference and static highlight so the 5 expected-red Vitest tests and 2 expected-red Playwright cases pass, then run the full suite and implementation review.
 
 ## TASK LIST
 

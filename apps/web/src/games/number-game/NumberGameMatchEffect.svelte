@@ -5,8 +5,11 @@
 
   interface Props {
     readonly effect: MatchEffect;
+    readonly reducedMotion: boolean;
   }
 
+  // Phase 7 reads reducedMotion to choose the burst or the static highlight.
+  // eslint-disable-next-line svelte/no-unused-props
   const { effect }: Props = $props();
 
   const burstCells: readonly BoardPosition[] = $derived([effect.firstCell, effect.secondCell]);

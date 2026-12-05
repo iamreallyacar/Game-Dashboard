@@ -19,6 +19,7 @@
     /** The two cells of a wrong match, which shake briefly (NG-07). */
     readonly rejectedPair: CellPair | null;
     readonly matchEffects: readonly MatchEffect[];
+    readonly reducedMotion: boolean;
     readonly disabled: boolean;
     readonly onTap: (index: CellIndex) => void;
   }
@@ -30,6 +31,7 @@
     hintPair,
     rejectedPair,
     matchEffects,
+    reducedMotion,
     disabled,
     onTap,
   }: Props = $props();
@@ -68,7 +70,7 @@
     {/if}
   {/each}
   {#each matchEffects as effect (effect.id)}
-    <NumberGameMatchEffect {effect} />
+    <NumberGameMatchEffect {effect} {reducedMotion} />
   {/each}
 </div>
 

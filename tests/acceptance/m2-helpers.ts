@@ -38,6 +38,8 @@ export function resetGameData(): void {
 
 export function withDatabase<T>(work: (database: DatabaseSync) => T): T {
   const database = openDatabase(DATA_DIR);
+  // The running acceptance server also writes this file, so wait for its short write locks.
+  database.exec('PRAGMA busy_timeout = 5000');
   try {
     return work(database);
   } finally {
