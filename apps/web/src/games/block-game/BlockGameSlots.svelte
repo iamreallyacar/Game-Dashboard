@@ -76,7 +76,6 @@
     if (disabled || slots[slotIndex] === null || draggedSlotIndex !== null || event.button !== 0) {
       return;
     }
-    event.preventDefault();
     // Keeps every later event of this pointer coming here, even once it is over the board.
     const target = event.currentTarget;
     if (target instanceof HTMLElement && typeof target.setPointerCapture === 'function') {

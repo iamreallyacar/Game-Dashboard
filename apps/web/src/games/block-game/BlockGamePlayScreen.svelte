@@ -73,6 +73,8 @@
   }
 
   let gameState: GameState = $state.raw(readStoredState());
+  // A press starts a drag only once the pointer moves, so a tap can still select the slot.
+  let pendingDrag: ActiveDrag | null = null;
   let drag: ActiveDrag | null = $state.raw(null);
   let selectedSlot = $state.raw<SlotSelection | null>(null);
   let focusedCell: BoardPosition | null = $state.raw(null);
@@ -226,18 +228,22 @@
       shapeTopLeft: { x: 0, y: 0 },
       target: null,
     };
-    drag = dragTo(pickedUp, pointerOf(event));
+    pendingDrag = pickedUp;
     soundPlayer.play(BLOCK_GAME_SOUNDS.pickUp);
   }
 
   function handlePointerMove(event: PointerEvent): void {
-    if (drag?.pointerId !== event.pointerId) {
+    const activeDrag =
+      drag === null && pendingDrag?.pointerId === event.pointerId ? pendingDrag : drag;
+    if (activeDrag?.pointerId !== event.pointerId) {
       return;
     }
-    drag = dragTo(drag, pointerOf(event));
+    pendingDrag = null;
+    drag = dragTo(activeDrag, pointerOf(event));
   }
 
   function handlePointerUp(event: PointerEvent): void {
+    pendingDrag = null;
     if (drag?.pointerId !== event.pointerId) {
       return;
     }
@@ -253,10 +259,14 @@
 
   /** A cancelled pointer, or the window losing focus, puts the shape back in its slot. */
   function cancelDrag(): void {
+    pendingDrag = null;
     drag = null;
   }
 
   function handlePointerCancel(event: PointerEvent): void {
+    if (pendingDrag?.pointerId === event.pointerId) {
+      pendingDrag = null;
+    }
     if (drag?.pointerId === event.pointerId) {
       cancelDrag();
     }
