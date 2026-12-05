@@ -2,8 +2,8 @@
 
 ## STATUS
 
-- Current phase: Phase 7 (Implementation)
-- Active milestone: M5
+- Current phase: Phase 5 (Module design)
+- Active milestone: M6
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
   - Phase 1 (Requirements): 2026-12-03
@@ -24,6 +24,7 @@
   - Phase 7 (Implementation, M4): 2026-12-05
   - Phase 5 (Module design, M5): 2026-12-05
   - Phase 6 (Tests, M5): 2026-12-05
+  - Phase 7 (Implementation, M5): 2026-12-05
 
 ## MILESTONES
 
@@ -71,10 +72,10 @@
 
 ## HANDOVER
 
-- Stopped at: M5 Phase 7 (Implementation) is complete and awaiting user sign-off. T-44 to T-48 are checked off and committed; STATUS still reads Phase 7 for M5, and no Phase 7 approval is recorded yet.
-- Review status: a fresh implementation-reviewer returned PASS on all six checklist items with no findings.
-- Verification: build, typecheck, lint, and format check pass. Vitest reports 981 passed with no expected red; Playwright reports 236 passed with no expected red.
-- Next step: after user approval, record the Phase 7 approval date for M5 in STATUS, update this HANDOVER, commit, and start M6 Phase 5 (Module design).
+- Stopped at: M5 Phase 7 (Implementation) is approved on 2026-12-05 and committed. STATUS now reads Phase 5 (Module design) for M6; no M6 module design has been written yet.
+- Review status: the M5 implementation review returned PASS on all six checklist items with no findings.
+- Verification: build, typecheck, lint, and format check pass. Vitest reports 981 passed; Playwright reports 236 passed.
+- Next step: start a fresh session for M6 Phase 5 (Module design). Load the `module-design` skill, write the M6 component module design documents and the M6 task list in TASKS.md, then run the module-design-reviewer.
 
 ## TASK LIST
 
