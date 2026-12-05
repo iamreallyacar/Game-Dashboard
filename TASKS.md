@@ -242,7 +242,7 @@
   - Component: Web App
   - Unit tests: NumberGamePlayScreen.svelte: Add Numbers places digits and sends the move, a hint highlights a pair, spends one hint, and sends the hint move, a stage clear shows its message, and game over shows the final score and stage; NumberGamePlayScreen.svelte: shows the Add Numbers suggestion when no pair is left and uses remain; NumberGamePlayScreen.svelte: plays the matching sound for every event and plays the game-over sound alone when a move ends the game; NumberGamePlayScreen.svelte: shows no cheer words while sound is muted
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-35: Add Number Game board, pair, line-of-sight, and scoring unit tests
+- [x] T-35: Add Number Game board, pair, line-of-sight, and scoring unit tests
   - Milestone: M3
   - Component: Number Game Rules
   - Unit tests: board: reads rows and columns from a reading-order index, counts the numbers on the board, lists the digits still present, pads a part row, and removes only fully empty rows; pair: pairs equal digits and digits that add up to 10, lists partners, and finds the pair groups with an odd count; line-of-sight: finds pairs across a row, a column, a diagonal, and the reading-order edge, stops at the board edge, and refuses when another number blocks the path; scoring: awards 10 for a pair, 50 for each removed empty row, and 500 multiplied by the cleared stage for a stage clear
