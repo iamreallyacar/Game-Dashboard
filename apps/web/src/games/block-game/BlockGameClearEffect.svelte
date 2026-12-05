@@ -13,8 +13,9 @@
 
 <!-- Placed over the board cells, which must be its nearest size container (BG-17). -->
 {#each effect.clearedCells as cell (`${String(cell.row)}-${String(cell.column)}`)}
+  <!-- Under reduced motion the cleared cells hold a still highlight instead of a moving flash. -->
   <span
-    class="over-cell flash"
+    class={`over-cell ${reducedMotion ? 'static-highlight' : 'flash'}`}
     data-reduced-motion={reducedMotion}
     style:--row={cell.row}
     style:--column={cell.column}
@@ -60,6 +61,15 @@
       scale: 0.3;
       opacity: 0;
     }
+  }
+
+  .static-highlight {
+    width: var(--cell-pitch);
+    aspect-ratio: 1;
+    border-radius: 3px;
+    background: var(--color-hint);
+    box-shadow: 0 0 0 2px var(--color-hint-border);
+    animation: fade 0.45s ease-out;
   }
 
   /* Without movement the cells only fade out (PL-20). */

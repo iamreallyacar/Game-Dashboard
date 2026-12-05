@@ -18,6 +18,7 @@
   import StatusBar from '../../components/StatusBar.svelte';
   import type { BoardPosition } from '../board-position.js';
   import type { DetailField, PlayScreenProps } from '../browser-game.js';
+  import { createReducedMotionPreference } from '../reduced-motion-preference.svelte.js';
   import {
     BLOCK_GAME_PRELOADED_SOUNDS,
     BLOCK_GAME_SOUNDS,
@@ -85,6 +86,7 @@
 
   const soundPlayer = getSoundPlayer();
   soundPlayer.preload(BLOCK_GAME_PRELOADED_SOUNDS);
+  const reducedMotion = createReducedMotionPreference();
 
   const gameOver = $derived(isGameOver(gameState));
   // Score and streak stay on screen during play (BG-16).
@@ -115,6 +117,7 @@
   });
 
   onDestroy(() => {
+    reducedMotion.dispose();
     returnedSlotIndex.dispose();
     feedback.dispose();
     clearEffects.dispose();
@@ -370,7 +373,7 @@
     {previewColour}
     clearEffects={clearEffects.items}
     selecting={selectedSlot !== null && drag === null}
-    reducedMotion={false}
+    reducedMotion={reducedMotion.reduced}
     onPreviewCell={handlePreviewCell}
     onChooseCell={handleChooseCell}
     bind:boardElement
@@ -392,7 +395,7 @@
       returnedSlotIndex={returnedSlotIndex.current}
       selectedSlotIndex={selectedSlot?.slotIndex ?? null}
       disabled={gameOver}
-      reducedMotion={false}
+      reducedMotion={reducedMotion.reduced}
       onSelect={handleSelectSlot}
       onPickUp={handlePickUp}
     />
