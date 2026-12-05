@@ -2,8 +2,8 @@
 
 ## STATUS
 
-- Current phase: Phase 7 (Implementation)
-- Active milestone: M4
+- Current phase: Phase 5 (Module design)
+- Active milestone: M5
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
   - Phase 1 (Requirements): 2026-12-03
@@ -21,6 +21,7 @@
   - Phase 7 (Implementation, M3): 2026-12-05
   - Phase 5 (Module design, M4): 2026-12-05
   - Phase 6 (Tests, M4): 2026-12-05
+  - Phase 7 (Implementation, M4): 2026-12-05
 
 ## MILESTONES
 
@@ -68,10 +69,10 @@
 
 ## HANDOVER
 
-- Stopped at: M4 Phase 6 (Tests) is approved on 2026-12-05 and committed. STATUS now reads Phase 7 (Implementation) for M4; no M4 implementation work has started.
-- Review status: testing-reviewer Round 1 and Round 2 findings were fixed. Round 3 reached the three-round cap with six findings (two brownfield Phase 5 inaccuracies in `MODULES/web-app.md` on `describeShape` and game-over slot hiding, plus four test gaps: touch two-selection coverage, quiet placement sound assertion, `/moves` response wait in `REQ_19_2`, and a non-vacuous score assertion in `REQ_1_4`). All six approved fixes were applied and verified without a fourth review.
-- Verification split: build, typecheck, lint, and format check pass. Vitest is 967 total tests: 950 pass and 17 expected-red failures across T-39 two-selection/keyboard placement and T-40 Block Game reduced-motion tests. Playwright is 228 total tests: 218 pass and 10 expected-red failures (REQ_17_2, REQ_17_3, REQ_17_4, and two REQ_20_7_SYS_24 motion cases on both laptop and phone viewports).
-- Next step: start a fresh session for M4 Phase 7 (Implementation) covering T-39 through T-43, turning the 17 expected-red Vitest tests and 10 expected-red Playwright tests green without editing any test file, then run full verification and a fresh `implementation-reviewer`.
+- Stopped at: M4 Phase 7 (Implementation) is approved on 2026-12-05 and committed. STATUS now reads Phase 5 (Module design) for M5; no M5 work has started.
+- Review status: implementation-reviewer Round 1 found three selection, preview, and label defects, and Round 2 found one release-selection gap. Both sets were fixed and committed, and fresh Round 3 returned PASS with no findings. No test file was edited during M4 implementation.
+- Verification: build, typecheck, lint, and format check pass. Vitest passes all 967 tests and Playwright passes all 228 tests at the laptop and phone viewports.
+- Next step: start a fresh session for M5 Phase 5 (Module design). Load the `module-design` skill, update `MODULES/web-app.md` with the M5 mute control, device-persisted mute choice, and sound clip credits for SYS-16 (muted case), SYS-23, and SYS-39, add the M5 task list to `TASKS.md`, run a fresh `module-design-reviewer`, and stop at the approval gate. Do not start M5 implementation.
 
 ## TASK LIST
 
