@@ -29,6 +29,8 @@ The acceptance command needs Chromium for Playwright. Install it once with `npx 
 
 - M4 test files are grouped by the planned task list: Web App selection, slots, board, clear-effect, and play-screen component tests for T-39 to T-41, Web App drop, preview, description, and sound unit tests for T-42, and Block Game Rules board, shape-fit, and line-scoring unit tests for T-43. The M4 acceptance files are `M4_block_pages.spec.ts`, `M4_block_placement.spec.ts`, `M4_block_scoring.spec.ts`, `M4_block_finish.spec.ts`, and `M4_block_motion.spec.ts`.
 
+- M5 test files are grouped by the planned task list: Web App `SoundToggle`, `App`, and muted feedback component tests for T-44 and T-46, Web App sound-player and clip-credits unit tests for T-45, T-47, and T-48, and the acceptance file `M5_mute.spec.ts` for REQ-15.8 and REQ-20.2 to REQ-20.6. SYS-23 and SYS-39 act only in the browser or in the shipped credits document, so M5 adds no system test file.
+
 - Browser-only unit tests, such as `tests/unit/web-app/reduced-motion-preference.test.ts`, declare `// @vitest-environment jsdom` just like component tests.
 
 ## BROWNFIELD TESTS
@@ -55,7 +57,17 @@ The approved M1 to M2 test transitions are:
 - Approved M4 Phase 6 stubs (2026-12-05): `apps/web/src/games/block-game/block-game-selection.ts` declares the Phase 5 selection, preview, move, and destination signatures and throws a not-implemented error. `BlockGameBoard.svelte` and `BlockGameSlots.svelte` declare their Phase 5 selection and reduced-motion props, `BlockGameClearEffect.svelte` declares its `reducedMotion` prop, and `BlockGamePlayScreen.svelte` passes placeholder selection state and `false` motion values. Phase 7 replaces the stub and wires the real behavior. No existing test assertion was edited or weakened.
 - Approved M4 test-harness extension (2026-12-05): `tests/acceptance/m2-helpers.ts` `seedBlockSave` accepts optional `streak` and `randomState` values so M4 acceptance tests can seed a streak and a next hand without changing any existing call.
 
+- Approved M5 Phase 6 stub (2026-12-05): `apps/web/src/audio/clip-credits.ts` declares the Phase 5 `findClipCreditProblems(markdown, clipFileNames): readonly string[]` signature and throws a not-implemented error. Phase 7 replaces the stub. No existing test assertion was edited or weakened.
+
 ## PASS AND FAIL EXPECTATIONS
+
+The M5 test run is a brownfield split, not a greenfield all-red run.
+
+- New tests for M5 behavior that is still missing must fail because the behavior is absent, not because of a syntax, import, or fixture error. The M5 expected-red set covers the mute control text, accessible name, and pressed state, and the new clip credits check: the three SoundToggle component tests for the on text, the off text, and the stored off choice, the App header-control component test, the five clip-credits unit tests, and `REQ_20_5_SYS_23` on both viewports. That is 9 expected-red Vitest tests and 2 expected-red Playwright cases.
+- The expected-red mute control tests must fail at the missing `Sound on. Mute sound` or `Sound off. Unmute sound` accessible name or the missing `aria-pressed`, never at a missing header or a broken render. The expected-red clip-credits tests must fail at the not-implemented stub, never at a missing file or fixture.
+- Backfill tests for behavior that already works must pass immediately. This includes the SoundToggle player and storage write test, both per-device sound-player tests, the Number Game and Block Game muted feedback component tests, and the three backfill acceptance cases for the header control on every page, muting and unmuting sounds and words, and the separate device at both viewports. Every M1 to M4, system, integration, and brownfield test outside the expected-red set also keeps passing.
+- A backfill test that fails is a regression in the test harness or test code, not an expected red test.
+- No system test is added for M5 because SYS-16, SYS-23, and SYS-39 act only in the browser or in the shipped credits document. The acceptance tests carry SYS-16 and SYS-23, and the clip-credits unit tests carry SYS-39 and REQ-20.8.
 
 The M4 test run is a brownfield split, not a greenfield all-red run.
 
@@ -100,3 +112,5 @@ The M2 test run was a brownfield split, not a greenfield all-red run.
 - Playwright acceptance tests use exact cell labels such as `Row 3, column 5: 7`, scope status values to `.status-bar dd`, and scope slot values to the slot card. They never match slot titles, scores, or hidden options with an unscoped substring.
 - `tests/acceptance/m4-helpers.ts` reads the Block Game board colours and filled cells, opens seeded Block Game saves, selects slots and destination cells, and drags a shape from its slot to a named cell. The drag helper uses a small in-cell bias and the touch lift so the drop lands on the named cell at both viewports.
 - The Block Game reduced-motion tests use the DOM markers `.static-highlight` for cleared cells and `.static-error` on the returned slot, matching the Number Game marker convention. Phase 7 must render those markers when the device asks for reduced motion.
+- M5 acceptance tests mute through the header control and use the M3 audio recorder to check that a muted pair clear starts no audio and shows no cheer words, then unmute and clear the next pair. The separate device case opens a second browser context so the two devices keep separate local storage.
+- The M5 component and unit tests use the real `SoundPlayer` with `MemoryStorage` where the device storage behavior is under test, and a mutable sound-player mock where a play screen only needs to receive words or no words.

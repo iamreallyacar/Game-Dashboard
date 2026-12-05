@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- Current phase: Phase 6 (Tests)
+- Current phase: Phase 7 (Implementation)
 - Active milestone: M5
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
@@ -23,6 +23,7 @@
   - Phase 6 (Tests, M4): 2026-12-05
   - Phase 7 (Implementation, M4): 2026-12-05
   - Phase 5 (Module design, M5): 2026-12-05
+  - Phase 6 (Tests, M5): 2026-12-05
 
 ## MILESTONES
 
@@ -70,10 +71,10 @@
 
 ## HANDOVER
 
-- Stopped at: M5 Phase 5 (Module design) is approved on 2026-12-05 and committed. STATUS now reads Phase 6 (Tests) for M5; no M5 tests or code have been written.
-- Review status: module-design-reviewer Round 1 found two gaps, the Wikimedia Commons naming rule and the missing `getSoundPlayer` interface entry. Both were fixed, and fresh Round 2 returned PASS with no findings.
-- Verification: not run for this docs-only change. The last code verification was M4: build, typecheck, lint, and format check pass, Vitest passes all 967 tests, and Playwright passes all 228 tests at the laptop and phone viewports.
-- Next step: start a fresh session for M5 Phase 6 (Tests). Load the `testing` skill, write the tests for T-44 to T-48 covering the M5 criteria, run a fresh `testing-reviewer`, and stop at the approval gate. Do not start M5 implementation.
+- Stopped at: M5 Phase 6 (Tests) is approved on 2026-12-05 and committed. STATUS now reads Phase 7 (Implementation) for M5; no M5 implementation code has been written, and `audio/clip-credits.ts` is still the Phase 6 stub.
+- Review status: testing-reviewer Round 1 returned FAIL with four coverage findings: the blank-credit rows covered only half the columns, the words-only Wikimedia Commons case still had a Commons URL, the shipped credits did not assert the four required licences, and the Block Game muted test carried the Number Game SYS id. All four were fixed, and fresh Round 2 returned PASS with no findings.
+- Verification: build, typecheck, lint, and format check pass. Vitest reports 972 passed and 9 expected red; Playwright reports 234 passed and 2 expected red. The expected-red set is the three SoundToggle text and reload tests, the App header-control test, the five clip-credits tests, and `REQ_20_5_SYS_23` at both viewports. The green backfill set is the SoundToggle storage test, both per-device sound-player tests, both muted-feedback component tests, and the `REQ_20_2_SYS_23`, `REQ_15_8_REQ_20_1_REQ_20_3_REQ_20_4_SYS_16_SYS_23`, and `REQ_20_6_SYS_23` acceptance cases.
+- Next step: start a fresh session for M5 Phase 7 (Implementation). Load the `implementation` skill, implement T-44 to T-48, replace the clip-credits stub with the real check, make the expected-red tests pass without weakening any test, and run the full test suite before review.
 
 ## TASK LIST
 
