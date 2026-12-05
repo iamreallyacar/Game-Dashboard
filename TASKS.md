@@ -222,7 +222,7 @@
   - Component: Web App
   - Unit tests: tap-cell: selects a number, deselects the same number, ignores an empty cell, matches a pair, and refuses a bad pair with its reason without changing the state; number-game-sounds: maps every Number Game event to a sound and lists every sound for preloading
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-31: Add sound player unit tests
+- [x] T-31: Add sound player unit tests
   - Milestone: M3
   - Component: Web App
   - Unit tests: audio/sound-player: preloads clips, plays tones, clips, one-of, and layered sounds, returns the spoken cheer words, starts no sound while muted, and reports a failed clip load, a one-of with no option at the chosen index, and `oneOfSound([])`; audio/bell-tones: builds a bell with a main tone and a quieter overtone that fades sooner; audio/sound-player: builds a tone, a clip, a spoken clip, a one-of pool, and a layered sound and rejects an empty one-of pool
