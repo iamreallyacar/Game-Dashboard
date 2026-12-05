@@ -252,7 +252,7 @@
   - Component: Number Game Rules
   - Unit tests: add-numbers: spends one use, adds the counted number of digits after the last number using only digits still on the board, pads the last row, leaves every pair group even, and is deterministic for the same seed; add-numbers: adds at least 10 digits, adds half the remaining numbers rounded up when that is more, and adds one more digit when an odd pair group needs it; add-numbers: makes the first added digit pair with the last number on the board when the added count is larger than the count of odd pair groups; add-numbers: leaves at least one pair with line of sight after the press on a stuck board, and refuses with `no-uses-left` without changing the board or throws when the board has no numbers
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-37: Add Number Game hint, stage clear, stage board, and stuck unit tests
+- [x] T-37: Add Number Game hint, stage clear, stage board, and stuck unit tests
   - Milestone: M3
   - Component: Number Game Rules
   - Unit tests: hint: returns a visible pair with one hint spent, keeps unlimited hints on Easy, refuses with no hints or no pair without spending a hint; stage-clear: adds 500 times the cleared stage, advances the stage, fills a new clearable board, resets the preset's uses and hints, and throws while numbers remain; stage-board: starts a clearable board with the difficulty's opening pair count and gives the same board and generator state for the same seed; find-pair: returns the first visible pair in reading order, lists every visible pair, and distinguishes stuck from game over
