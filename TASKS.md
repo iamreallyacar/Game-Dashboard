@@ -2,8 +2,8 @@
 
 ## STATUS
 
-- Current phase: Phase 7 (Implementation)
-- Active milestone: M3
+- Current phase: Phase 5 (Module design)
+- Active milestone: M4
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
   - Phase 1 (Requirements): 2026-12-03
@@ -18,6 +18,7 @@
   - Phase 7 (Implementation, M2): 2026-12-04
   - Phase 5 (Module design, M3): 2026-12-05
   - Phase 6 (Tests, M3): 2026-12-05
+  - Phase 7 (Implementation, M3): 2026-12-05
 
 ## MILESTONES
 
@@ -65,10 +66,11 @@
 
 ## HANDOVER
 
-- Stopped at: M3 Phase 6 (Tests) is approved on 2026-12-05 and committed. STATUS now reads Phase 7 (Implementation) for M3; no M3 Phase 7 work has started.
-- Review status: testing-reviewer Round 1 and Round 2 findings were fixed. Round 3 reached the 3-round cap on REQ_10_4, whose fixture did not match row 3 columns 2 and 6. The user approved Option 1, so the fixture now seeds `['1........1', '2........2', '.5...5...1']`, clicks indexes 21 and 25, and asserts both fives disappear with score 10. The corrected `tests/acceptance/M3_matches.spec.ts` passes 30/30 in Playwright without a fourth review.
-- Verification split: build, lint, and format check pass. Vitest unit and component tests are 233 pass and 5 expected-red T-29 tests. Integration is 18 pass and 0 fail, system is 72 pass and 0 fail, and brownfield `packages` and `apps` are 589 pass and 0 fail. The last full Playwright run was 176 pass and 2 expected-red REQ_20_7_SYS_24 static-highlight cases, one each on laptop and phone.
-- Next step: start a fresh session for M3 Phase 7 (Implementation) to implement the reduced-motion preference and static highlight so the 5 expected-red Vitest tests and 2 expected-red Playwright cases pass, then run the full suite and implementation review.
+- Stopped at: M3 Phase 7 (Implementation) is approved on 2026-12-05 and committed. STATUS now reads Phase 5 (Module design) for M4; no M4 work has started.
+- Review status: implementation-reviewer passed M3 Phase 7 in its first round with no findings.
+- Verification: build, typecheck, lint, and format check pass. The full Vitest suite is 170 files and 917 tests, and Playwright is 178 tests, all passing on the laptop and phone viewports.
+- Implementation notes: T-29 added the device reduced-motion preference and the static cleared-pair highlight, with a normal-motion fallback where `window.matchMedia` is unavailable. T-30 to T-38 were verification tasks whose Phase 6 tests already passed. No test file was edited during Phase 7.
+- Next step: start a fresh session for M4 Phase 5 (Module design) to design the Block Game gameplay, two-selection and keyboard placement, drag coverage, feedback, and reduced-motion slice for the Web App, Block Game Rules, Seeded Random, Stored Value Checks, and Game Server components.
 
 ## TASK LIST
 
