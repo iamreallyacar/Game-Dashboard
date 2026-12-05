@@ -11,14 +11,17 @@
 </script>
 
 <!-- Turns every game sound off and on (PL-19). -->
-<button type="button" class="button sound-toggle" onclick={toggleSound}>
-  <span aria-hidden="true">{muted ? '🔇' : '🔊'}</span>
-  {muted ? 'Sound off' : 'Sound on'}
+<button
+  type="button"
+  class="button sound-toggle"
+  aria-pressed={muted}
+  onclick={toggleSound}
+>
+  {muted ? 'Sound off. Unmute sound' : 'Sound on. Mute sound'}
 </button>
 
 <style>
   .sound-toggle {
-    gap: 0.4rem;
     margin-left: auto;
   }
 </style>

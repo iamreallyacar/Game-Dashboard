@@ -293,7 +293,7 @@
   - Component: Block Game Rules
   - Unit tests: board: turns a row and column into the reading-order cell index and back for the fixed 10 by 10 board; shape-fit: reports whether a shape fits at a position or anywhere, lets a shape wrap a filled cell in a bounding-box gap, and previews the rows and columns a placement would clear; shape-fit: throws when asked for the lines a shape would clear where it does not fit; place-shape: clears full rows and columns together, counts the crossing cell once, scores one point per placed block plus 10 times the squared line count times the streak, and extends or resets the streak
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-44: Make the header mute control state its state and action
+- [x] T-44: Make the header mute control state its state and action
   - Milestone: M5
   - Component: Web App
   - Unit tests: components/SoundToggle.svelte: shows `Sound on. Mute sound` as its visible text and accessible name with `aria-pressed="false"` while sound is on; components/SoundToggle.svelte: shows `Sound off. Unmute sound` as its visible text and accessible name with `aria-pressed="true"` after muting; components/SoundToggle.svelte: mutes and unmutes the shared player and writes each choice to the device storage; components/SoundToggle.svelte: starts from the stored choice so a reload keeps sound off; App.svelte: shows the one header mute control on the dashboard, game, play, outdated play link, and not-found pages
