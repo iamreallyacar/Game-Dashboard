@@ -280,7 +280,7 @@
   - Component: Web App
   - Unit tests: games/block-game/BlockGamePlayScreen.svelte: refuses a destination where the shape does not fit with its message and sound while keeping the shape selected, deselects or switches the slot on request, still places a dragged shape with its landing and line-clear preview, cancels a drag without a move, and shows the score, streak, and lines with the clear effect and game over panel; games/block-game/BlockGameOptionsForm.svelte: submits an empty options object and shows no game options; games/block-game/BlockGameShape.svelte: draws only the shape's own blocks at its fixed colour; games/block-game/BlockGamePlayScreen.svelte: plays the picked-up, placement, line-clear, refusal, and game-over sounds, with the game-over sound alone when a placement ends the game
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-42: Verify Block Game drag, preview, description, and sound helpers with V3 unit tests
+- [x] T-42: Verify Block Game drag, preview, description, and sound helpers with V3 unit tests
   - Milestone: M4
   - Component: Web App
   - Unit tests: games/block-game/drop-target: snaps a dragged shape to the nearest cell, pulls it back from an edge, lifts a touch drag above the finger, and gives no target off the board; games/block-game/placement-preview: shows the covered and clearing cells for a fitting drop, marks an occupied drop as not fitting, and throws for a drop target that sticks out of the board; games/block-game/describe-shape: describes a shape's block count and size for an accessible name; games/block-game/block-game-sounds: maps each Block Game event to a sound, rings more bells for more lines or a streak, and lists every sound to preload
