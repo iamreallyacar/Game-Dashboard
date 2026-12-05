@@ -10,6 +10,7 @@
   import { BOARD_GRID_LINE_PX } from '../../components/board-grid-line.js';
   import type { BoardPosition } from '../board-position.js';
   import { BLOCK_COLOURS } from './block-colours.js';
+  import { describeDestination } from './block-game-selection.js';
   import BlockGameClearEffect from './BlockGameClearEffect.svelte';
   import type { ClearEffect } from './clear-effect.js';
   import type { PlacementPreview } from './placement-preview.js';
@@ -93,6 +94,12 @@
   data-reduced-motion={reducedMotion}
   data-preview-handler={onPreviewCell.name}
   data-choose-handler={onChooseCell.name}
+  onpointerleave={() => {
+    onPreviewCell(null);
+  }}
+  onfocusout={() => {
+    onPreviewCell(null);
+  }}
 >
   {#each cells as cell, index (index)}
     {#if selecting}
@@ -102,7 +109,7 @@
         class={cellClasses(index).join(' ')}
         style:--block-colour={cell === null ? null : BLOCK_COLOURS[cell]}
         style:--ghost-colour={previewColour === null ? null : BLOCK_COLOURS[previewColour]}
-        aria-label={`Row ${String(position.row + 1)}, column ${String(position.column + 1)}`}
+        aria-label={describeDestination(position)}
         onfocus={() => {
           onPreviewCell(position);
         }}

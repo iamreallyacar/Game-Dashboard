@@ -32,6 +32,7 @@
   import type { ClearEffect } from './clear-effect.js';
   import {
     chooseSlot,
+    describeDestination,
     placementMoveFor,
     previewPlacementForCell,
     type SlotSelection,
@@ -50,6 +51,8 @@
 
   const RETURNED_SLOT_SHOW_MS = 400;
   const CLEAR_EFFECT_SHOW_MS = POP_UP_LONGEST_MS;
+  // A finger tap wobbles by a pixel or two; a drag starts only after a real move.
+  const TOUCH_DRAG_SLOP_PX = 8;
 
   /** A shape on its way from a slot to the board. */
   interface ActiveDrag {
@@ -63,6 +66,8 @@
     readonly shapeTopLeft: ScreenPoint;
     /** Where the shape would land if dropped now, or null when it is not over the board. */
     readonly target: DropTarget | null;
+    /** Where the pointer first went down, so a touch jitter is not mistaken for a drag. */
+    readonly pointerStart: ScreenPoint;
   }
 
   const { storedState, saveMove, newGamePath, dashboardPath }: PlayScreenProps = $props();
@@ -130,7 +135,8 @@
     if (!focusBoardAfterSelection || selectedSlot === null || boardElement === undefined) {
       return;
     }
-    const firstCell = boardElement.querySelector('button[aria-label="Row 1, column 1"]');
+    const firstCellName = describeDestination({ row: 0, column: 0 });
+    const firstCell = boardElement.querySelector(`button[aria-label="${firstCellName}"]`);
     if (!(firstCell instanceof HTMLElement)) {
       return;
     }
@@ -190,6 +196,13 @@
     };
   }
 
+  function isPastTouchSlop(activeDrag: ActiveDrag, pointer: ScreenPoint): boolean {
+    return (
+      Math.hypot(pointer.x - activeDrag.pointerStart.x, pointer.y - activeDrag.pointerStart.y) >
+      TOUCH_DRAG_SLOP_PX
+    );
+  }
+
   function dragTo(activeDrag: ActiveDrag, pointer: ScreenPoint): ActiveDrag {
     const shapeTopLeft = {
       x: pointer.x - activeDrag.grabOffset.x,
@@ -217,7 +230,6 @@
     if (shapeId === null) {
       return;
     }
-    clearSelection();
     const cellPitchPx = cellPitchOf(measureBoard());
     const pickedUp: ActiveDrag = {
       slotIndex,
@@ -227,19 +239,27 @@
       cellPitchPx,
       shapeTopLeft: { x: 0, y: 0 },
       target: null,
+      pointerStart: pointerOf(event),
     };
     pendingDrag = pickedUp;
     soundPlayer.play(BLOCK_GAME_SOUNDS.pickUp);
   }
 
   function handlePointerMove(event: PointerEvent): void {
-    const activeDrag =
-      drag === null && pendingDrag?.pointerId === event.pointerId ? pendingDrag : drag;
-    if (activeDrag?.pointerId !== event.pointerId) {
+    const pointer = pointerOf(event);
+    if (drag === null && pendingDrag?.pointerId === event.pointerId) {
+      if (event.pointerType === 'touch' && !isPastTouchSlop(pendingDrag, pointer)) {
+        return;
+      }
+      const startedDrag = pendingDrag;
+      pendingDrag = null;
+      drag = dragTo(startedDrag, pointer);
       return;
     }
-    pendingDrag = null;
-    drag = dragTo(activeDrag, pointerOf(event));
+    if (drag?.pointerId !== event.pointerId) {
+      return;
+    }
+    drag = dragTo(drag, pointer);
   }
 
   function handlePointerUp(event: PointerEvent): void {
@@ -250,10 +270,13 @@
     const droppedDrag = dragTo(drag, pointerOf(event));
     drag = null;
     if (droppedDrag.target !== null) {
-      placeShape(
+      const placed = placeShape(
         { slotIndex: droppedDrag.slotIndex, shapeId: droppedDrag.shapeId },
         { row: droppedDrag.target.topRow, column: droppedDrag.target.leftColumn },
       );
+      if (placed) {
+        clearSelection();
+      }
     }
   }
 
