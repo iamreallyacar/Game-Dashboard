@@ -237,7 +237,7 @@
   - Component: Web App
   - Unit tests: NumberGamePlayScreen.svelte: selects and deselects a number, clears a pair with points and cheer words, refuses a wrong pair with its message and no saved move, and sends the accepted match
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-34: Add Number Game action, stage, game over, and sound component tests
+- [x] T-34: Add Number Game action, stage, game over, and sound component tests
   - Milestone: M3
   - Component: Web App
   - Unit tests: NumberGamePlayScreen.svelte: Add Numbers places digits and sends the move, a hint highlights a pair, spends one hint, and sends the hint move, a stage clear shows its message, and game over shows the final score and stage; NumberGamePlayScreen.svelte: shows the Add Numbers suggestion when no pair is left and uses remain; NumberGamePlayScreen.svelte: plays the matching sound for every event and plays the game-over sound alone when a move ends the game; NumberGamePlayScreen.svelte: shows no cheer words while sound is muted
