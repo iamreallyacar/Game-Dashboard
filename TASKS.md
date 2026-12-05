@@ -285,7 +285,7 @@
   - Component: Web App
   - Unit tests: games/block-game/drop-target: snaps a dragged shape to the nearest cell, pulls it back from an edge, lifts a touch drag above the finger, and gives no target off the board; games/block-game/placement-preview: shows the covered and clearing cells for a fitting drop, marks an occupied drop as not fitting, and throws for a drop target that sticks out of the board; games/block-game/describe-shape: describes a shape's block count and size for an accessible name; games/block-game/block-game-sounds: maps each Block Game event to a sound, rings more bells for more lines or a streak, and lists every sound to preload
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-43: Verify Block Game fit helpers and line scoring with V3 unit tests
+- [x] T-43: Verify Block Game fit helpers and line scoring with V3 unit tests
   - Milestone: M4
   - Component: Block Game Rules
   - Unit tests: board: turns a row and column into the reading-order cell index and back for the fixed 10 by 10 board; shape-fit: reports whether a shape fits at a position or anywhere, lets a shape wrap a filled cell in a bounding-box gap, and previews the rows and columns a placement would clear; shape-fit: throws when asked for the lines a shape would clear where it does not fit; place-shape: clears full rows and columns together, counts the crossing cell once, scores one point per placed block plus 10 times the squared line count times the streak, and extends or resets the streak
