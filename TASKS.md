@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- Current phase: Phase 6 (Tests)
+- Current phase: Phase 7 (Implementation)
 - Active milestone: M4
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
@@ -20,6 +20,7 @@
   - Phase 6 (Tests, M3): 2026-12-05
   - Phase 7 (Implementation, M3): 2026-12-05
   - Phase 5 (Module design, M4): 2026-12-05
+  - Phase 6 (Tests, M4): 2026-12-05
 
 ## MILESTONES
 
@@ -67,11 +68,10 @@
 
 ## HANDOVER
 
-- Stopped at: M4 Phase 5 (Module design) is approved on 2026-12-05 and committed. STATUS now reads Phase 6 (Tests) for M4; no M4 test work has started.
-- Review status: Block Game Rules, Game Server, Seeded Random, and Stored Value Checks passed their module-design reviews. Web App reached the three-round cap with one remaining one-line finding, and the user approved applying the BlockGameSlots Serves fix without a fourth review.
-- Verification: format check passes for the changed design documents and task list. No M4 source or test code has been written yet.
-- Design notes: T-39 adds two-selection and keyboard placement, T-40 keeps cleared cells and refused slots clear under reduced motion, T-41 and T-42 add the missing V3 Web App unit tests, and T-43 adds the missing V3 Block Game Rules unit tests. The Game Server, Seeded Random, and Stored Value Checks components have no M4 delta.
-- Next step: start a fresh session for M4 Phase 6 (Tests) to write the failing Block Game and missing V3 tests. Do not start Phase 6 in this session.
+- Stopped at: M4 Phase 6 (Tests) is approved on 2026-12-05 and committed. STATUS now reads Phase 7 (Implementation) for M4; no M4 implementation work has started.
+- Review status: testing-reviewer Round 1 and Round 2 findings were fixed. Round 3 reached the three-round cap with six findings (two brownfield Phase 5 inaccuracies in `MODULES/web-app.md` on `describeShape` and game-over slot hiding, plus four test gaps: touch two-selection coverage, quiet placement sound assertion, `/moves` response wait in `REQ_19_2`, and a non-vacuous score assertion in `REQ_1_4`). All six approved fixes were applied and verified without a fourth review.
+- Verification split: build, typecheck, lint, and format check pass. Vitest is 967 total tests: 950 pass and 17 expected-red failures across T-39 two-selection/keyboard placement and T-40 Block Game reduced-motion tests. Playwright is 228 total tests: 218 pass and 10 expected-red failures (REQ_17_2, REQ_17_3, REQ_17_4, and two REQ_20_7_SYS_24 motion cases on both laptop and phone viewports).
+- Next step: start a fresh session for M4 Phase 7 (Implementation) covering T-39 through T-43, turning the 17 expected-red Vitest tests and 10 expected-red Playwright tests green without editing any test file, then run full verification and a fresh `implementation-reviewer`.
 
 ## TASK LIST
 

@@ -4,14 +4,21 @@
 
   interface Props {
     readonly effect: ClearEffect;
+    /** Whether the device asks for reduced motion, so the flash becomes a static highlight (SYS-24). */
+    readonly reducedMotion: boolean;
   }
 
-  const { effect }: Props = $props();
+  const { effect, reducedMotion }: Props = $props();
 </script>
 
 <!-- Placed over the board cells, which must be its nearest size container (BG-17). -->
 {#each effect.clearedCells as cell (`${String(cell.row)}-${String(cell.column)}`)}
-  <span class="over-cell flash" style:--row={cell.row} style:--column={cell.column}></span>
+  <span
+    class="over-cell flash"
+    data-reduced-motion={reducedMotion}
+    style:--row={cell.row}
+    style:--column={cell.column}
+  ></span>
 {/each}
 <span class="over-cell" style:--row={effect.pointsAt.row} style:--column={effect.pointsAt.column}>
   <PointsPopUp

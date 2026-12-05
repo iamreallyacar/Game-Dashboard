@@ -274,6 +274,10 @@
     {preview}
     previewColour={drag === null ? null : getShape(drag.shapeId).colour}
     clearEffects={clearEffects.items}
+    selecting={false}
+    reducedMotion={false}
+    onPreviewCell={() => undefined}
+    onChooseCell={() => undefined}
     bind:boardElement
   />
 
@@ -291,6 +295,10 @@
       {slotFits}
       draggedSlotIndex={drag?.slotIndex ?? null}
       returnedSlotIndex={returnedSlotIndex.current}
+      selectedSlotIndex={null}
+      disabled={gameOver}
+      reducedMotion={false}
+      onSelect={() => undefined}
       onPickUp={handlePickUp}
     />
   {/if}

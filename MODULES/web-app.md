@@ -740,7 +740,7 @@ Edge cases:
 - Shape dragged over the board -> shows the same landing and line-clear preview and places on drop; leaving the board, cancelling the pointer, or leaving the window returns the shape without a move
 - Last shape of a hand placed -> the three slots refill with the next fair hand at once
 - Lines cleared -> score, streak, and lines update, the cleared cells show the flash or static highlight, and the cheer words appear with the points
-- No remaining shape fits -> passes `disabled` to the slots, ignores any later slot activation, and shows the game over panel with the final score and lines cleared, while the move that ended the game plays the game over sound alone
+- No remaining shape fits -> replaces the shape slots with the game over panel, so no slot control remains on screen, and shows the final score and lines cleared, while the move that ended the game plays the game over sound alone. `BlockGameSlots` still supports its `disabled` prop directly when it is mounted with `disabled: true`.
 - Sound muted -> plays no sound and shows no cheer words
 - Device asks for reduced motion -> cleared cells keep a static highlight for the effect's time while the points and cheer words stay visible
 - Phone portrait (360 by 640) and laptop (1280 by 800) viewports -> the board and three slots stay inside the viewport width with no sideways scrolling
@@ -787,7 +787,7 @@ Edge cases:
 - Pointer press -> a filled slot starts a drag; a press released without a board target selects the slot; an empty slot starts no drag
 - Enter or Space -> selects or deselects the slot without a pointer
 - Returned slot -> shakes with the animation, or keeps a static error border with no shake when `reducedMotion` is true
-- `disabled` true at game over -> every slot button is disabled and starts neither a drag nor a selection
+- `disabled` true -> every slot button is disabled and starts neither a drag nor a selection, so a caller can keep the slots visible but inert
 
 Errors:
 
@@ -981,7 +981,7 @@ Uses: CON-3 (`BlockShape`)
 Does: Builds a short spoken shape description, such as `4 blocks, 2 wide, 2 tall`, for a slot's accessible name.
 Edge cases:
 
-- One block -> `1 block`
+- One block -> `1 block, 1 wide, 1 tall`
 - Several blocks -> the count followed by `blocks` and the bounding-box width and height
 
 Errors:

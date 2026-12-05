@@ -199,6 +199,8 @@ export function seedBlockSave(
     readonly slots?: BlockGameState['slots'];
     readonly rows?: readonly string[];
     readonly shapesPlaced?: number;
+    readonly streak?: number;
+    readonly randomState?: number;
   } = {},
 ): string {
   return withDatabase((database) =>
@@ -214,6 +216,8 @@ export function seedBlockSave(
         ...(options.slots === undefined ? {} : { slots: options.slots }),
         ...(options.rows === undefined ? {} : { cells: blockCellsFromRows(options.rows) }),
         ...(options.shapesPlaced === undefined ? {} : { shapesPlaced: options.shapesPlaced }),
+        ...(options.streak === undefined ? {} : { streak: options.streak }),
+        ...(options.randomState === undefined ? {} : { randomState: options.randomState }),
       }),
     }),
   );

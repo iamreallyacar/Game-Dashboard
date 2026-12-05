@@ -27,6 +27,8 @@ The acceptance command needs Chromium for Playwright. Install it once with `npx 
 
 - M3 test files are grouped by the planned task list: Web App reduced-motion, tap, sound, and component tests for T-29 to T-34, Number Game Rules for T-35 to T-37, and Seeded Random for T-38. The M3 acceptance files are `M3_matches.spec.ts`, `M3_add_numbers_hints.spec.ts`, `M3_stages_game_over.spec.ts`, `M3_feedback.spec.ts`, and `M3_motion.spec.ts`.
 
+- M4 test files are grouped by the planned task list: Web App selection, slots, board, clear-effect, and play-screen component tests for T-39 to T-41, Web App drop, preview, description, and sound unit tests for T-42, and Block Game Rules board, shape-fit, and line-scoring unit tests for T-43. The M4 acceptance files are `M4_block_pages.spec.ts`, `M4_block_placement.spec.ts`, `M4_block_scoring.spec.ts`, `M4_block_finish.spec.ts`, and `M4_block_motion.spec.ts`.
+
 - Browser-only unit tests, such as `tests/unit/web-app/reduced-motion-preference.test.ts`, declare `// @vitest-environment jsdom` just like component tests.
 
 ## BROWNFIELD TESTS
@@ -50,7 +52,18 @@ The approved M1 to M2 test transitions are:
 
 - Approved M3 test-harness fix (2026-12-05): `tests/acceptance/m2-helpers.ts` sets `PRAGMA busy_timeout = 5000` in `withDatabase`, so a reset waits for the running acceptance server's short write lock instead of failing with `database is locked`.
 
+- Approved M4 Phase 6 stubs (2026-12-05): `apps/web/src/games/block-game/block-game-selection.ts` declares the Phase 5 selection, preview, move, and destination signatures and throws a not-implemented error. `BlockGameBoard.svelte` and `BlockGameSlots.svelte` declare their Phase 5 selection and reduced-motion props, `BlockGameClearEffect.svelte` declares its `reducedMotion` prop, and `BlockGamePlayScreen.svelte` passes placeholder selection state and `false` motion values. Phase 7 replaces the stub and wires the real behavior. No existing test assertion was edited or weakened.
+- Approved M4 test-harness extension (2026-12-05): `tests/acceptance/m2-helpers.ts` `seedBlockSave` accepts optional `streak` and `randomState` values so M4 acceptance tests can seed a streak and a next hand without changing any existing call.
+
 ## PASS AND FAIL EXPECTATIONS
+
+The M4 test run is a brownfield split, not a greenfield all-red run.
+
+- New tests for M4 behavior that is still missing must fail because the behavior is absent, not because of a syntax, import, or fixture error. The M4 expected-red set covers two-selection and keyboard placement and Block Game reduced-motion feedback: the three `block-game-selection` unit tests, the five `BlockGameSlots` component tests (buttons, activation, keyboard, reduced-motion static error border, and game-over disabling), the `BlockGameBoard` destination-button and reduced-motion highlight tests, the `BlockGameClearEffect` reduced-motion test, the three `BlockGamePlayScreen` selection tests, the `BlockGamePlayScreen` two-selection refusal test, and the two `BlockGamePlayScreen` reduced-motion tests. That is 17 expected-red Vitest tests.
+- The five expected-red Playwright cases are `REQ_17_2` (select a slot then a cell), `REQ_17_3` (refused selection), `REQ_17_4` (selection preview), and the two `REQ_20_7_SYS_24` reduced-motion cases. Each runs at both viewports, so that is 10 expected-red Playwright runs.
+- The expected-red Playwright cases must fail at the missing slot button, destination cell, static highlight, or static error border, never at a missing board, a broken fixture, or a refused database write.
+- Backfill tests for behavior that already works must pass immediately. This includes Block Game drag placement, landing and line-clear previews, fixed colours wrapping a filled gap, wrong-placement feedback and sound, score, streak, and line status, line and column scoring, the game over panel, result recording, slot freeing, play-page delivery, the block-game rules and sounds, and every M1, M2, M3, system, integration, and brownfield test outside the expected-red set.
+- A backfill test that fails is a regression in the test harness or test code, not an expected red test.
 
 The M3 test run is a brownfield split, not a greenfield all-red run.
 
@@ -85,3 +98,5 @@ The M2 test run was a brownfield split, not a greenfield all-red run.
 - M3 play-screen and match-effect component tests mock `audio/sound-player` because jsdom has no `AudioContext`; the tests assert the sound passed to `play` and the cheer words it returns.
 - The `PointsPopUp` reduced-motion fade is checked in the real browser by `REQ_20_7_SYS_24`, because jsdom does not apply `prefers-reduced-motion` media queries.
 - Playwright acceptance tests use exact cell labels such as `Row 3, column 5: 7`, scope status values to `.status-bar dd`, and scope slot values to the slot card. They never match slot titles, scores, or hidden options with an unscoped substring.
+- `tests/acceptance/m4-helpers.ts` reads the Block Game board colours and filled cells, opens seeded Block Game saves, selects slots and destination cells, and drags a shape from its slot to a named cell. The drag helper uses a small in-cell bias and the touch lift so the drop lands on the named cell at both viewports.
+- The Block Game reduced-motion tests use the DOM markers `.static-highlight` for cleared cells and `.static-error` on the returned slot, matching the Number Game marker convention. Phase 7 must render those markers when the device asks for reduced motion.

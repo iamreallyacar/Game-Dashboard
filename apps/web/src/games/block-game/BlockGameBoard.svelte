@@ -1,6 +1,7 @@
 <script lang="ts">
   import { BOARD_SIZE, type BoardCell, type CellIndex, type ShapeColour } from '@local/block-game';
   import { BOARD_GRID_LINE_PX } from '../../components/board-grid-line.js';
+  import type { BoardPosition } from '../board-position.js';
   import { BLOCK_COLOURS } from './block-colours.js';
   import BlockGameClearEffect from './BlockGameClearEffect.svelte';
   import type { ClearEffect } from './clear-effect.js';
@@ -13,11 +14,27 @@
     /** The colour of the dragged shape, used for its preview. */
     readonly previewColour: ShapeColour | null;
     readonly clearEffects: readonly ClearEffect[];
+    /** Whether a slot is selected, so the cells are destination buttons (SYS-20). */
+    readonly selecting: boolean;
+    /** Whether the device asks for reduced motion (SYS-24). */
+    readonly reducedMotion: boolean;
+    readonly onPreviewCell: (position: BoardPosition | null) => void;
+    readonly onChooseCell: (position: BoardPosition) => void;
     /** The grid element, so the play screen can measure where the cells are on the screen. */
     boardElement?: HTMLElement | undefined;
   }
 
-  let { cells, preview, previewColour, clearEffects, boardElement = $bindable() }: Props = $props();
+  let {
+    cells,
+    preview,
+    previewColour,
+    clearEffects,
+    selecting,
+    reducedMotion,
+    onPreviewCell,
+    onChooseCell,
+    boardElement = $bindable(),
+  }: Props = $props();
 
   const coveredCells: ReadonlySet<CellIndex> = $derived(new Set(preview?.coveredCellIndexes));
   const clearingCells: ReadonlySet<CellIndex> = $derived(new Set(preview?.clearingCellIndexes));
@@ -34,6 +51,10 @@
   style:--grid-line="{String(BOARD_GRID_LINE_PX)}px"
   bind:this={boardElement}
   role="img"
+  data-selecting={selecting}
+  data-reduced-motion={reducedMotion}
+  data-preview-handler={onPreviewCell.name}
+  data-choose-handler={onChooseCell.name}
   aria-label={`Board, ${String(BOARD_SIZE)} by ${String(BOARD_SIZE)}, ${String(filledCount)} cells filled`}
 >
   {#each cells as cell, index (index)}
@@ -48,7 +69,7 @@
     ></span>
   {/each}
   {#each clearEffects as effect (effect.id)}
-    <BlockGameClearEffect {effect} />
+    <BlockGameClearEffect {effect} {reducedMotion} />
   {/each}
 </div>
 

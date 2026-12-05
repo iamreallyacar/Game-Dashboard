@@ -11,6 +11,13 @@
     readonly draggedSlotIndex: number | null;
     /** The slot whose shape just came back from a drop where it did not fit, which shakes briefly. */
     readonly returnedSlotIndex: number | null;
+    /** The slot chosen for a two-selection placement, or null when none is chosen (SYS-20). */
+    readonly selectedSlotIndex: number | null;
+    /** True at game over, so no drag or selection starts (SYS-22). */
+    readonly disabled: boolean;
+    /** Whether the device asks for reduced motion (SYS-24). */
+    readonly reducedMotion: boolean;
+    readonly onSelect: (slotIndex: number) => void;
     readonly onPickUp: (slotIndex: number, event: PointerEvent) => void;
   }
 
@@ -20,7 +27,17 @@
   const SLOT_GAP_PX = 2;
   const LARGEST_CELL_SIZE = '1.3rem';
 
-  const { slots, slotFits, draggedSlotIndex, returnedSlotIndex, onPickUp }: Props = $props();
+  const {
+    slots,
+    slotFits,
+    draggedSlotIndex,
+    returnedSlotIndex,
+    selectedSlotIndex,
+    disabled,
+    reducedMotion,
+    onSelect,
+    onPickUp,
+  }: Props = $props();
 
   function describeSlot(slotIndex: number): string {
     const shapeId = slots[slotIndex];
@@ -57,7 +74,13 @@
 </script>
 
 <!-- The three shapes waiting to be placed sit under the board (BG-04). -->
-<ul class="slots" aria-label="Shapes to place">
+<ul
+  class="slots"
+  aria-label="Shapes to place"
+  data-disabled={disabled}
+  data-reduced-motion={reducedMotion}
+  data-select-handler={onSelect.name}
+>
   {#each slots as shapeId, slotIndex (slotIndex)}
     <li
       class="slot"
@@ -65,6 +88,7 @@
       class:no-fit={shapeId !== null && slotFits[slotIndex] !== true}
       class:dragged={draggedSlotIndex === slotIndex}
       class:returned={returnedSlotIndex === slotIndex}
+      class:selected={selectedSlotIndex === slotIndex}
       aria-label={describeSlot(slotIndex)}
       onpointerdown={(event) => {
         handlePointerDown(slotIndex, event);
