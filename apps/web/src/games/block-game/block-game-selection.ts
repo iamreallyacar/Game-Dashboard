@@ -1,6 +1,15 @@
-import type { BoardGrid, BlockGameMove, ShapeId, ShapeSlots } from '@local/block-game';
+import {
+  BOARD_SIZE,
+  cellIndexAt,
+  getShape,
+  shapeFitsAt,
+  type BoardGrid,
+  type BlockGameMove,
+  type ShapeId,
+  type ShapeSlots,
+} from '@local/block-game';
 import type { BoardPosition } from '../board-position.js';
-import type { PlacementPreview } from './placement-preview.js';
+import { buildPlacementPreview, type PlacementPreview } from './placement-preview.js';
 
 /** The slot a player has chosen, with the shape it held when it was chosen. */
 export interface SlotSelection {
@@ -14,17 +23,23 @@ export type SlotChoice =
   | { readonly kind: 'deselected' }
   | { readonly kind: 'refused'; readonly reason: 'slot-empty' | 'slot-out-of-range' };
 
-function notImplemented(behaviour: string, ...inputs: readonly unknown[]): never {
-  throw new Error(`${behaviour} is not implemented yet (${String(inputs.length)} inputs)`);
-}
-
 /** Turns a slot activation into a new selection, a deselection, or a refusal (SYS-17, SYS-20). */
 export function chooseSlot(
   slots: ShapeSlots,
   current: SlotSelection | null,
   slotIndex: number,
 ): SlotChoice {
-  return notImplemented('chooseSlot', slots, current, slotIndex);
+  if (!Number.isInteger(slotIndex) || slotIndex < 0 || slotIndex >= slots.length) {
+    return { kind: 'refused', reason: 'slot-out-of-range' };
+  }
+  const shapeId = slots[slotIndex];
+  if (shapeId === null || shapeId === undefined) {
+    return { kind: 'refused', reason: 'slot-empty' };
+  }
+  if (current !== null && current.slotIndex === slotIndex) {
+    return { kind: 'deselected' };
+  }
+  return { kind: 'selected', selection: { slotIndex, shapeId } };
 }
 
 /** Builds the landing and line-clear preview when the chosen cell is a destination (SYS-20). */
@@ -33,15 +48,47 @@ export function previewPlacementForCell(
   shapeId: ShapeId,
   position: BoardPosition,
 ): PlacementPreview {
-  return notImplemented('previewPlacementForCell', board, shapeId, position);
+  const shape = getShape(shapeId);
+  if (!Number.isInteger(position.row) || !Number.isInteger(position.column)) {
+    return { coveredCellIndexes: [], fits: false, clearingCellIndexes: [] };
+  }
+  const isInside = (line: number): boolean => line >= 0 && line < BOARD_SIZE;
+  const onBoard = shape.cells.every(
+    (cell) =>
+      isInside(position.row + cell.rowOffset) && isInside(position.column + cell.columnOffset),
+  );
+  if (!onBoard) {
+    // The shape would stick out, so only the cells still on the board are previewed.
+    const coveredCellIndexes = shape.cells.flatMap((cell) => {
+      const row = position.row + cell.rowOffset;
+      const column = position.column + cell.columnOffset;
+      return isInside(row) && isInside(column) ? [cellIndexAt(row, column)] : [];
+    });
+    return { coveredCellIndexes, fits: false, clearingCellIndexes: [] };
+  }
+  if (!shapeFitsAt(board, shapeId, position.row, position.column)) {
+    const coveredCellIndexes = shape.cells.map((cell) =>
+      cellIndexAt(position.row + cell.rowOffset, position.column + cell.columnOffset),
+    );
+    return { coveredCellIndexes, fits: false, clearingCellIndexes: [] };
+  }
+  return buildPlacementPreview(board, shapeId, {
+    topRow: position.row,
+    leftColumn: position.column,
+  });
 }
 
 /** Builds the place-shape move for the selected slot and chosen destination cell (SYS-5, SYS-29). */
 export function placementMoveFor(selection: SlotSelection, position: BoardPosition): BlockGameMove {
-  return notImplemented('placementMoveFor', selection, position);
+  return {
+    type: 'place-shape',
+    slotIndex: selection.slotIndex,
+    topRow: position.row,
+    leftColumn: position.column,
+  };
 }
 
 /** Names a destination cell for assistive technology (SYS-20). */
 export function describeDestination(position: BoardPosition): string {
-  return notImplemented('describeDestination', position);
+  return `Row ${String(position.row + 1)}, column ${String(position.column + 1)}`;
 }

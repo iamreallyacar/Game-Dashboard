@@ -7,9 +7,9 @@
     parseGameState,
     rowOf,
     shapeFitsAnywhere,
-    type BlockGameMove,
     type CellIndex,
     type GameState,
+    type ShapeColour,
     type ShapeId,
   } from '@local/block-game';
   import { onDestroy } from 'svelte';
@@ -29,6 +29,12 @@
   import { BOARD_GRID_LINE_PX } from '../../components/board-grid-line.js';
   import { POP_UP_LONGEST_MS } from '../../components/pop-up-timing.js';
   import type { ClearEffect } from './clear-effect.js';
+  import {
+    chooseSlot,
+    placementMoveFor,
+    previewPlacementForCell,
+    type SlotSelection,
+  } from './block-game-selection.js';
   import {
     cellPitchOf,
     findDropTarget,
@@ -67,6 +73,11 @@
 
   let gameState: GameState = $state.raw(readStoredState());
   let drag: ActiveDrag | null = $state.raw(null);
+  let selectedSlot = $state.raw<SlotSelection | null>(null);
+  let focusedCell: BoardPosition | null = $state.raw(null);
+  let focusBoardAfterSelection = $state(false);
+  // Set by the capture handler when the slot was activated with Enter or Space.
+  let keyboardSlotSelection = false;
   const returnedSlotIndex = createTimedValue<number>(RETURNED_SLOT_SHOW_MS);
   const feedback = createTimedValue<string>(FEEDBACK_SHOW_MS);
   const clearEffects = createTimedList<ClearEffect>(CLEAR_EFFECT_SHOW_MS);
@@ -85,7 +96,42 @@
   const slotFits = $derived(
     gameState.slots.map((shapeId) => shapeId !== null && shapeFitsAnywhere(gameState, shapeId)),
   );
-  const preview: PlacementPreview | null = $derived(previewOf(drag));
+  const selectedPreview: PlacementPreview | null = $derived(
+    selectedSlot === null || focusedCell === null
+      ? null
+      : previewPlacementForCell(gameState, selectedSlot.shapeId, focusedCell),
+  );
+  const preview: PlacementPreview | null = $derived(
+    drag === null ? selectedPreview : previewOf(drag),
+  );
+  const previewColour: ShapeColour | null = $derived.by(() => {
+    if (drag !== null) {
+      return getShape(drag.shapeId).colour;
+    }
+    if (selectedSlot !== null) {
+      return getShape(selectedSlot.shapeId).colour;
+    }
+    return null;
+  });
+
+  onDestroy(() => {
+    returnedSlotIndex.dispose();
+    feedback.dispose();
+    clearEffects.dispose();
+  });
+
+  // Moves focus to the first destination cell so a keyboard player can choose it right away.
+  $effect(() => {
+    if (!focusBoardAfterSelection || selectedSlot === null || boardElement === undefined) {
+      return;
+    }
+    const firstCell = boardElement.querySelector('button[aria-label="Row 1, column 1"]');
+    if (!(firstCell instanceof HTMLElement)) {
+      return;
+    }
+    focusBoardAfterSelection = false;
+    firstCell.focus();
+  });
 
   function previewOf(activeDrag: ActiveDrag | null): PlacementPreview | null {
     if (activeDrag?.target == null) {
@@ -93,12 +139,6 @@
     }
     return buildPlacementPreview(gameState, activeDrag.shapeId, activeDrag.target);
   }
-
-  onDestroy(() => {
-    returnedSlotIndex.dispose();
-    feedback.dispose();
-    clearEffects.dispose();
-  });
 
   function positionOf(index: CellIndex): BoardPosition {
     return { row: rowOf(index), column: columnOf(index) };
@@ -158,6 +198,12 @@
     return { x: event.clientX, y: event.clientY };
   }
 
+  function clearSelection(): void {
+    selectedSlot = null;
+    focusedCell = null;
+    focusBoardAfterSelection = false;
+  }
+
   function handlePickUp(slotIndex: number, event: PointerEvent): void {
     const shapeId = gameState.slots[slotIndex];
     if (shapeId === undefined) {
@@ -166,6 +212,7 @@
     if (shapeId === null) {
       return;
     }
+    clearSelection();
     const cellPitchPx = cellPitchOf(measureBoard());
     const pickedUp: ActiveDrag = {
       slotIndex,
@@ -194,7 +241,10 @@
     const droppedDrag = dragTo(drag, pointerOf(event));
     drag = null;
     if (droppedDrag.target !== null) {
-      placeShape(droppedDrag.slotIndex, droppedDrag.target);
+      placeShape(
+        { slotIndex: droppedDrag.slotIndex, shapeId: droppedDrag.shapeId },
+        { row: droppedDrag.target.topRow, column: droppedDrag.target.leftColumn },
+      );
     }
   }
 
@@ -225,14 +275,14 @@
   }
 
   /** Shows a placement right away, then sends it to the server to be saved (PS-07). */
-  function placeShape(slotIndex: number, target: DropTarget): void {
-    const result = applyPlacement(gameState, slotIndex, target.topRow, target.leftColumn);
+  function placeShape(selection: SlotSelection, position: BoardPosition): boolean {
+    const result = applyPlacement(gameState, selection.slotIndex, position.row, position.column);
     if (!result.accepted) {
       // The shape goes back to its slot (BG-06).
-      returnedSlotIndex.show(slotIndex);
+      returnedSlotIndex.show(selection.slotIndex);
       feedback.show(PLACEMENT_REFUSAL_MESSAGES[result.reason]);
       soundPlayer.play(BLOCK_GAME_SOUNDS.invalidDrop);
-      return;
+      return false;
     }
     const clearedLineCount = result.clearedRows.length + result.clearedColumns.length;
     const cheerWords = playPlacementSound(clearedLineCount, result.state);
@@ -245,13 +295,58 @@
       );
     }
     gameState = result.state;
-    const move: BlockGameMove = {
-      type: 'place-shape',
-      slotIndex,
-      topRow: target.topRow,
-      leftColumn: target.leftColumn,
-    };
-    saveMove(move);
+    saveMove(placementMoveFor(selection, position));
+    return true;
+  }
+
+  function handleSelectSlot(slotIndex: number): void {
+    if (gameOver) {
+      return;
+    }
+    const viaKeyboard = keyboardSlotSelection;
+    keyboardSlotSelection = false;
+    const choice = chooseSlot(gameState.slots, selectedSlot, slotIndex);
+    switch (choice.kind) {
+      case 'selected':
+        selectedSlot = choice.selection;
+        focusedCell = viaKeyboard ? { row: 0, column: 0 } : null;
+        focusBoardAfterSelection = viaKeyboard;
+        return;
+      case 'deselected':
+        clearSelection();
+        return;
+      case 'refused':
+        returnedSlotIndex.show(slotIndex);
+        feedback.show(PLACEMENT_REFUSAL_MESSAGES[choice.reason]);
+        soundPlayer.play(BLOCK_GAME_SOUNDS.invalidDrop);
+        return;
+    }
+  }
+
+  function handlePreviewCell(position: BoardPosition | null): void {
+    if (selectedSlot === null) {
+      return;
+    }
+    focusedCell = position;
+  }
+
+  function handleChooseCell(position: BoardPosition): void {
+    if (selectedSlot === null) {
+      return;
+    }
+    if (placeShape(selectedSlot, position)) {
+      clearSelection();
+    }
+  }
+
+  function handleScreenKeyDownCapture(event: KeyboardEvent): void {
+    if (event.key !== 'Enter' && event.key !== ' ') {
+      return;
+    }
+    const target = event.target;
+    if (target instanceof HTMLElement && target.closest('li.slot') !== null) {
+      keyboardSlotSelection = true;
+    }
   }
 </script>
 
@@ -262,7 +357,7 @@
   onblur={cancelDrag}
 />
 
-<div class="play-screen">
+<div class="play-screen" onkeydowncapture={handleScreenKeyDownCapture}>
   <StatusBar fields={statusFields} />
   <!-- Always takes up its line, so a message coming and going does not move the board mid-drag. -->
   <p class="feedback" class:shown={feedback.current !== null} role="status">
@@ -272,12 +367,12 @@
   <BlockGameBoard
     cells={gameState.cells}
     {preview}
-    previewColour={drag === null ? null : getShape(drag.shapeId).colour}
+    {previewColour}
     clearEffects={clearEffects.items}
-    selecting={false}
+    selecting={selectedSlot !== null && drag === null}
     reducedMotion={false}
-    onPreviewCell={() => undefined}
-    onChooseCell={() => undefined}
+    onPreviewCell={handlePreviewCell}
+    onChooseCell={handleChooseCell}
     bind:boardElement
   />
 
@@ -295,10 +390,10 @@
       {slotFits}
       draggedSlotIndex={drag?.slotIndex ?? null}
       returnedSlotIndex={returnedSlotIndex.current}
-      selectedSlotIndex={null}
+      selectedSlotIndex={selectedSlot?.slotIndex ?? null}
       disabled={gameOver}
       reducedMotion={false}
-      onSelect={() => undefined}
+      onSelect={handleSelectSlot}
       onPickUp={handlePickUp}
     />
   {/if}
