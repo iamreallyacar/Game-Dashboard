@@ -89,7 +89,7 @@
     if (event.pointerId !== press?.pointerId) {
       return;
     }
-    // Any pointer movement means the player is dragging, so the release must not select.
+    // A moved press is a drag, so the play screen answers the release instead of this slot.
     press = { ...press, moved: true };
   }
 

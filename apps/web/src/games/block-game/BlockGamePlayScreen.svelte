@@ -80,6 +80,8 @@
   let gameState: GameState = $state.raw(readStoredState());
   // A press starts a drag only once the pointer moves, so a tap can still select the slot.
   let pendingDrag: ActiveDrag | null = null;
+  // Tells the release whether the press moved, so a slot tap and a drag are answered once each.
+  let pointerMoved = false;
   let drag: ActiveDrag | null = $state.raw(null);
   let selectedSlot = $state.raw<SlotSelection | null>(null);
   let focusedCell: BoardPosition | null = $state.raw(null);
@@ -242,11 +244,15 @@
       pointerStart: pointerOf(event),
     };
     pendingDrag = pickedUp;
+    pointerMoved = false;
     soundPlayer.play(BLOCK_GAME_SOUNDS.pickUp);
   }
 
   function handlePointerMove(event: PointerEvent): void {
     const pointer = pointerOf(event);
+    if (pendingDrag?.pointerId === event.pointerId || drag?.pointerId === event.pointerId) {
+      pointerMoved = true;
+    }
     if (drag === null && pendingDrag?.pointerId === event.pointerId) {
       if (event.pointerType === 'touch' && !isPastTouchSlop(pendingDrag, pointer)) {
         return;
@@ -263,20 +269,33 @@
   }
 
   function handlePointerUp(event: PointerEvent): void {
+    const pressedDrag = drag ?? pendingDrag;
+    const moved = pointerMoved;
+    pointerMoved = false;
     pendingDrag = null;
-    if (drag?.pointerId !== event.pointerId) {
+    if (pressedDrag?.pointerId !== event.pointerId) {
       return;
     }
-    const droppedDrag = dragTo(drag, pointerOf(event));
-    drag = null;
-    if (droppedDrag.target !== null) {
-      const placed = placeShape(
-        { slotIndex: droppedDrag.slotIndex, shapeId: droppedDrag.shapeId },
-        { row: droppedDrag.target.topRow, column: droppedDrag.target.leftColumn },
-      );
-      if (placed) {
-        clearSelection();
+    if (drag === null) {
+      // A touch press that moved less than the drag slop is still a tap the slot cannot answer.
+      if (moved) {
+        handleSelectSlot(pressedDrag.slotIndex);
       }
+      return;
+    }
+    const droppedDrag = dragTo(pressedDrag, pointerOf(event));
+    drag = null;
+    if (droppedDrag.target === null) {
+      // Released away from the board, so the press selects the slot instead of placing (SYS-20).
+      handleSelectSlot(droppedDrag.slotIndex);
+      return;
+    }
+    const placed = placeShape(
+      { slotIndex: droppedDrag.slotIndex, shapeId: droppedDrag.shapeId },
+      { row: droppedDrag.target.topRow, column: droppedDrag.target.leftColumn },
+    );
+    if (placed) {
+      clearSelection();
     }
   }
 
@@ -284,11 +303,13 @@
   function cancelDrag(): void {
     pendingDrag = null;
     drag = null;
+    pointerMoved = false;
   }
 
   function handlePointerCancel(event: PointerEvent): void {
     if (pendingDrag?.pointerId === event.pointerId) {
       pendingDrag = null;
+      pointerMoved = false;
     }
     if (drag?.pointerId === event.pointerId) {
       cancelDrag();
