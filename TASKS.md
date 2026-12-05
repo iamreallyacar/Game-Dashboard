@@ -298,7 +298,7 @@
   - Component: Web App
   - Unit tests: components/SoundToggle.svelte: shows `Sound on. Mute sound` as its visible text and accessible name with `aria-pressed="false"` while sound is on; components/SoundToggle.svelte: shows `Sound off. Unmute sound` as its visible text and accessible name with `aria-pressed="true"` after muting; components/SoundToggle.svelte: mutes and unmutes the shared player and writes each choice to the device storage; components/SoundToggle.svelte: starts from the stored choice so a reload keeps sound off; App.svelte: shows the one header mute control on the dashboard, game, play, outdated play link, and not-found pages
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-45: Verify the mute choice stays on the device
+- [x] T-45: Verify the mute choice stays on the device
   - Milestone: M5
   - Component: Web App
   - Unit tests: audio/sound-player: a player on separate storage stays sound on when another device is muted; audio/sound-player: a muted player starts no tone or clip and returns no words, then plays them again after `setMuted(false)`
