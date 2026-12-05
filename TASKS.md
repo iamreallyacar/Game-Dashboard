@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- Current phase: Phase 5 (Module design)
+- Current phase: Phase 6 (Tests)
 - Active milestone: M5
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
@@ -22,6 +22,7 @@
   - Phase 5 (Module design, M4): 2026-12-05
   - Phase 6 (Tests, M4): 2026-12-05
   - Phase 7 (Implementation, M4): 2026-12-05
+  - Phase 5 (Module design, M5): 2026-12-05
 
 ## MILESTONES
 
@@ -69,10 +70,10 @@
 
 ## HANDOVER
 
-- Stopped at: M4 Phase 7 (Implementation) is approved on 2026-12-05 and committed. STATUS now reads Phase 5 (Module design) for M5; no M5 work has started.
-- Review status: implementation-reviewer Round 1 found three selection, preview, and label defects, and Round 2 found one release-selection gap. Both sets were fixed and committed, and fresh Round 3 returned PASS with no findings. No test file was edited during M4 implementation.
-- Verification: build, typecheck, lint, and format check pass. Vitest passes all 967 tests and Playwright passes all 228 tests at the laptop and phone viewports.
-- Next step: start a fresh session for M5 Phase 5 (Module design). Load the `module-design` skill, update `MODULES/web-app.md` with the M5 mute control, device-persisted mute choice, and sound clip credits for SYS-16 (muted case), SYS-23, and SYS-39, add the M5 task list to `TASKS.md`, run a fresh `module-design-reviewer`, and stop at the approval gate. Do not start M5 implementation.
+- Stopped at: M5 Phase 5 (Module design) is approved on 2026-12-05 and committed. STATUS now reads Phase 6 (Tests) for M5; no M5 tests or code have been written.
+- Review status: module-design-reviewer Round 1 found two gaps, the Wikimedia Commons naming rule and the missing `getSoundPlayer` interface entry. Both were fixed, and fresh Round 2 returned PASS with no findings.
+- Verification: not run for this docs-only change. The last code verification was M4: build, typecheck, lint, and format check pass, Vitest passes all 967 tests, and Playwright passes all 228 tests at the laptop and phone viewports.
+- Next step: start a fresh session for M5 Phase 6 (Tests). Load the `testing` skill, write the tests for T-44 to T-48 covering the M5 criteria, run a fresh `testing-reviewer`, and stop at the approval gate. Do not start M5 implementation.
 
 ## TASK LIST
 
@@ -290,4 +291,29 @@
   - Milestone: M4
   - Component: Block Game Rules
   - Unit tests: board: turns a row and column into the reading-order cell index and back for the fixed 10 by 10 board; shape-fit: reports whether a shape fits at a position or anywhere, lets a shape wrap a filled cell in a bounding-box gap, and previews the rows and columns a placement would clear; shape-fit: throws when asked for the lines a shape would clear where it does not fit; place-shape: clears full rows and columns together, counts the crossing cell once, scores one point per placed block plus 10 times the squared line count times the streak, and extends or resets the streak
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-44: Make the header mute control state its state and action
+  - Milestone: M5
+  - Component: Web App
+  - Unit tests: components/SoundToggle.svelte: shows `Sound on. Mute sound` as its visible text and accessible name with `aria-pressed="false"` while sound is on; components/SoundToggle.svelte: shows `Sound off. Unmute sound` as its visible text and accessible name with `aria-pressed="true"` after muting; components/SoundToggle.svelte: mutes and unmutes the shared player and writes each choice to the device storage; components/SoundToggle.svelte: starts from the stored choice so a reload keeps sound off; App.svelte: shows the one header mute control on the dashboard, game, play, outdated play link, and not-found pages
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-45: Verify the mute choice stays on the device
+  - Milestone: M5
+  - Component: Web App
+  - Unit tests: audio/sound-player: a player on separate storage stays sound on when another device is muted; audio/sound-player: a muted player starts no tone or clip and returns no words, then plays them again after `setMuted(false)`
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-46: Verify muted game feedback across both play screens
+  - Milestone: M5
+  - Component: Web App
+  - Unit tests: NumberGamePlayScreen.svelte: a muted pair clear still shows its points and no cheer words, and the next clear after unmuting shows the cheer words again; BlockGamePlayScreen.svelte: a muted line clear still shows its points and no cheer words, and the next clear after unmuting shows the cheer words again
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-47: Add a sound clip credits check
+  - Milestone: M5
+  - Component: Web App
+  - Unit tests: audio/clip-credits: accepts a credits table that names Wikimedia Commons in words or through a `commons.wikimedia.org` source URL and gives every clip a source, author, licence, and change; audio/clip-credits: reports a clip with no row and a row with a blank source, author, licence, or change; audio/clip-credits: reports a document that names Wikimedia Commons neither in words nor through a source URL and returns a problem instead of throwing for a malformed table
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-48: Verify the shipped credits cover every recorded clip
+  - Milestone: M5
+  - Component: Web App
+  - Unit tests: audio/clip-credits: the shipped `CREDITS.md` credits every recorded clip file in `audio/clips` and names Wikimedia Commons in words or through a `commons.wikimedia.org` source URL; audio/clip-credits: removing one clip's row from the shipped document produces a problem naming that clip
   - Done when: listed unit tests pass and all previously passing tests still pass

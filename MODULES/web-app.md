@@ -35,6 +35,7 @@ Component: Web App in `ARCHITECTURE.md`
 - `components/board-grid-line.ts`: Holds the line width shared by the board grid and its effects. Private.
 - `audio/sound-player.ts`: Defines tone, clip, one-of, and layered sounds and plays them through one shared player, returning any spoken cheer words. Public.
 - `audio/clip-sounds.ts`: Builds the shared game-over, cheer, and wrong-match clip pools. Private.
+- `audio/clip-credits.ts`: Checks a sound credits document against the recorded clip files and reports every missing or incomplete credit. Public.
 - `audio/bell-tones.ts`: Builds a bell-like tone from a main note and a quiet overtone. Private.
 - `games/block-game/block-game-module`: Exports the Block Game registration metadata, standard category label, detail formatter, and lazy loaders. Private.
 - `games/block-game/describe-block-game-details`: Formats a Block Game summary's lines cleared for a slot or result. Private.
@@ -52,7 +53,7 @@ Component: Web App in `ARCHITECTURE.md`
 - `games/block-game/drop-target`: Turns pointer positions and board measurements into a snapped drop target and a grabbed-shape offset. Private.
 - `games/block-game/placement-preview`: Builds the landing and line-clear preview for one drop or destination. Private.
 - `games/block-game/placement-refusal-messages`: Holds the readable message for each Block Game placement refusal. Private.
-- `App.svelte`: Renders the site header with the dashboard title link, resolves the active page from the router and registry, and wraps page rendering in an error boundary. Public.
+- `App.svelte`: Renders the site header with the dashboard title link and the mute control, resolves the active page from the router and registry, and wraps page rendering in an error boundary. Public.
 - `pages/DashboardPage.svelte`: Renders the list of registered games with each game's name, description, and link to its game page. Public.
 - `pages/GamePage.svelte`: Combines the game heading, leaderboard, save slots, and new-game setup, and navigates to the play page when a save starts or continues. Public.
 - `pages/PlayPage.svelte`: Opens one saved game, loads its play screen, sends every accepted move through `MoveSync`, and shows save status, game over, and load errors. Public.
@@ -67,7 +68,10 @@ Component: Web App in `ARCHITECTURE.md`
 - `components/format-game-result.ts`: Formats result details and finish dates for the leaderboard and personal bests. Private.
 - `components/SaveStatusBanner.svelte`: Shows the retry, opened-elsewhere, save-gone, and out-of-sync save notices with their actions. Public.
 - `components/SaveGoneNotice.svelte`: Shows the save slots and dashboard links without a reload control when a save no longer exists. Public.
+- `components/SoundToggle.svelte`: Shows the header mute control with its current state and action, exposes its pressed state, and toggles the shared player's device-local mute choice. Public.
 - `main`: Mounts `App.svelte` into `#app` and loads the mobile-first stylesheet (`app.css`). Private.
+
+`components/SoundToggle.svelte`, `audio/sound-player.ts`, `NumberGamePlayScreen.svelte`, and `BlockGamePlayScreen.svelte` already exist. M5 changes only the mute control's visible text, accessible name, and pressed state; the player and both play screens keep their behavior and gain the missing tests listed below. `audio/clip-credits.ts` is new. Every other module in this list already exists and is unchanged by M5.
 
 ## PUBLIC INTERFACE
 
@@ -477,11 +481,12 @@ Errors:
 ### App
 
 Signature: `Component<Record<string, never>>` (Svelte component `App.svelte`)
-Serves: SYS-1, SYS-25, SYS-36
-Uses: CON-1 (through child pages)
-Does: Renders the persistent site header containing the `Game Dashboard` link to `/`, resolves the current path via `startRouter`, `parseRoute`, and `createBrowserGameRegistry`, and mounts the dashboard, game, play, outdated play link, or not-found page with no sign-in UI.
+Serves: SYS-1, SYS-23, SYS-25, SYS-36
+Uses: CON-1 (through child pages), `SoundToggle`
+Does: Renders the persistent site header containing the `Game Dashboard` link to `/` and the mute control, resolves the current path via `startRouter`, `parseRoute`, and `createBrowserGameRegistry`, and mounts the dashboard, game, play, outdated play link, or not-found page with no sign-in UI.
 Edge cases:
 
+- Any page -> keeps the same `SoundToggle` in the header, so the mute control appears on the dashboard, game, play, outdated play link, and not-found pages
 - Unknown URL path or unknown `gameId` -> renders `NotFoundPage` while keeping the header link back to `/`
 - Play path whose save ID is not a lowercase UUID -> renders `NotFoundPage`
 - Runtime render error in a child page -> caught by `<svelte:boundary>` and shows `Something went wrong` with `Try again` and `Dashboard` links
@@ -489,6 +494,25 @@ Edge cases:
 Errors:
 
 - Child render error -> displayed in `role="alert"` via `describeError`
+
+### SoundToggle
+
+Signature: `Component<Record<string, never>>` (Svelte component `SoundToggle.svelte`)
+Serves: SYS-16, SYS-23
+Uses: `audio/sound-player` (`getSoundPlayer`, `muted`, `setMuted`)
+Does: Renders one header button whose visible text and accessible name state the current sound state and the action, exposes the state with `aria-pressed`, and changes the shared player's device-local mute choice.
+Edge cases:
+
+- Sound on -> the button text and accessible name are `Sound on. Mute sound`, and `aria-pressed` is `false`
+- Sound off -> the button text and accessible name are `Sound off. Unmute sound`, and `aria-pressed` is `true`
+- Always -> the button holds only that phrase, with no icon or extra text, so its visible text and accessible name match
+- Button used -> flips the shared player's choice, writes it to the device storage, and updates the text and pressed state
+- Page reload with a stored off choice -> the button starts with `Sound off. Unmute sound` without another click
+- Another device with its own storage -> the button starts with sound on
+
+Errors:
+
+- Device storage read or write fails -> the storage error propagates from the shared player instead of being swallowed
 
 ### DashboardPage
 
@@ -577,7 +601,7 @@ Edge cases:
 - Board cleared -> shows the stage-cleared message and plays the stage-clear sound
 - No pair and no Add Numbers -> disables the board and shows the game over panel with the final score and stage, while the move that ended the game plays the game-over sound
 - No pair but Add Numbers remains -> shows the Add Numbers suggestion until the player acts
-- Sound muted -> plays no sound and shows no cheer words
+- Sound muted -> plays no sound and shows no cheer words while the points stay visible, and the next cleared pair after unmuting plays and shows the cheer words again
 - Device asks for reduced motion -> cleared cells keep a static highlight while the points and cheer words stay visible for the same time
 
 Errors:
@@ -741,7 +765,7 @@ Edge cases:
 - Last shape of a hand placed -> the three slots refill with the next fair hand at once
 - Lines cleared -> score, streak, and lines update, the cleared cells show the flash or static highlight, and the cheer words appear with the points
 - No remaining shape fits -> replaces the shape slots with the game over panel, so no slot control remains on screen, and shows the final score and lines cleared, while the move that ended the game plays the game over sound alone. `BlockGameSlots` still supports its `disabled` prop directly when it is mounted with `disabled: true`.
-- Sound muted -> plays no sound and shows no cheer words
+- Sound muted -> plays no sound and shows no cheer words while the points stay visible, and the next line clear after unmuting plays and shows the cheer words again
 - Device asks for reduced motion -> cleared cells keep a static highlight for the effect's time while the points and cheer words stay visible
 - Phone portrait (360 by 640) and laptop (1280 by 800) viewports -> the board and three slots stay inside the viewport width with no sideways scrolling
 
@@ -1083,16 +1107,35 @@ Errors:
 
 - None
 
+### getSoundPlayer
+
+Signature: `getSoundPlayer(): SoundPlayer`
+Serves: SYS-16, SYS-23
+Uses: `SoundPlayer` constructor with `window.localStorage`, `new AudioContext`, an HTTPS clip fetch, and a random option chooser
+Does: Returns the one shared `SoundPlayer` of the page, creating it on the first call with the browser's device storage, and returns the same instance to the mute control and every play screen afterwards.
+Edge cases:
+
+- First call -> creates the player, which reads the device mute choice from storage
+- Later calls -> return the same player, so the header control and every game hear one mute choice
+- Page reload -> a new page module creates a new player that reads the stored choice again
+
+Errors:
+
+- Device storage cannot be read on the first call -> the storage error propagates instead of starting a player with a guessed choice
+
 ### SoundPlayer
 
 Signature: `new SoundPlayer(environment: SoundPlayerEnvironment): SoundPlayer` with `readonly muted: boolean`, `setMuted(muted: boolean): void`, `preload(sounds: readonly Sound[]): void`, and `play(sound: Sound): string | null`
-Serves: SYS-16
+Serves: SYS-16, SYS-23
 Uses: `storage`, `createAudioContext`, `fetchClipBytes`, `chooseOptionIndex` from `SoundPlayerEnvironment`
-Does: Plays tones, recorded clips, a random choice from a pool, or layered sounds through one shared audio context, and returns the Chinese words spoken by any clips that were picked.
+Does: Plays tones, recorded clips, a random choice from a pool, or layered sounds through one shared audio context, returns the Chinese words spoken by any clips that were picked, and keeps the mute choice in the device storage.
 Edge cases:
 
 - Sound on -> starts or resumes the audio context and plays the sound
-- Muted -> returns `null` and starts no sound
+- Stored mute choice -> a new player on the same storage starts with that choice
+- Separate device storage -> a player on another storage starts with sound on whatever another device chose
+- Muted -> returns `null` and starts no sound, and the next play after `setMuted(false)` plays normally
+- `setMuted` -> writes the choice to the device storage at once
 - Clip -> fetched and decoded once, then played from memory
 - One-of -> picks one option with `chooseOptionIndex` and plays it
 - Layered -> plays every layer and collects the spoken words in order
@@ -1100,6 +1143,7 @@ Edge cases:
 
 Errors:
 
+- Device storage read or write fails -> propagates the storage error instead of silently losing the choice
 - Clip fetch or decode fails -> logs the error and leaves the screen usable; the next play may retry
 - No option at the chosen index -> throws `Error`, because the chooser broke its range
 - `oneOfSound([])` -> throws `Error` when the sound is built
@@ -1221,6 +1265,26 @@ Edge cases:
 Errors:
 
 - None
+
+### findClipCreditProblems
+
+Signature: `findClipCreditProblems(markdown: string, clipFileNames: readonly string[]): readonly string[]`
+Serves: SYS-39
+Uses: None
+Does: Reads the markdown sound credits table and returns one readable problem for each recorded clip with no row or a row missing its source, author, licence, or change, and for a document that names neither `Wikimedia Commons` nor a `commons.wikimedia.org` source URL; returns an empty list when the document is complete.
+Edge cases:
+
+- Complete table with one row per clip and either `Wikimedia Commons` or a `commons.wikimedia.org` source URL named in the document -> returns `[]`
+- Clip file with no table row -> returns one problem naming the file
+- Row with a blank source, author, licence, or change -> returns one problem naming the file and the missing column
+- Document that names neither `Wikimedia Commons` nor a `commons.wikimedia.org` source URL -> returns one problem even when every clip has a complete row
+- Several empty columns in one row -> returns one problem for each missing column
+- No recorded clips -> checks only the Wikimedia Commons statement
+- Markdown without a credits table or with a malformed row -> returns a problem instead of throwing
+
+Errors:
+
+- None -> every problem is returned as a value and the check never throws
 
 ### PointsPopUp
 
@@ -1525,6 +1589,24 @@ Fields:
 
 Holds the browser's persistent random device identity sent in `x-device-id` headers (`SYS-26`).
 
+### Device mute choice
+
+```ts
+// localStorage key: 'game-dashboard.sound-muted'
+// Value: 'true' while sound is off and 'false' while sound is on
+```
+
+Holds the device-only mute choice read by the shared player and written by `SoundToggle` (`SYS-16`, `SYS-23`). A missing value means sound is on.
+
+### Sound clip credits
+
+```md
+| File | Source | Author | Licence | Change |
+| --- | --- | --- | --- | --- |
+```
+
+Holds one row per recorded clip with its source URL, author, licence, and a note of what changed. The document names Wikimedia Commons either in words or through at least one `commons.wikimedia.org` source URL. The MIT licence for the rest of the repository stays separate (`SYS-39`).
+
 ### Page and selection state
 
 ```ts
@@ -1736,3 +1818,17 @@ Holds the game state parsed from the opened save and the player's transient sele
 - games/block-game/BlockGamePlayScreen.svelte: shows the score, streak, and lines, clears lines with points and cheer words, and shows the game over panel with the final result
 - games/block-game/BlockGamePlayScreen.svelte: passes the device reduced-motion preference to cleared cells
 - games/block-game/BlockGameOptionsForm.svelte: submits an empty options object and shows no game options
+- components/SoundToggle.svelte: shows `Sound on. Mute sound` as its visible text and accessible name with `aria-pressed="false"` while sound is on
+- components/SoundToggle.svelte: shows `Sound off. Unmute sound` as its visible text and accessible name with `aria-pressed="true"` after muting
+- components/SoundToggle.svelte: mutes and unmutes the shared player and writes each choice to the device storage
+- components/SoundToggle.svelte: starts from the stored choice so a reload keeps sound off
+- App.svelte: shows the one header mute control on the dashboard, game, play, outdated play link, and not-found pages
+- audio/sound-player: a player on separate storage stays sound on when another device is muted
+- audio/sound-player: a muted player starts no tone or clip and returns no words, then plays them again after `setMuted(false)`
+- NumberGamePlayScreen.svelte: a muted pair clear still shows its points and no cheer words, and the next clear after unmuting shows the cheer words again
+- BlockGamePlayScreen.svelte: a muted line clear still shows its points and no cheer words, and the next clear after unmuting shows the cheer words again
+- audio/clip-credits: accepts a credits table that names Wikimedia Commons in words or through a `commons.wikimedia.org` source URL and gives every clip a source, author, licence, and change
+- audio/clip-credits: reports a clip with no row and a row with a blank source, author, licence, or change
+- audio/clip-credits: reports a document that names Wikimedia Commons neither in words nor through a source URL and returns a problem instead of throwing for a malformed table
+- audio/clip-credits: the shipped `CREDITS.md` credits every recorded clip file in `audio/clips` and names Wikimedia Commons in words or through a `commons.wikimedia.org` source URL
+- audio/clip-credits: removing one clip's row from the shipped document produces a problem naming that clip
