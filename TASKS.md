@@ -303,7 +303,7 @@
   - Component: Web App
   - Unit tests: audio/sound-player: a player on separate storage stays sound on when another device is muted; audio/sound-player: a muted player starts no tone or clip and returns no words, then plays them again after `setMuted(false)`
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-46: Verify muted game feedback across both play screens
+- [x] T-46: Verify muted game feedback across both play screens
   - Milestone: M5
   - Component: Web App
   - Unit tests: NumberGamePlayScreen.svelte: a muted pair clear still shows its points and no cheer words, and the next clear after unmuting shows the cheer words again; BlockGamePlayScreen.svelte: a muted line clear still shows its points and no cheer words, and the next clear after unmuting shows the cheer words again
