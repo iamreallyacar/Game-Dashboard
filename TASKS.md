@@ -313,7 +313,7 @@
   - Component: Web App
   - Unit tests: audio/clip-credits: accepts a credits table that names Wikimedia Commons in words or through a `commons.wikimedia.org` source URL and gives every clip a source, author, licence, and change; audio/clip-credits: reports a clip with no row and a row with a blank source, author, licence, or change; audio/clip-credits: reports a document that names Wikimedia Commons neither in words nor through a source URL and returns a problem instead of throwing for a malformed table
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-48: Verify the shipped credits cover every recorded clip
+- [x] T-48: Verify the shipped credits cover every recorded clip
   - Milestone: M5
   - Component: Web App
   - Unit tests: audio/clip-credits: the shipped `CREDITS.md` credits every recorded clip file in `audio/clips` and names Wikimedia Commons in words or through a `commons.wikimedia.org` source URL; audio/clip-credits: removing one clip's row from the shipped document produces a problem naming that clip
