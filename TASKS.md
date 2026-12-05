@@ -227,7 +227,7 @@
   - Component: Web App
   - Unit tests: audio/sound-player: preloads clips, plays tones, clips, one-of, and layered sounds, returns the spoken cheer words, starts no sound while muted, and reports a failed clip load, a one-of with no option at the chosen index, and `oneOfSound([])`; audio/bell-tones: builds a bell with a main tone and a quieter overtone that fades sooner; audio/sound-player: builds a tone, a clip, a spoken clip, a one-of pool, and a layered sound and rejects an empty one-of pool
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-32: Add Number Game board, action bar, and feedback component tests
+- [x] T-32: Add Number Game board, action bar, and feedback component tests
   - Milestone: M3
   - Component: Web App
   - Unit tests: NumberGameBoard.svelte: renders numbered buttons with row and column names, empty cells without controls, selected, hinted, and refused markers, draws a match effect over the positions taken before the match, and disables cells at game over; NumberGameActionBar.svelte: shows Add Numbers uses and disables it at zero, shows unlimited hints on Easy, hides Hint on Hard, and disables Hint while shown or at zero; StatusBar.svelte: shows each labelled value in order during play; PointsPopUp.svelte: shows the points, shows the cheer words when present, fades in place under reduced motion, and hides both from assistive technology; GameOverPanel.svelte: shows the reason, the final result, and working new-game and dashboard links; games/timed-state: shows a value for its time, replaces it with a newer value and restarts the timer, removes each list item on its own timer, and clears every timer on dispose
