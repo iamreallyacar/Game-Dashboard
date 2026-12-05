@@ -71,10 +71,10 @@
 
 ## HANDOVER
 
-- Stopped at: M5 Phase 6 (Tests) is approved on 2026-12-05 and committed. STATUS now reads Phase 7 (Implementation) for M5; no M5 implementation code has been written, and `audio/clip-credits.ts` is still the Phase 6 stub.
-- Review status: testing-reviewer Round 1 returned FAIL with four coverage findings: the blank-credit rows covered only half the columns, the words-only Wikimedia Commons case still had a Commons URL, the shipped credits did not assert the four required licences, and the Block Game muted test carried the Number Game SYS id. All four were fixed, and fresh Round 2 returned PASS with no findings.
-- Verification: build, typecheck, lint, and format check pass. Vitest reports 972 passed and 9 expected red; Playwright reports 234 passed and 2 expected red. The expected-red set is the three SoundToggle text and reload tests, the App header-control test, the five clip-credits tests, and `REQ_20_5_SYS_23` at both viewports. The green backfill set is the SoundToggle storage test, both per-device sound-player tests, both muted-feedback component tests, and the `REQ_20_2_SYS_23`, `REQ_15_8_REQ_20_1_REQ_20_3_REQ_20_4_SYS_16_SYS_23`, and `REQ_20_6_SYS_23` acceptance cases.
-- Next step: start a fresh session for M5 Phase 7 (Implementation). Load the `implementation` skill, implement T-44 to T-48, replace the clip-credits stub with the real check, make the expected-red tests pass without weakening any test, and run the full test suite before review.
+- Stopped at: M5 Phase 7 (Implementation) is complete and awaiting user sign-off. T-44 to T-48 are checked off and committed; STATUS still reads Phase 7 for M5, and no Phase 7 approval is recorded yet.
+- Review status: a fresh implementation-reviewer returned PASS on all six checklist items with no findings.
+- Verification: build, typecheck, lint, and format check pass. Vitest reports 981 passed with no expected red; Playwright reports 236 passed with no expected red.
+- Next step: after user approval, record the Phase 7 approval date for M5 in STATUS, update this HANDOVER, commit, and start M6 Phase 5 (Module design).
 
 ## TASK LIST
 
