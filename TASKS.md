@@ -247,7 +247,7 @@
   - Component: Number Game Rules
   - Unit tests: board: reads rows and columns from a reading-order index, counts the numbers on the board, lists the digits still present, pads a part row, and removes only fully empty rows; pair: pairs equal digits and digits that add up to 10, lists partners, and finds the pair groups with an odd count; line-of-sight: finds pairs across a row, a column, a diagonal, and the reading-order edge, stops at the board edge, and refuses when another number blocks the path; scoring: awards 10 for a pair, 50 for each removed empty row, and 500 multiplied by the cleared stage for a stage clear
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-36: Add Number Game Add Numbers unit tests
+- [x] T-36: Add Number Game Add Numbers unit tests
   - Milestone: M3
   - Component: Number Game Rules
   - Unit tests: add-numbers: spends one use, adds the counted number of digits after the last number using only digits still on the board, pads the last row, leaves every pair group even, and is deterministic for the same seed; add-numbers: adds at least 10 digits, adds half the remaining numbers rounded up when that is more, and adds one more digit when an odd pair group needs it; add-numbers: makes the first added digit pair with the last number on the board when the added count is larger than the count of odd pair groups; add-numbers: leaves at least one pair with line of sight after the press on a stuck board, and refuses with `no-uses-left` without changing the board or throws when the board has no numbers
