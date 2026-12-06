@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars -- Phase 6 stubs keep the approved Phase 5 signatures until Phase 7 fills them in. */
 /**
  * Release Package verification (SYS-34, SYS-37, SYS-38, SYS-40).
  *
@@ -10,8 +9,6 @@ export interface TrackedFile {
   readonly path: string;
   readonly content: string;
 }
-
-const NOT_IMPLEMENTED = 'The release check is not implemented yet';
 
 const NODE_24_IMAGE = /^node:24(?:-|$)/;
 
@@ -348,12 +345,107 @@ export function checkLicence(licence: string): readonly string[] {
   return problems;
 }
 
+const EXPECTED_EXAMPLE_SETTINGS = ['HOST', 'PORT', 'DATA_DIR', 'SAVE_SLOTS_PER_GAME'] as const;
+const SECRET_SETTING_NAME = /PASSWORD|PASSWD|SECRET|TOKEN|API_KEY|PRIVATE_KEY|ACCESS_KEY/;
+const ENV_FILE_PATH = /(^|\/)\.env(\.[^/]+)?$/;
+const PRIVATE_KEY_BLOCK = /-----BEGIN [A-Z ]*PRIVATE KEY-----/;
+const CREDENTIAL_URL = /\b[a-z][a-z0-9+.-]*:\/\/[^\s/:@]+:[^\s/@]+@/i;
+const SECRET_ASSIGNMENT = /^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*[:=]\s*(.+?)\s*$/;
+
 /** Checks the tracked example settings for the four documented non-secret settings. */
-export function checkExampleSettings(_exampleSettings: string): readonly string[] {
-  throw new Error(NOT_IMPLEMENTED);
+export function checkExampleSettings(exampleSettings: string): readonly string[] {
+  const problems: string[] = [];
+  const seen = new Set<string>();
+
+  for (const rawLine of exampleSettings.split('\n')) {
+    const line = rawLine.trim();
+    if (line === '' || line.startsWith('#')) {
+      continue;
+    }
+    const separator = line.indexOf('=');
+    if (separator === -1) {
+      problems.push('The example settings file has a line that is not a KEY=VALUE setting');
+      continue;
+    }
+    const key = line.slice(0, separator).trim();
+    const value = line.slice(separator + 1).trim();
+    if (SECRET_SETTING_NAME.test(key)) {
+      problems.push(`The example setting ${key} looks like a secret and must not be tracked`);
+      continue;
+    }
+    if (!(EXPECTED_EXAMPLE_SETTINGS as readonly string[]).includes(key)) {
+      problems.push(
+        `The example setting ${key} is not one of ${EXPECTED_EXAMPLE_SETTINGS.join(', ')}`,
+      );
+      continue;
+    }
+    if (seen.has(key)) {
+      problems.push(`The example setting ${key} appears more than once`);
+      continue;
+    }
+    seen.add(key);
+    if (value === '') {
+      problems.push(`The example setting ${key} needs a value`);
+    }
+  }
+
+  for (const key of EXPECTED_EXAMPLE_SETTINGS) {
+    if (!seen.has(key)) {
+      problems.push(`The example settings file is missing ${key}`);
+    }
+  }
+
+  return problems;
+}
+
+function isPlaceholderSecretValue(rawValue: string): boolean {
+  const value = rawValue
+    .trim()
+    .replace(/^['"]|['"]$/g, '')
+    .trim();
+  if (value === '') {
+    return true;
+  }
+  if (/^[$<{]/.test(value)) {
+    return true;
+  }
+  return /^(?:changeme|change-me|example|placeholder|redacted|todo|none|null|undefined|x{1,}|\*+)$/i.test(
+    value,
+  );
+}
+
+function findSecretProblemsInFile(file: TrackedFile): readonly string[] {
+  if (ENV_FILE_PATH.test(file.path) && !file.path.endsWith('.example')) {
+    return [`Tracked environment file ${file.path} may contain passwords or secrets`];
+  }
+  // Binary files cannot hold a readable assignment, and decoding them as text would only add noise.
+  if (file.content.includes('\u0000')) {
+    return [];
+  }
+
+  const problems: string[] = [];
+  if (PRIVATE_KEY_BLOCK.test(file.content)) {
+    problems.push(`Tracked file ${file.path} contains a private key block`);
+  }
+  for (const line of file.content.split('\n')) {
+    const match = SECRET_ASSIGNMENT.exec(line);
+    if (match === null) {
+      continue;
+    }
+    const key = match[1] ?? '';
+    const value = match[2] ?? '';
+    if (!SECRET_SETTING_NAME.test(key) || isPlaceholderSecretValue(value)) {
+      continue;
+    }
+    problems.push(`Tracked file ${file.path} assigns a real value to ${key}`);
+  }
+  if (CREDENTIAL_URL.test(file.content)) {
+    problems.push(`Tracked file ${file.path} contains a credential URL with an inline password`);
+  }
+  return problems;
 }
 
 /** Scans every tracked file for a committed environment file, private key, secret, or credential URL. */
-export function findTrackedSecretProblems(_files: readonly TrackedFile[]): readonly string[] {
-  throw new Error(NOT_IMPLEMENTED);
+export function findTrackedSecretProblems(files: readonly TrackedFile[]): readonly string[] {
+  return files.flatMap(findSecretProblemsInFile);
 }

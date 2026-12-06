@@ -331,7 +331,7 @@
   - Component: Release Package
   - Unit tests: release-check: accepts package engines Node.js 24 or newer, a build script, a start script, and the direct-install guide steps; release-check: reports a missing or older Node.js engine, a missing build or start script, or a guide without the direct-install steps; release-check: accepts the MIT licence text with a copyright holder; release-check: reports a licence without the MIT grant, warranty disclaimer, or copyright holder; release-check: reports every missing part for empty package and licence inputs
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-51: Add example-settings and tracked-file secret checks
+- [x] T-51: Add example-settings and tracked-file secret checks
   - Milestone: M6
   - Component: Release Package
   - Unit tests: release-check: accepts the four non-secret example settings; release-check: reports an unknown, repeated, empty, or secret-like example setting; release-check: reports a tracked `.env`, a private key block, a secret-like assignment, or a credential URL; release-check: ignores prose that mentions passwords, the example settings file, and test messages when no secret value is present; release-check: reports a missing example setting and returns an empty list for no tracked files
