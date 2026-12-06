@@ -346,7 +346,7 @@
   - Component: Game Server
   - Unit tests: start-game-server: starts on the configured host and port, answers `GET /api/health`, and closes the app and database; start-game-server: throws `ConfigError` before opening the database for an invalid setting; start-game-server: closes the database and starts no listener when `listen` fails
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-54: Add the browser release entry and verify the production build
+- [x] T-54: Add the browser release entry and verify the production build
   - Milestone: M6
   - Component: Web App
   - Unit tests: start-browser-app: mounts the app into `#app` and throws a clear error when the element is missing; start-browser-app: the production build emits `apps/web/dist/index.html`, a hashed entry script and stylesheet, and the sound clips as separate files
