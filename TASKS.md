@@ -2,8 +2,8 @@
 
 ## STATUS
 
-- Current phase: Phase 7 (Implementation)
-- Active milestone: M6
+- Current phase: Complete (all milestones M1 to M6 done)
+- Active milestone: None
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
   - Phase 1 (Requirements): 2026-12-03
@@ -27,6 +27,7 @@
   - Phase 7 (Implementation, M5): 2026-12-05
   - Phase 5 (Module design, M6): 2026-12-06
   - Phase 6 (Tests, M6): 2026-12-06
+  - Phase 7 (Implementation, M6): 2026-12-06
 
 ## MILESTONES
 
@@ -74,10 +75,11 @@
 
 ## HANDOVER
 
-- Stopped at: M6 Phase 6 (Tests) is approved on 2026-12-06 and committed. STATUS now reads Phase 7 (Implementation) for M6; no M6 implementation code has been written.
-- Review status: a fresh `testing-reviewer` passed all six checklist items with no findings. The Phase 6 run is a brownfield split with 36 expected-red tests at the four approved stubs and 3 backfill-green tests.
-- Verification: build, typecheck, lint, and format check pass. Vitest reports 1020 tests: 984 passed and exactly 36 expected-red failures at the M6 stubs. Playwright reports 236 passed. The Docker daemon is not running, so container behavior is verified through release-artifact checks and a direct built-server `/api/health` and persistence run on Node.js 24.
-- Next step: start a fresh session for M6 Phase 7 (Implementation). Load the `implementation` skill, implement T-49 to T-54 for SYS-34, SYS-37, SYS-38, and SYS-40, replace the four stubs, run the full test suite including Playwright, run a fresh `implementation-reviewer`, and stop at the approval gate.
+- Stopped at: all work for M1 to M6 is complete. Phase 7 (Implementation, M6) is approved on 2026-12-06 and committed.
+- Review status: a fresh `implementation-reviewer` passed all six Phase 7 checklist items with no findings.
+- Verification: build, typecheck, lint, and format check pass. Vitest reports 1020 passed across 203 files. Playwright reports 236 passed.
+- Delivered: the release check verifies the container image, compose mapping, hosting guide, direct-install package, MIT licence, example settings, and every tracked file for secrets. `startGameServer` and `startBrowserApp` provide the release startup paths.
+- Next step: none. Future work starts a new version at Phase 0.
 
 ## TASK LIST
 
