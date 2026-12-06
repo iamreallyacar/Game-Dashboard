@@ -69,9 +69,12 @@ Component: Web App in `ARCHITECTURE.md`
 - `components/SaveStatusBanner.svelte`: Shows the retry, opened-elsewhere, save-gone, and out-of-sync save notices with their actions. Public.
 - `components/SaveGoneNotice.svelte`: Shows the save slots and dashboard links without a reload control when a save no longer exists. Public.
 - `components/SoundToggle.svelte`: Shows the header mute control with its current state and action, exposes its pressed state, and toggles the shared player's device-local mute choice. Public.
-- `main`: Mounts `App.svelte` into `#app` and loads the mobile-first stylesheet (`app.css`). Private.
+- `start-browser-app`: Mounts `App.svelte` into `#app`, loads the mobile-first stylesheet (`app.css`), and is the browser entry bundled into the release build. Public.
+- `main`: Calls `start-browser-app` as the page entry module. Private.
 
 `components/SoundToggle.svelte`, `audio/sound-player.ts`, `NumberGamePlayScreen.svelte`, and `BlockGamePlayScreen.svelte` already exist. M5 changes only the mute control's visible text, accessible name, and pressed state; the player and both play screens keep their behavior and gain the missing tests listed below. `audio/clip-credits.ts` is new. Every other module in this list already exists and is unchanged by M5.
+
+`start-browser-app` is new and takes over the mount work that `main` already performs today; `main` changes only to call it. M6 adds the release build contract and the verification listed below. Every other module already exists and is unchanged by M6.
 
 ## PUBLIC INTERFACE
 
@@ -513,6 +516,23 @@ Edge cases:
 Errors:
 
 - Device storage read or write fails -> the storage error propagates from the shared player instead of being swallowed
+
+### startBrowserApp
+
+Signature: `startBrowserApp(): void`
+Serves: CON-13, SYS-34, SYS-37
+Uses: `App.svelte` (mount the app), `./app.css` (page styles)
+Does: Finds the `#app` element, mounts `App.svelte` into it, and, when built for production, produces the `apps/web/dist/index.html` entry with hashed scripts and styles plus the recorded sound clips as separate files for the release image.
+Edge cases:
+
+- `#app` present -> mounts the app into the element
+- `#app` missing -> throws an `Error` naming the missing element
+- Production build with `assetsInlineLimit: 0` -> emits the sound clips as separate files and hashed JavaScript and CSS
+- Development build -> keeps the `/api` proxy for the local server
+
+Errors:
+
+- Missing `#app` element -> `Error` naming the element
 
 ### DashboardPage
 
@@ -1832,3 +1852,5 @@ Holds the game state parsed from the opened save and the player's transient sele
 - audio/clip-credits: reports a document that names Wikimedia Commons neither in words nor through a source URL and returns a problem instead of throwing for a malformed table
 - audio/clip-credits: the shipped `CREDITS.md` credits every recorded clip file in `audio/clips` and names Wikimedia Commons in words or through a `commons.wikimedia.org` source URL
 - audio/clip-credits: removing one clip's row from the shipped document produces a problem naming that clip
+- start-browser-app: mounts the app into `#app` and throws a clear error when the element is missing
+- start-browser-app: the production build emits `apps/web/dist/index.html`, a hashed entry script and stylesheet, and the sound clips as separate files

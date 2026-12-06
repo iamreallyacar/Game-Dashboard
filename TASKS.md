@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- Current phase: Phase 5 (Module design)
+- Current phase: Phase 6 (Tests)
 - Active milestone: M6
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
@@ -25,6 +25,7 @@
   - Phase 5 (Module design, M5): 2026-12-05
   - Phase 6 (Tests, M5): 2026-12-05
   - Phase 7 (Implementation, M5): 2026-12-05
+  - Phase 5 (Module design, M6): 2026-12-06
 
 ## MILESTONES
 
@@ -72,10 +73,10 @@
 
 ## HANDOVER
 
-- Stopped at: M5 Phase 7 (Implementation) is approved on 2026-12-05 and committed. STATUS now reads Phase 5 (Module design) for M6; no M6 module design has been written yet.
-- Review status: the M5 implementation review returned PASS on all six checklist items with no findings.
-- Verification: build, typecheck, lint, and format check pass. Vitest reports 981 passed; Playwright reports 236 passed.
-- Next step: start a fresh session for M6 Phase 5 (Module design). Load the `module-design` skill, write the M6 component module design documents and the M6 task list in TASKS.md, then run the module-design-reviewer.
+- Stopped at: M6 Phase 5 (Module design) is approved on 2026-12-06 and committed. STATUS now reads Phase 6 (Tests) for M6; no M6 tests or code have been written.
+- Review status: Release Package Round 1 failed on missing representative edge tests and a missing release-check-cli test task; both were fixed and fresh Round 2 passed all six checklist items with no findings. Game Server and Web App passed all six checklist items with no findings in Round 1.
+- Verification: not run for this docs-only change. The last code verification was M5: build, typecheck, lint, and format check pass, Vitest reports 981 passed, and Playwright reports 236 passed.
+- Next step: start a fresh session for M6 Phase 6 (Tests). Load the `testing` skill, write the tests for T-49 to T-54 covering SYS-34, SYS-37, SYS-38, and SYS-40, run a fresh `testing-reviewer`, and stop at the approval gate. Do not start M6 implementation.
 
 ## TASK LIST
 
@@ -318,4 +319,34 @@
   - Milestone: M5
   - Component: Web App
   - Unit tests: audio/clip-credits: the shipped `CREDITS.md` credits every recorded clip file in `audio/clips` and names Wikimedia Commons in words or through a `commons.wikimedia.org` source URL; audio/clip-credits: removing one clip's row from the shipped document produces a problem naming that clip
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-49: Add container image, compose, and health-probe release checks
+  - Milestone: M6
+  - Component: Release Package
+  - Unit tests: release-check: accepts a Node.js 24 two-stage image, an unprivileged runtime user, the container settings, the built server and browser artifacts, and the documented health probe; release-check: reports a missing or different base image, build step, copied browser or server build, unprivileged user, container setting, or server command; release-check: reports a health probe with a different interval, timeout, start period, retry count, or probe path; release-check: accepts a compose service with one published port, the host data folder mounted at `/data`, and the host settings passed into the container; release-check: reports a compose service without a build, a second published port, or the host data folder mount; release-check: reports a compose data folder mounted somewhere other than `/data`; release-check: reports a hosting guide without the container start command or the data-folder ownership step
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-50: Add direct-install and licence release checks
+  - Milestone: M6
+  - Component: Release Package
+  - Unit tests: release-check: accepts package engines Node.js 24 or newer, a build script, a start script, and the direct-install guide steps; release-check: reports a missing or older Node.js engine, a missing build or start script, or a guide without the direct-install steps; release-check: accepts the MIT licence text with a copyright holder; release-check: reports a licence without the MIT grant, warranty disclaimer, or copyright holder; release-check: reports every missing part for empty package and licence inputs
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-51: Add example-settings and tracked-file secret checks
+  - Milestone: M6
+  - Component: Release Package
+  - Unit tests: release-check: accepts the four non-secret example settings; release-check: reports an unknown, repeated, empty, or secret-like example setting; release-check: reports a tracked `.env`, a private key block, a secret-like assignment, or a credential URL; release-check: ignores prose that mentions passwords, the example settings file, and test messages when no secret value is present; release-check: reports a missing example setting and returns an empty list for no tracked files
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-52: Verify the shipped release contents and release check command
+  - Milestone: M6
+  - Component: Release Package
+  - Unit tests: release-check: the shipped `Dockerfile`, `compose.yaml`, and `GUIDE.md` pass the container checks; release-check: the shipped `package.json`, `GUIDE.md`, and `LICENSE` pass the direct-install and licence checks; release-check: the shipped `.env.example` and every tracked file pass the settings and secret checks; release-check-cli: prints each problem and exits nonzero for a failing fixture, and prints nothing and exits zero for a passing fixture
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-53: Extract the release startup path in the Game Server
+  - Milestone: M6
+  - Component: Game Server
+  - Unit tests: start-game-server: starts on the configured host and port, answers `GET /api/health`, and closes the app and database; start-game-server: throws `ConfigError` before opening the database for an invalid setting; start-game-server: closes the database and starts no listener when `listen` fails
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-54: Add the browser release entry and verify the production build
+  - Milestone: M6
+  - Component: Web App
+  - Unit tests: start-browser-app: mounts the app into `#app` and throws a clear error when the element is missing; start-browser-app: the production build emits `apps/web/dist/index.html`, a hashed entry script and stylesheet, and the sound clips as separate files
   - Done when: listed unit tests pass and all previously passing tests still pass

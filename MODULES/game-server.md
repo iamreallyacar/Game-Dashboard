@@ -30,15 +30,16 @@ Component: Game Server in `ARCHITECTURE.md`
 - `routes/move-routes`: Registers the numbered move route with device lock, repeat, out-of-order, broken save, and game over result handling. Public.
 - `routes/high-score-routes`: Registers the high score and personal best routes, omits unreadable results before limiting, and names one player per result. Public.
 - `routes/web-app-routes`: Serves built browser assets and returns `index.html` for non-API `GET` requests while returning JSON `404 not-found` for unknown API paths, non-GET requests, or missing builds. Public.
+- `start-game-server`: Reads the release settings, opens the database, builds the app, listens, and returns a running server handle whose health route answers `GET /api/health`. Public.
 - `app`: Wires Fastify with the TypeBox type provider, error handler, stores, routes, and dependencies with no authentication or account checks. Public.
-- `index`: Startup entry point that reads config, opens the database, builds the app, listens on `host:port`, and closes cleanly on shutdown signals. Private.
+- `index`: Startup entry point that calls `start-game-server`, reports a configuration error, and closes cleanly on shutdown signals. Private.
 
 ## PUBLIC INTERFACE
 
 ### readConfig
 
 Signature: `readConfig(env: NodeJS.ProcessEnv): ServerConfig`
-Serves: SYS-32
+Serves: SYS-32, SYS-34, SYS-37
 Uses: None
 Does: Reads `HOST`, `PORT`, `DATA_DIR`, and `SAVE_SLOTS_PER_GAME` from `env`, applying documented defaults when a variable is unset and trimming surrounding whitespace.
 Edge cases:
@@ -54,7 +55,7 @@ Errors:
 ### openDatabase
 
 Signature: `openDatabase(dataDir: string): DatabaseSync`
-Serves: SYS-33
+Serves: SYS-33, SYS-34
 Uses: None
 Does: Creates `dataDir` recursively if missing, verifies the running user can write to it, opens `number-game-dashboard.sqlite` inside `dataDir` with foreign keys and WAL mode enabled, and runs pending migrations.
 Edge cases:
@@ -483,7 +484,7 @@ Errors:
 ### registerHealthRoutes
 
 Signature: `registerHealthRoutes(app: TypedFastify): void`
-Serves: CON-1, SYS-27, SYS-35
+Serves: CON-1, SYS-27, SYS-34, SYS-35
 Uses: CON-7 (`healthResponseSchema`)
 Does: Registers `GET /api/health` returning `200` with `{"status":"ok"}` validated by `healthResponseSchema`, requiring no authentication.
 Edge cases:
@@ -612,7 +613,7 @@ Errors:
 ### buildApp
 
 Signature: `buildApp(dependencies: AppDependencies): Promise<TypedFastify>`
-Serves: CON-1, SYS-2, SYS-26, SYS-27, SYS-28, SYS-29, SYS-30, SYS-31, SYS-33, SYS-35
+Serves: CON-1, SYS-2, SYS-26, SYS-27, SYS-28, SYS-29, SYS-30, SYS-31, SYS-33, SYS-34, SYS-35
 Uses: CON-7 (Fastify TypeBox type provider with API Contract schemas)
 Does: Constructs the configured Fastify server with the shared error handler, player, save slot, move, high score, health, and web app delivery routes, with no authentication or account middleware.
 Edge cases:
@@ -623,6 +624,26 @@ Edge cases:
 Errors:
 
 - Static plugin or route registration failure -> rejects the returned promise with the underlying error
+
+### startGameServer
+
+Signature: `startGameServer(options: StartGameServerOptions): Promise<RunningGameServer>`
+Serves: CON-12, SYS-34
+Uses: `readConfig` (validate the release settings), `openDatabase` (open the data folder and database), `createGameRegistry` (register both saved games), `buildApp` (construct the HTTP server)
+Does: Reads the release settings, opens the database, builds the Fastify app, listens on the configured host and port, and returns a handle whose health route answers `GET /api/health` and whose `close` stops the listener and closes the database.
+Edge cases:
+
+- Container settings `HOST=0.0.0.0`, `PORT=3000`, and `DATA_DIR=/data` -> listens on the configured port and answers health
+- Invalid setting -> throws `ConfigError` before the database is opened
+- Data folder not writable or database migration failure -> throws the `openDatabase` error before listening
+- Port already in use or another listen failure -> closes the database and rethrows
+- `close` called -> stops the listener and closes the database once, leaving later calls harmless
+
+Errors:
+
+- Invalid or missing setting -> `ConfigError` naming the setting and its allowed range
+- Unwritable data folder or failed migration -> the `openDatabase` error naming the folder or migration
+- Listen failure -> the Fastify listen error after the database is closed
 
 ### GameSummary and SummaryDetails
 
@@ -718,6 +739,23 @@ Fields:
 - `port`: `number` - TCP port number in 1 to 65535
 - `dataDir`: `string` - directory holding the SQLite database file
 - `saveSlotsPerGame`: `number` - configured save slot count per game in 1 to 100
+
+### StartGameServerOptions
+
+Fields:
+
+- `env`: `NodeJS.ProcessEnv` - release settings read once at startup
+- `webAppDir`: `string` - path to the built browser app directory
+- `logRequests`: `boolean` - whether Fastify request logging is enabled
+
+### RunningGameServer
+
+Fields:
+
+- `app`: `TypedFastify` - listening Fastify server
+- `database`: `DatabaseSync` - open migrated SQLite database
+- `config`: `ServerConfig` - validated settings the server is using
+- `close`: `() => Promise<void>` - stops the listener and closes the database once
 
 ### AppDependencies
 
@@ -863,3 +901,6 @@ Holds the single unified map of registered saved games (`number-game` and `block
 - routes/web-app-routes: serves built static assets and returns `index.html` for non-API `GET` paths
 - routes/web-app-routes: returns JSON `404 not-found` for `/api`, unknown `/api/...` paths, non-GET requests outside `/api/`, and non-API `GET` requests when no browser build exists while logging a warning and keeping API routes working
 - app: builds the Fastify instance with error handling, health, player, save slot, move, high score, and web app routes and serves requests with no authentication checks
+- start-game-server: starts on the configured host and port, answers `GET /api/health`, and closes the app and database
+- start-game-server: throws `ConfigError` before opening the database for an invalid setting
+- start-game-server: closes the database and starts no listener when `listen` fails
