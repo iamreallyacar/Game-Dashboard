@@ -341,7 +341,7 @@
   - Component: Release Package
   - Unit tests: release-check: the shipped `Dockerfile`, `compose.yaml`, and `GUIDE.md` pass the container checks; release-check: the shipped `package.json`, `GUIDE.md`, and `LICENSE` pass the direct-install and licence checks; release-check: the shipped `.env.example` and every tracked file pass the settings and secret checks; release-check-cli: prints each problem and exits nonzero for a failing fixture, and prints nothing and exits zero for a passing fixture
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-53: Extract the release startup path in the Game Server
+- [x] T-53: Extract the release startup path in the Game Server
   - Milestone: M6
   - Component: Game Server
   - Unit tests: start-game-server: starts on the configured host and port, answers `GET /api/health`, and closes the app and database; start-game-server: throws `ConfigError` before opening the database for an invalid setting; start-game-server: closes the database and starts no listener when `listen` fails

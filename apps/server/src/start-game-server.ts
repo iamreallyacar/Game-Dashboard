@@ -1,14 +1,15 @@
-/* eslint-disable @typescript-eslint/no-unused-vars -- Phase 6 stub keeps the approved Phase 5 signature until Phase 7 fills it in. */
 import type { DatabaseSync } from 'node:sqlite';
-import type { ServerConfig } from './config.js';
+import { buildApp } from './app.js';
+import { readConfig, type ServerConfig } from './config.js';
+import { openDatabase } from './database/open-database.js';
+import { createGameRegistry } from './games/create-game-registry.js';
 import type { TypedFastify } from './typed-fastify.js';
 
 /**
  * Game Server release startup path (CON-12, SYS-34).
  *
- * Phase 6 stub: the start handle and signature are declared from MODULES/game-server.md
- * but the function throws a not-implemented error. Phase 7 extracts the startup work
- * from index.ts and returns the running server handle.
+ * Reads the release settings, opens the data folder and database, builds the HTTP server, and
+ * listens. A listen failure releases both the app and the database before the error is rethrown.
  */
 
 export interface StartGameServerOptions {
@@ -24,6 +25,42 @@ export interface RunningGameServer {
   readonly close: () => Promise<void>;
 }
 
-export function startGameServer(_options: StartGameServerOptions): Promise<RunningGameServer> {
-  return Promise.reject(new Error('The game server start path is not implemented yet'));
+export async function startGameServer(options: StartGameServerOptions): Promise<RunningGameServer> {
+  const config = readConfig(options.env);
+  const database = openDatabase(config.dataDir);
+
+  try {
+    const app = await buildApp({
+      database,
+      games: createGameRegistry(),
+      saveSlotsPerGame: config.saveSlotsPerGame,
+      webAppDir: options.webAppDir,
+      logRequests: options.logRequests,
+    });
+
+    try {
+      await app.listen({ host: config.host, port: config.port });
+    } catch (error) {
+      await app.close();
+      throw error;
+    }
+
+    let closed = false;
+    return {
+      app,
+      database,
+      config,
+      close: async () => {
+        if (closed) {
+          return;
+        }
+        closed = true;
+        await app.close();
+        database.close();
+      },
+    };
+  } catch (error) {
+    database.close();
+    throw error;
+  }
 }
