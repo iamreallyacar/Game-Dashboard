@@ -1,12 +1,21 @@
-/* eslint-disable @typescript-eslint/no-unused-vars -- Phase 6 stub keeps the approved Phase 5 signature until Phase 7 fills it in. */
-import type { TrackedFile } from './release-check.js';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import {
+  checkContainerRelease,
+  checkDirectInstallRelease,
+  checkExampleSettings,
+  checkLicence,
+  findTrackedSecretProblems,
+  type TrackedFile,
+} from './release-check.js';
 
 /**
  * Release Package command-line verification (SYS-34, SYS-37, SYS-38, SYS-40).
  *
- * Phase 6 stub: the CLI entry point is declared with its M6 behavior but throws a
- * not-implemented error. Phase 7 loads the shipped files and the tracked file list,
- * prints every problem, and exits nonzero when any check fails.
+ * Loads the shipped release files and the tracked file list, then returns every readable problem
+ * with the exit code the command should use. The command entry point prints the result.
  */
 
 export interface ReleaseCheckCliResult {
@@ -14,8 +23,58 @@ export interface ReleaseCheckCliResult {
   readonly output: string;
 }
 
-export function runReleaseCheckCli(_rootDirectory: string): Promise<ReleaseCheckCliResult> {
-  return Promise.reject(new Error('The release check command is not implemented yet'));
+function readReleaseFile(rootDirectory: string, fileName: string): string {
+  return readFileSync(join(rootDirectory, fileName), 'utf8');
+}
+
+function readTrackedFiles(rootDirectory: string): readonly TrackedFile[] {
+  const paths = execFileSync('git', ['ls-files', '-z'], {
+    cwd: rootDirectory,
+    encoding: 'utf8',
+  })
+    .split('\0')
+    .filter((path) => path.length > 0);
+  return paths.map((path) => ({
+    path,
+    content: readFileSync(join(rootDirectory, path), 'utf8'),
+  }));
+}
+
+function collectReleaseProblems(rootDirectory: string): readonly string[] {
+  const guide = readReleaseFile(rootDirectory, 'GUIDE.md');
+  return [
+    ...checkContainerRelease(
+      readReleaseFile(rootDirectory, 'Dockerfile'),
+      readReleaseFile(rootDirectory, 'compose.yaml'),
+      guide,
+    ),
+    ...checkDirectInstallRelease(readReleaseFile(rootDirectory, 'package.json'), guide),
+    ...checkLicence(readReleaseFile(rootDirectory, 'LICENSE')),
+    ...checkExampleSettings(readReleaseFile(rootDirectory, '.env.example')),
+    ...findTrackedSecretProblems(readTrackedFiles(rootDirectory)),
+  ];
+}
+
+export function runReleaseCheckCli(rootDirectory: string): Promise<ReleaseCheckCliResult> {
+  const problems = collectReleaseProblems(rootDirectory);
+  return Promise.resolve({
+    exitCode: problems.length === 0 ? 0 : 1,
+    output: problems.join('\n'),
+  });
+}
+
+async function main(): Promise<void> {
+  const result = await runReleaseCheckCli(process.argv[2] ?? process.cwd());
+  if (result.output === '') {
+    return;
+  }
+  console.error(result.output);
+  process.exitCode = result.exitCode;
+}
+
+const entryPoint = process.argv[1];
+if (entryPoint !== undefined && import.meta.url === pathToFileURL(entryPoint).href) {
+  await main();
 }
 
 export type { TrackedFile };

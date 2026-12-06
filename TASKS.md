@@ -336,7 +336,7 @@
   - Component: Release Package
   - Unit tests: release-check: accepts the four non-secret example settings; release-check: reports an unknown, repeated, empty, or secret-like example setting; release-check: reports a tracked `.env`, a private key block, a secret-like assignment, or a credential URL; release-check: ignores prose that mentions passwords, the example settings file, and test messages when no secret value is present; release-check: reports a missing example setting and returns an empty list for no tracked files
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-52: Verify the shipped release contents and release check command
+- [x] T-52: Verify the shipped release contents and release check command
   - Milestone: M6
   - Component: Release Package
   - Unit tests: release-check: the shipped `Dockerfile`, `compose.yaml`, and `GUIDE.md` pass the container checks; release-check: the shipped `package.json`, `GUIDE.md`, and `LICENSE` pass the direct-install and licence checks; release-check: the shipped `.env.example` and every tracked file pass the settings and secret checks; release-check-cli: prints each problem and exits nonzero for a failing fixture, and prints nothing and exits zero for a passing fixture
