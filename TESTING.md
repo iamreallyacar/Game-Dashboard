@@ -31,6 +31,8 @@ The acceptance command needs Chromium for Playwright. Install it once with `npx 
 
 - M5 test files are grouped by the planned task list: Web App `SoundToggle`, `App`, and muted feedback component tests for T-44 and T-46, Web App sound-player and clip-credits unit tests for T-45, T-47, and T-48, and the acceptance file `M5_mute.spec.ts` for REQ-15.8 and REQ-20.2 to REQ-20.6. SYS-23 and SYS-39 act only in the browser or in the shipped credits document, so M5 adds no system test file.
 
+- M6 test files are grouped by the planned task list: Release Package `release-check` and `release-check-cli` unit tests for T-49 to T-52, Game Server `start-game-server` unit tests for T-53, and Web App `start-browser-app` unit and production-build tests for T-54. The M6 system files are `SYS_34_37_release_runtime.test.ts` for the built-server health and persistence route and the shipped release checks, and `SYS_38_40_release_contents.test.ts` for the shipped licence, example settings, and tracked-file secret scan. M6 adds no Playwright acceptance file because it changes release contents and startup wiring, not user-facing screens.
+
 - Browser-only unit tests, such as `tests/unit/web-app/reduced-motion-preference.test.ts`, declare `// @vitest-environment jsdom` just like component tests.
 
 ## BROWNFIELD TESTS
@@ -59,7 +61,19 @@ The approved M1 to M2 test transitions are:
 
 - Approved M5 Phase 6 stub (2026-12-05): `apps/web/src/audio/clip-credits.ts` declares the Phase 5 `findClipCreditProblems(markdown, clipFileNames): readonly string[]` signature and throws a not-implemented error. Phase 7 replaces the stub. No existing test assertion was edited or weakened.
 
+- Approved M6 Phase 6 stubs (2026-12-06): `scripts/release-check.ts` declares `checkContainerRelease`, `checkDirectInstallRelease`, `checkLicence`, `checkExampleSettings`, `findTrackedSecretProblems`, and `TrackedFile` from `MODULES/release-package.md` and throws a not-implemented error. `scripts/release-check-cli.ts` declares `runReleaseCheckCli(rootDirectory): Promise<ReleaseCheckCliResult>` and throws a not-implemented error. `apps/server/src/start-game-server.ts` declares `StartGameServerOptions`, `RunningGameServer`, and `startGameServer` from `MODULES/game-server.md` and rejects with a not-implemented error. `apps/web/src/start-browser-app.ts` declares `startBrowserApp(): void` from `MODULES/web-app.md` and throws a not-implemented error. The root `tsconfig.json` includes `scripts/*.ts` so the release check type checks with the project. Phase 7 replaces each stub. No existing test assertion was edited or weakened.
+
+- Approved M6 release-test harness notes (2026-12-06): the Docker daemon is not running in this environment, so no test opens a Docker socket. Container behavior is checked deterministically in two ways: the shipped `Dockerfile`, `compose.yaml`, `GUIDE.md`, `package.json`, `LICENSE`, and `.env.example` are checked as release artifacts through `release-check`, and the built server is started directly on Node.js 24 with container-like `HOST=0.0.0.0`, a test port, and a temporary `DATA_DIR` to check `GET /api/health` and persistence across a restart. The CLI tests build a temporary git fixture from the shipped release files, so they do not depend on the repository's own tracked-file list. The production browser build test writes to a temporary `--outDir`, so it never clears the shared `apps/web/dist` while another test reads it.
+
 ## PASS AND FAIL EXPECTATIONS
+
+The M6 test run is a brownfield split, not a greenfield all-red run.
+
+- New tests for M6 behavior that is still missing must fail because the behavior is absent, not because of a syntax, import, or fixture error. The M6 expected-red set covers the four Phase 6 stubs: the 26 `release-check` and `release-check-cli` unit tests for T-49 to T-52, the three `start-game-server` unit tests for T-53, the two `start-browser-app` page-mount unit tests for T-54, and the five system tests that call the release checks for SYS-34, SYS-37, SYS-38, and SYS-40. That is 36 expected-red Vitest tests.
+- The expected-red release-check tests must fail at the not-implemented stub, never at a missing file or fixture. The expected-red `start-browser-app` tests must fail at the not-implemented mount stub or its message naming `#app`, never at a broken jsdom render.
+- Backfill tests for behavior that already works must pass immediately. This includes the production browser build test, which already emits hashed JavaScript and CSS plus separate sound clips, the direct Node.js 24 built-server health and persistence case, and the direct Node.js 24 startup case for SYS-37. Every M1 to M5, system, integration, and brownfield test outside the expected-red set also keeps passing.
+- A backfill test that fails is a regression in the test harness or test code, not an expected red test.
+- The M6 run reports 1020 Vitest tests: 984 passed and 36 expected-red failed. The 36 failures are exactly the expected-red set above. The existing Playwright acceptance suite stays at 236 passing cases because M6 adds no acceptance file.
 
 The M5 test run is a brownfield split, not a greenfield all-red run.
 

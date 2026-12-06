@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- Current phase: Phase 6 (Tests)
+- Current phase: Phase 7 (Implementation)
 - Active milestone: M6
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
@@ -26,6 +26,7 @@
   - Phase 6 (Tests, M5): 2026-12-05
   - Phase 7 (Implementation, M5): 2026-12-05
   - Phase 5 (Module design, M6): 2026-12-06
+  - Phase 6 (Tests, M6): 2026-12-06
 
 ## MILESTONES
 
@@ -73,10 +74,10 @@
 
 ## HANDOVER
 
-- Stopped at: M6 Phase 5 (Module design) is approved on 2026-12-06 and committed. STATUS now reads Phase 6 (Tests) for M6; no M6 tests or code have been written.
-- Review status: Release Package Round 1 failed on missing representative edge tests and a missing release-check-cli test task; both were fixed and fresh Round 2 passed all six checklist items with no findings. Game Server and Web App passed all six checklist items with no findings in Round 1.
-- Verification: not run for this docs-only change. The last code verification was M5: build, typecheck, lint, and format check pass, Vitest reports 981 passed, and Playwright reports 236 passed.
-- Next step: start a fresh session for M6 Phase 6 (Tests). Load the `testing` skill, write the tests for T-49 to T-54 covering SYS-34, SYS-37, SYS-38, and SYS-40, run a fresh `testing-reviewer`, and stop at the approval gate. Do not start M6 implementation.
+- Stopped at: M6 Phase 6 (Tests) is approved on 2026-12-06 and committed. STATUS now reads Phase 7 (Implementation) for M6; no M6 implementation code has been written.
+- Review status: a fresh `testing-reviewer` passed all six checklist items with no findings. The Phase 6 run is a brownfield split with 36 expected-red tests at the four approved stubs and 3 backfill-green tests.
+- Verification: build, typecheck, lint, and format check pass. Vitest reports 1020 tests: 984 passed and exactly 36 expected-red failures at the M6 stubs. Playwright reports 236 passed. The Docker daemon is not running, so container behavior is verified through release-artifact checks and a direct built-server `/api/health` and persistence run on Node.js 24.
+- Next step: start a fresh session for M6 Phase 7 (Implementation). Load the `implementation` skill, implement T-49 to T-54 for SYS-34, SYS-37, SYS-38, and SYS-40, replace the four stubs, run the full test suite including Playwright, run a fresh `implementation-reviewer`, and stop at the approval gate.
 
 ## TASK LIST
 
