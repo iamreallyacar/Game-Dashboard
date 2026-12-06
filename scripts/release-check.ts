@@ -257,14 +257,95 @@ export function checkContainerRelease(
   return problems;
 }
 
+interface PackageReleaseFields {
+  readonly engine: string | null;
+  readonly buildScript: string | null;
+  readonly startScript: string | null;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function readStringField(value: unknown, key: string): string | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const field = value[key];
+  return typeof field === 'string' ? field : null;
+}
+
+function readPackageReleaseFields(packageJson: string): PackageReleaseFields | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(packageJson);
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      return null;
+    }
+    throw error;
+  }
+  if (!isRecord(parsed)) {
+    return null;
+  }
+  return {
+    engine: readStringField(parsed['engines'], 'node'),
+    buildScript: readStringField(parsed['scripts'], 'build'),
+    startScript: readStringField(parsed['scripts'], 'start'),
+  };
+}
+
+function requiresNode24(engineRange: string): boolean {
+  const major = /(\d+)/.exec(engineRange)?.[1];
+  return major !== undefined && Number(major) >= 24;
+}
+
 /** Checks the root package and guide against the direct-install route. */
-export function checkDirectInstallRelease(_packageJson: string, _guide: string): readonly string[] {
-  throw new Error(NOT_IMPLEMENTED);
+export function checkDirectInstallRelease(packageJson: string, guide: string): readonly string[] {
+  const problems: string[] = [];
+  const fields = readPackageReleaseFields(packageJson);
+  if (fields === null) {
+    problems.push('package.json engines.node must require Node.js 24 or newer');
+    problems.push('package.json must define a build script');
+    problems.push('package.json must define a start script');
+  } else {
+    if (fields.engine === null || !requiresNode24(fields.engine)) {
+      problems.push('package.json engines.node must require Node.js 24 or newer');
+    }
+    if (fields.buildScript === null || fields.buildScript.trim() === '') {
+      problems.push('package.json must define a build script');
+    }
+    if (fields.startScript === null || fields.startScript.trim() === '') {
+      problems.push('package.json must define a start script');
+    }
+  }
+
+  if (!/node(?:\.js)?\s*(?:v)?24\b/i.test(guide)) {
+    problems.push('The hosting guide direct-install steps must require Node 24 or newer');
+  }
+  if (!/npm run build\b/.test(guide)) {
+    problems.push('The hosting guide direct-install steps must run npm run build');
+  }
+  if (!/npm start\b/.test(guide)) {
+    problems.push('The hosting guide direct-install steps must run npm start');
+  }
+
+  return problems;
 }
 
 /** Checks the licence file for the MIT grant, warranty disclaimer, and copyright holder. */
-export function checkLicence(_licence: string): readonly string[] {
-  throw new Error(NOT_IMPLEMENTED);
+export function checkLicence(licence: string): readonly string[] {
+  const problems: string[] = [];
+  if (!/Permission is hereby granted/i.test(licence)) {
+    problems.push('The licence is missing the MIT permission grant');
+  }
+  if (!/THE SOFTWARE IS PROVIDED "AS IS"/i.test(licence)) {
+    problems.push('The licence is missing the warranty disclaimer');
+  }
+  if (!/Copyright \(c\) \d{4}[ \t]+\S/i.test(licence)) {
+    problems.push('The licence must name a copyright holder after the copyright year');
+  }
+  return problems;
 }
 
 /** Checks the tracked example settings for the four documented non-secret settings. */

@@ -326,7 +326,7 @@
   - Component: Release Package
   - Unit tests: release-check: accepts a Node.js 24 two-stage image, an unprivileged runtime user, the container settings, the built server and browser artifacts, and the documented health probe; release-check: reports a missing or different base image, build step, copied browser or server build, unprivileged user, container setting, or server command; release-check: reports a health probe with a different interval, timeout, start period, retry count, or probe path; release-check: accepts a compose service with one published port, the host data folder mounted at `/data`, and the host settings passed into the container; release-check: reports a compose service without a build, a second published port, or the host data folder mount; release-check: reports a compose data folder mounted somewhere other than `/data`; release-check: reports a hosting guide without the container start command or the data-folder ownership step
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-50: Add direct-install and licence release checks
+- [x] T-50: Add direct-install and licence release checks
   - Milestone: M6
   - Component: Release Package
   - Unit tests: release-check: accepts package engines Node.js 24 or newer, a build script, a start script, and the direct-install guide steps; release-check: reports a missing or older Node.js engine, a missing build or start script, or a guide without the direct-install steps; release-check: accepts the MIT licence text with a copyright holder; release-check: reports a licence without the MIT grant, warranty disclaimer, or copyright holder; release-check: reports every missing part for empty package and licence inputs
