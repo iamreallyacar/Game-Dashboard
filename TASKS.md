@@ -321,7 +321,7 @@
   - Component: Web App
   - Unit tests: audio/clip-credits: the shipped `CREDITS.md` credits every recorded clip file in `audio/clips` and names Wikimedia Commons in words or through a `commons.wikimedia.org` source URL; audio/clip-credits: removing one clip's row from the shipped document produces a problem naming that clip
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-49: Add container image, compose, and health-probe release checks
+- [x] T-49: Add container image, compose, and health-probe release checks
   - Milestone: M6
   - Component: Release Package
   - Unit tests: release-check: accepts a Node.js 24 two-stage image, an unprivileged runtime user, the container settings, the built server and browser artifacts, and the documented health probe; release-check: reports a missing or different base image, build step, copied browser or server build, unprivileged user, container setting, or server command; release-check: reports a health probe with a different interval, timeout, start period, retry count, or probe path; release-check: accepts a compose service with one published port, the host data folder mounted at `/data`, and the host settings passed into the container; release-check: reports a compose service without a build, a second published port, or the host data folder mount; release-check: reports a compose data folder mounted somewhere other than `/data`; release-check: reports a hosting guide without the container start command or the data-folder ownership step
