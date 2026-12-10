@@ -159,10 +159,10 @@
   aria-label="Shapes to place"
   data-disabled={disabled}
   data-reduced-motion={reducedMotion}
-  data-select-handler={onSelect.name}
 >
   {#each slots as shapeId, slotIndex (slotIndex)}
     <li
+      id={`slot-label-${String(slotIndex + 1)}`}
       class="slot"
       class:empty={shapeId === null}
       class:no-fit={shapeId !== null && slotFits[slotIndex] !== true}
@@ -184,7 +184,7 @@
         class:returned={returnedSlotIndex === slotIndex}
         class:selected={selectedSlotIndex === slotIndex}
         class:static-error={returnedSlotIndex === slotIndex && reducedMotion}
-        aria-label={describeSlot(slotIndex)}
+        aria-labelledby={`slot-label-${String(slotIndex + 1)}`}
         aria-pressed={selectedSlotIndex === slotIndex}
         {disabled}
         onclick={() => {

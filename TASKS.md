@@ -364,7 +364,7 @@
   - Component: Web App
   - Unit tests: tap-wobble: treats a move of at most `TAP_WOBBLE_PX` as a tap, a move just beyond it on one or both axes as a drag, and an exact-threshold move as a tap; BlockGameSlots.svelte: selects a slot once on a wobbly press and release even when a click follows the release, and selects nothing when a press that moved beyond the wobble releases or sends its click
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-56: Remove the slot debug attribute and duplicate slot label
+- [x] T-56: Remove the slot debug attribute and duplicate slot label
   - Milestone: M7
   - Component: Web App
   - Unit tests: BlockGameSlots.svelte: gives each slot one label source, so the button's accessible name comes from the list item's `aria-label` through `aria-labelledby`, and carries no `data-select-handler` attribute

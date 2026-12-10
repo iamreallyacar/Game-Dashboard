@@ -55,6 +55,15 @@ function slotButton(slotNumber: number): HTMLElement {
   return screen.getByRole('button', { name: new RegExp(`^Slot ${String(slotNumber)}:`) });
 }
 
+/** The button takes its accessible name from the list item it points at with aria-labelledby. */
+function slotAriaLabel(button: HTMLElement): string {
+  const labelledBy = button.getAttribute('aria-labelledby');
+  expect(labelledBy).not.toBeNull();
+  const labelElement = labelledBy === null ? null : document.getElementById(labelledBy);
+  expect(labelElement).toBe(button.closest('li'));
+  return labelElement?.getAttribute('aria-label') ?? '';
+}
+
 beforeEach(() => {
   soundPlayerMock.play.mockReset();
   soundPlayerMock.play.mockReturnValue('發');
@@ -91,7 +100,7 @@ describe('games/block-game/BlockGamePlayScreen.svelte selection', () => {
       topRow: 2,
       leftColumn: 3,
     });
-    expect(slotButton(1).getAttribute('aria-label')).toContain('empty');
+    expect(slotAriaLabel(slotButton(1))).toContain('empty');
     const values = [...document.querySelectorAll('.status-bar dd')].map(
       (value) => value.textContent,
     );
@@ -118,7 +127,7 @@ describe('games/block-game/BlockGamePlayScreen.svelte selection', () => {
     const slots = screen.getAllByRole('button', { name: /^Slot \d+:/ });
     expect(slots).toHaveLength(3);
     for (const slot of slots) {
-      expect(slot.getAttribute('aria-label')).not.toContain('empty');
+      expect(slotAriaLabel(slot)).not.toContain('empty');
     }
   });
 
