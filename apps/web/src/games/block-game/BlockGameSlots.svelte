@@ -2,6 +2,8 @@
   import { getShape, type ShapeId, type ShapeSlots } from '@local/block-game';
   import BlockGameShape from './BlockGameShape.svelte';
   import { describeShape } from './describe-shape.js';
+  import { isPastTapWobble } from './tap-wobble.js';
+  import type { ScreenPoint } from './drop-target.js';
 
   interface Props {
     readonly slots: ShapeSlots;
@@ -41,7 +43,8 @@
   interface SlotPress {
     readonly slotIndex: number;
     readonly pointerId: number;
-    readonly moved: boolean;
+    readonly pointerStart: ScreenPoint;
+    readonly isDrag: boolean;
   }
 
   let press: SlotPress | null = null;
@@ -81,7 +84,12 @@
     if (target instanceof HTMLElement && typeof target.setPointerCapture === 'function') {
       target.setPointerCapture(event.pointerId);
     }
-    press = { slotIndex, pointerId: event.pointerId, moved: false };
+    press = {
+      slotIndex,
+      pointerId: event.pointerId,
+      pointerStart: { x: event.clientX, y: event.clientY },
+      isDrag: false,
+    };
     onPickUp(slotIndex, event);
   }
 
@@ -89,18 +97,25 @@
     if (event.pointerId !== press?.pointerId) {
       return;
     }
-    // A moved press is a drag, so the play screen answers the release instead of this slot.
-    press = { ...press, moved: true };
+    // A press that wobbles past the tap limit is a drag, so the play screen answers its release.
+    press = {
+      ...press,
+      isDrag: press.isDrag || isPastTapWobble(press.pointerStart, {
+        x: event.clientX,
+        y: event.clientY,
+      }),
+    };
   }
 
   function handleWindowPointerUp(event: PointerEvent): void {
     if (event.pointerId !== press?.pointerId) {
       return;
     }
-    const { slotIndex, moved } = press;
+    const { slotIndex, isDrag } = press;
     press = null;
-    if (!moved) {
-      clickHandledByPress = true;
+    // A click follows a mouse release, so it must never select a second time or undo a drag.
+    clickHandledByPress = true;
+    if (!isDrag) {
       onSelect(slotIndex);
     }
   }

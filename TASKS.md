@@ -359,7 +359,7 @@
   - Component: Web App
   - Unit tests: start-browser-app: mounts the app into `#app` and throws a clear error when the element is missing; start-browser-app: the production build emits `apps/web/dist/index.html`, a hashed entry script and stylesheet, and the sound clips as separate files
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-55: Treat a wobbly Block Game slot press as one tap
+- [x] T-55: Treat a wobbly Block Game slot press as one tap
   - Milestone: M7
   - Component: Web App
   - Unit tests: tap-wobble: treats a move of at most `TAP_WOBBLE_PX` as a tap, a move just beyond it on one or both axes as a drag, and an exact-threshold move as a tap; BlockGameSlots.svelte: selects a slot once on a wobbly press and release even when a click follows the release, and selects nothing when a press that moved beyond the wobble releases or sends its click
