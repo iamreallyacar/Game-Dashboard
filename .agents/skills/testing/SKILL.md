@@ -14,7 +14,7 @@ Writes automated tests for the active milestone before writing production code, 
 Goes in:
 
 - `TESTING.md` (created on M1 and updated as needed): test frameworks, folder layout, exact test naming convention carrying trace IDs, fixtures/helpers, and exact verification commands (build, lint, typecheck, and each test level).
-- Acceptance tests: check acceptance criteria (`REQ-X.Y`) completed by this milestone.
+- Acceptance tests: check acceptance criteria (`REQ-X.Y`) completed by this milestone; for browser UI actions that open a view or form, assert the revealed element is visible in the viewport rather than merely present off-screen in the DOM.
 - System tests: check `SYS` items (or the active milestone's scoped slice of a cross-cutting `SYS` item) delivered by this milestone from the outside only.
 - Integration tests: check `CON` connections used by this milestone between real components.
 - Unit tests: check every planned `<module>: <behavior>` listed in `MODULES/<component>.md` for this milestone.

@@ -2,8 +2,8 @@
 
 ## STATUS
 
-- Current phase: Complete (all milestones M1 to M6 done)
-- Active milestone: None
+- Current phase: Phase 5 (Module design)
+- Active milestone: M7
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
   - Phase 1 (Requirements): 2026-12-03
@@ -73,13 +73,17 @@
 - Components: Release Package, Game Server, Web App
 - Done when: The documented direct-install route builds and starts on Node.js 24; the container route starts from the compose file with one published port, a mounted host data folder, and an unprivileged user; the health probe uses the documented interval, timeout, start period, and failure count; stored data survives a rebuild; the licence file holds the MIT text and the copyright holder; a scan of every tracked file finds no password, secret key, or private credential; and all test levels pass.
 
+### M7: Post-audit fixes and hygiene
+
+- Goal: Fix the post-audit defects and hygiene items found in the M1 to M6 outcome audit: prevent Block Game slot taps from double-toggling on wobbly pointer release and cancel off-board drags cleanly without toggling selection, avoid false save-gone lockout on retried final game-over moves while preserving the SYS-29 server contract, guard rapid Reload/Try again requests in PlayPage, bound high-score leaderboard loading with a single JOIN and early stop at limit, silence currently playing clips and scheduled bell tones on mute, handle shutdown rejections in server index, clean up BlockGameSlots debug attribute and duplicate aria-label, scan tracked .env file contents and normalize CRLF in release-check, retire all 7 superseded legacy package README.md files, and remove retired legacy spec-ID comments.
+- Delivers: SYS-4 (PlayPage rapid reload sequence guard), SYS-5 (retried final game-over move avoids false save-gone lockout), SYS-8 (bounded readable high-score scan), SYS-9 (bounded leaderboard query with JOIN), SYS-20 (Block Game wobbly pointer tap, off-board drag cancellation, and slot ARIA cleanup), SYS-23 (muting silences playing clips and tones), SYS-30 (bounded high-score route query), SYS-34 (safe shutdown error handling), SYS-40 (scan tracked .env contents and normalize CRLF in release-check)
+- Components: Web App, Game Server, Release Package
+- Done when: A wobbly pointer tap on a Block Game slot selects it once without deselecting and dropping a drag off-board cancels cleanly (covered in unit and real-browser Playwright tests); retrying a locally known game-over move after a transient error treats 410 save-gone as saved without locking GameOverPanel while a first-attempt 410 save-gone still reports save-gone; rapid PlayPage reloads ignore stale responses; high-score listing joins player rows and stops once limit readable rows are collected; muting silences in-flight clips and bell tones; server shutdown handles rejections cleanly; BlockGameSlots has no debug data-select-handler attribute or duplicate aria-label; release-check scans .env file contents and CRLF Dockerfiles; all 7 legacy package README.md files are retired and retired legacy spec-ID comments are cleaned up; and `npm run check` and Playwright tests pass.
+
 ## HANDOVER
 
-- Stopped at: all work for M1 to M6 is complete. Phase 7 (Implementation, M6) is approved on 2026-12-06 and committed.
-- Review status: a fresh `implementation-reviewer` passed all six Phase 7 checklist items with no findings.
-- Verification: build, typecheck, lint, and format check pass. Vitest reports 1020 passed across 203 files. Playwright reports 236 passed.
-- Delivered: the release check verifies the container image, compose mapping, hosting guide, direct-install package, MIT licence, example settings, and every tracked file for secrets. `startGameServer` and `startBrowserApp` provide the release startup paths.
-- Next step: none. Future work starts a new version at Phase 0.
+- Stopped at: M1 to M6 complete, live-verified, and audited on 2026-12-10 (including NewGameSetup viewport hotfix a3854af); workflow synced to v3.4 and follow-up milestone M7 appended per the post-completion change rule.
+- Next step: Start Phase 5 (Module design) for M7 across Web App, Game Server, and Release Package.
 
 ## TASK LIST
 

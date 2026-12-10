@@ -28,6 +28,12 @@ Phases 5 to 7 repeat for each milestone until all milestones are complete:
 
 Every layer traces upward to the layer above it and is checked against it. If work at a lower layer reveals a mistake, gap, or contradiction in a higher layer, stop the current task, go up to the highest affected layer, fix it with user approval, and walk back down updating any affected lower layers before resuming.
 
+For changes after all milestones are complete, enter at the highest layer whose truth changes and walk down from there:
+
+- Single bug fix where existing specs still hold: update `MODULES/<component>.md` if a documented signature or behavior changes, write a failing regression test first, fix the code until full checks pass, run a fresh `implementation-reviewer`, get user approval, and commit.
+- Bundled fixes or a small feature within scope: update only the affected higher docs (if any), append a follow-up milestone in `TASKS.md`, and run Phases 5 to 7 for that milestone.
+- Major new version or scope change: start at Phase 0 (`README.md`) for the new version's delta.
+
 ## GUIDELINES
 
 - User involvement: Only stop and ask the user for decisions that affect project direction, scope, user experience, constraints, risk, or long-term consequences, and at workflow approval points. For small, easily reversible decisions, choose a sensible option and note it in your summary.
