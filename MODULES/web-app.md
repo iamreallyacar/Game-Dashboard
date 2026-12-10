@@ -557,7 +557,7 @@ Does: Renders the game heading and description together with its leaderboard, sa
 Edge cases:
 
 - Opened via `/games/number-game`, `/games/block-game`, or compatibility paths `/new`, `/load`, `/high-scores` -> shows the matching game page
-- Empty slot selected -> shows `NewGameSetup` for that slot and leaves the slot list in place
+- Empty slot selected -> replaces the description, leaderboard, and slot list with `NewGameSetup` for that slot, and returns to them when cancelled
 - New game started -> navigates to `/games/:gameId/slots/:slotNumber/saves/:saveId`
 - Readable save selected -> navigates to its play page
 - Broken save -> remains in the slot list with its Delete control and cannot be continued
@@ -1777,7 +1777,7 @@ Holds the game state parsed from the opened save and the player's transient sele
 - App.svelte: renders the persistent `Game Dashboard` header link, routes between dashboard, game pages (including compatibility URLs), play pages, outdated play links, and not-found page for unknown paths, save IDs, or game IDs, with no sign-in UI
 - App.svelte: catches a child render error in the error boundary, shows the error in `role="alert"` via `describeError`, and offers `Try again` and `Dashboard` links
 - pages/DashboardPage.svelte: renders both registered games with their names, descriptions, and links to `/games/number-game` and `/games/block-game`
-- pages/GamePage.svelte: renders the game title, description, leaderboard, and slot list together and shows the new-game setup for an empty slot
+- pages/GamePage.svelte: renders the game title, description, leaderboard, and slot list, replaces them with `NewGameSetup` when an empty slot is picked, and restores them on cancel
 - pages/GamePage.svelte: navigates to the play path when a readable save is continued or a new game starts, and keeps the setup open with the server message when a slot is already in use
 - pages/PlayPage.svelte: opens the named save and play screen, passes accepted moves to the save queue, and shows the game name, slot, player, and save status
 - pages/PlayPage.svelte: shows the game over notice for a missing save, the retry load message for an unreachable server, and the matching notice for each stopped save status

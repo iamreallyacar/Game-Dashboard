@@ -21,30 +21,32 @@
 </script>
 
 <h1>{game.name}</h1>
-<p>{game.description}</p>
 
-<GameLeaderboard {game} />
+{#if setupSlotNumber === null}
+  <p>{game.description}</p>
 
-<section class="stack">
-  <h2>Save slots</h2>
-  <SaveSlotList
-    {game}
-    onPickEmptySlot={(slotNumber: number) => {
-      setupSlotNumber = slotNumber;
-    }}
-    onPickSave={openPlayPage}
-  />
-  {#if setupSlotNumber !== null}
-    {@const slotNumber = setupSlotNumber}
-    <NewGameSetup
+  <GameLeaderboard {game} />
+
+  <section class="stack">
+    <h2>Save slots</h2>
+    <SaveSlotList
       {game}
-      {slotNumber}
-      onStarted={(saveId: string) => {
-        openPlayPage(slotNumber, saveId);
+      onPickEmptySlot={(slotNumber: number) => {
+        setupSlotNumber = slotNumber;
       }}
-      onCancel={() => {
-        setupSlotNumber = null;
-      }}
+      onPickSave={openPlayPage}
     />
-  {/if}
-</section>
+  </section>
+{:else}
+  {@const slotNumber = setupSlotNumber}
+  <NewGameSetup
+    {game}
+    {slotNumber}
+    onStarted={(saveId: string) => {
+      openPlayPage(slotNumber, saveId);
+    }}
+    onCancel={() => {
+      setupSlotNumber = null;
+    }}
+  />
+{/if}

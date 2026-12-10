@@ -78,7 +78,8 @@ test('REQ_3_3_selecting_an_empty_slot_asks_for_a_player_and_a_difficulty', async
 
   await page.goto('/games/number-game');
   await page.getByRole('button', { name: 'New Game' }).first().click();
-  await expect(page.getByRole('heading', { name: 'Pick your player ID' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pick your player ID' })).toBeInViewport();
+  await expect(page.getByRole('heading', { name: 'Save slots' })).toHaveCount(0);
   await page.getByRole('button', { name: playerId }).click();
   await expect(page.getByText('Difficulty')).toBeVisible();
   await expect(page.getByRole('radio', { name: /Easy/ })).toBeVisible();

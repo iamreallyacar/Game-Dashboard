@@ -120,4 +120,16 @@ describe('pages/GamePage.svelte M2', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('Slot 2 is already in use');
     expect(screen.getByRole('heading', { name: 'New game in slot 2 for Sam' })).toBeTruthy();
   });
+
+  it('pages_GamePage_replaces_the_slot_list_with_new_game_setup_and_restores_it_on_cancel', async () => {
+    render(GamePage, { props: { game: numberGameBrowserModule } });
+    await fireEvent.click(await screen.findByRole('button', { name: 'New Game' }));
+    expect(await screen.findByRole('heading', { name: 'New game in slot 2' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Save slots' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Slot 1' })).toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: 'Back to save slots' }));
+    expect(await screen.findByRole('heading', { name: 'Save slots' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Slot 1' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'New game in slot 2' })).toBeNull();
+  });
 });
