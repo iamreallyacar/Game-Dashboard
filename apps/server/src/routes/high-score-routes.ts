@@ -54,6 +54,29 @@ function describeReadableResults(
   return readable;
 }
 
+/** Streams readable results in order and stops at the limit, leaving later stored rows unread. */
+function describeBoundedResults(
+  game: RegisteredGame,
+  storedResults: IterableIterator<StoredGameResult>,
+  limit: number,
+): GameResult[] {
+  const readable: GameResult[] = [];
+  for (const result of storedResults) {
+    try {
+      readable.push(describeResult(game, result));
+    } catch (error) {
+      if (!(error instanceof BrokenStoredValueError)) {
+        throw error;
+      }
+      continue;
+    }
+    if (readable.length >= limit) {
+      break;
+    }
+  }
+  return readable;
+}
+
 function checkCategory(game: RegisteredGame, category: string): void {
   if (!game.categories.includes(category)) {
     throw new HttpError(
@@ -98,9 +121,8 @@ export function registerHighScoreRoutes(
         checkCategory(game, category);
       }
       const limit = request.query.limit ?? DEFAULT_HIGH_SCORE_LIMIT;
-      const storedResults = highScores.listTopResults(game.id, category ?? null);
-      const readableResults = describeReadableResults(game, storedResults);
-      return { highScores: readableResults.slice(0, limit) };
+      const storedResults = highScores.iterateTopResults(game.id, category ?? null);
+      return { highScores: describeBoundedResults(game, storedResults, limit) };
     },
   );
 

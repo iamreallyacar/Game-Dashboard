@@ -95,11 +95,29 @@ export class HighScoresStore {
    * Streams stored results best first, with one JOIN to the player at position 0, so a leaderboard
    * can stop as soon as it has enough readable results.
    */
-  /* eslint-disable @typescript-eslint/no-unused-vars -- Phase 6 stub keeps the Phase 5 signature */
-  iterateTopResults(_gameId: string, _category: string | null): IterableIterator<StoredGameResult> {
-    throw new Error('Not implemented');
+  *iterateTopResults(
+    gameId: string,
+    category: string | null,
+  ): IterableIterator<StoredGameResult> {
+    const rows = this.database
+      .prepare(
+        `SELECT high_scores.*, high_score_players.player_id AS player_id
+         FROM high_scores
+         JOIN high_score_players
+           ON high_score_players.high_score_id = high_scores.high_score_id
+          AND high_score_players.position = 0
+         WHERE high_scores.game_id = ? AND (? IS NULL OR high_scores.category = ?)
+         ORDER BY high_scores.score DESC, high_scores.finished_at ASC, high_scores.high_score_id ASC`,
+      )
+      .iterate(gameId, category, category);
+    try {
+      for (const row of rows) {
+        yield toGameResult(row, [readTextColumn(row, 'player_id')]);
+      }
+    } finally {
+      rows.return?.();
+    }
   }
-  /* eslint-enable @typescript-eslint/no-unused-vars */
 
   /**
    * Every result whose first stored player is this player. A legacy result that names several

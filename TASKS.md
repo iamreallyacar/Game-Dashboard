@@ -389,7 +389,7 @@
   - Component: Web App
   - Unit tests: sound-player: `setMuted(true)` stops every started clip and every scheduled tone, logs a stop failure and still stops the rest, and `setMuted(false)` lets the next sound play without resuming a stopped one; sound-player: forgets a source that ends on its own so a later mute stops only sounds still playing
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-61: Stream leaderboard rows with one JOIN and stop at the readable limit
+- [x] T-61: Stream leaderboard rows with one JOIN and stop at the readable limit
   - Milestone: M7
   - Component: Game Server
   - Unit tests: database/high-scores-store: `iterateTopResults` yields stored results in score order with earlier finish first, filters by category, names the first stored player on a legacy multi-player result, and skips a stored result with no player row; database/high-scores-store: `iterateTopResults` reads lazily, so stopping after the first result does not read the remaining rows; routes/high-score-routes: stops reading stored leaderboard results once `limit` readable results are collected, skipping unreadable results without reading later rows; routes/high-score-routes: keeps the full readable personal best read for a player while the leaderboard stops at its limit
