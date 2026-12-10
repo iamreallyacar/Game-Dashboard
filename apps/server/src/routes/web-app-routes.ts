@@ -8,7 +8,7 @@ const API_PATH = '/api';
 const WEB_APP_ENTRY_FILE = 'index.html';
 
 /**
- * Serves the built browser app from the same port as the API (PL-11). Unknown paths outside the
+ * Serves the built browser app from the same port as the API. Unknown paths outside the
  * API get the app's index page, so the browser app can handle its own page routing.
  */
 export async function registerWebAppRoutes(app: TypedFastify, webAppDir: string): Promise<void> {

@@ -419,7 +419,7 @@
   - Component: Release Package
   - Unit tests: release-hygiene: the shipped Web App source files contain no retired legacy spec-ID comment
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-67: Remove retired legacy spec-ID comments from the Game Server
+- [x] T-67: Remove retired legacy spec-ID comments from the Game Server
   - Milestone: M7
   - Component: Release Package
   - Unit tests: release-hygiene: the shipped Game Server source files contain no retired legacy spec-ID comment

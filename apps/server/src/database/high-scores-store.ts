@@ -74,7 +74,7 @@ export class HighScoresStore {
    * Every stored result for the game and optional category, best first, with ties going to the
    * earlier finish. The high score route removes unreadable results and then applies its limit.
    * The optional limit serves older callers; the M2 route reads every result before filtering.
-   */
+ */
   listTopResults(
     gameId: string,
     category: string | null,
@@ -94,7 +94,7 @@ export class HighScoresStore {
   /**
    * Streams stored results best first, with one JOIN to the player at position 0, so a leaderboard
    * can stop as soon as it has enough readable results.
-   */
+ */
   *iterateTopResults(
     gameId: string,
     category: string | null,
@@ -122,7 +122,7 @@ export class HighScoresStore {
   /**
    * Every result whose first stored player is this player. A legacy result that names several
    * players belongs to the first one only, because the application boundary names one player.
-   */
+ */
   listPlayerResults(gameId: string, playerId: string): StoredGameResult[] {
     const rows = this.database
       .prepare(
@@ -162,7 +162,7 @@ export class HighScoresStore {
   /**
    * Attaches the stored players to each row. A result with no player rows is left out, because it
    * cannot be shown as a single-player result.
-   */
+ */
   private attachPlayers(rows: Record<string, SQLOutputValue>[]): StoredGameResult[] {
     const selectPlayers = this.database.prepare(
       'SELECT player_id FROM high_score_players WHERE high_score_id = ? ORDER BY position',

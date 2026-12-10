@@ -11,10 +11,10 @@ export interface StoredSave {
   readonly stateJson: string;
   /** The game's format version of `stateJson`, so older states can be upgraded. */
   readonly stateVersion: number;
-  /** The device that opened the save most recently. Only it may change the save (PS-18). */
+  /** The device that opened the save most recently. Only it may change the save. */
   readonly lockedDeviceId: string;
   readonly lastPlayedAt: string;
-  /** How many moves were applied. A move is applied only when it carries this number (PS-07). */
+  /** How many moves were applied. A move is applied only when it carries this number. */
   readonly moveCount: number;
 }
 

@@ -152,7 +152,7 @@ export function defineServerGame<
   };
 }
 
-/** Holds every saved game the server knows, looked up by game id (PL-05). */
+/** Holds every saved game the server knows, looked up by game id. */
 export class GameRegistry {
   private readonly gamesById = new Map<string, RegisteredGame>();
 

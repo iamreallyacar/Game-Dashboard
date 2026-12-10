@@ -44,7 +44,7 @@ export function findGameSlot(
 /**
  * Finds the game, the slot, and the save named in the request. A slot that is empty, or that
  * now holds a different game, is refused with 'save-gone', so an old link or a stale tab never
- * reaches someone else's game (PS-19, PS-20).
+ * reaches someone else's game.
  */
 export function findGameSave(
   dependencies: SlotLookupDependencies,
