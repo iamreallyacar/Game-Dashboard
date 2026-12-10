@@ -1732,12 +1732,14 @@ interface ActiveDrag {
   cellPitchPx: number;
   shapeTopLeft: ScreenPoint;
   target: DropTarget | null;
+  pointerStart: ScreenPoint;
 }
 
 interface BlockGamePlayState {
   gameState: GameState;
   selectedSlot: SlotSelection | null;
   focusedCell: BoardPosition | null;
+  pendingDrag: ActiveDrag | null;
   drag: ActiveDrag | null;
   returnedSlotIndex: number | null;
   feedback: string | null;
@@ -1746,7 +1748,7 @@ interface BlockGamePlayState {
 }
 ```
 
-Holds the browser copy of the open Block Game, the selected shape slot and focused destination cell, the shape being dragged, the slot that just refused a placement, the refusal message, the clear effects still on screen, and the device motion preference used for the static highlight (`SYS-17`, `SYS-18`, `SYS-20`, `SYS-21`, `SYS-22`, `SYS-24`, `SYS-29`).
+Holds the browser copy of the open Block Game, the selected shape slot and focused destination cell, the press that may still become a drag, the shape being dragged, the slot that just refused a placement, the refusal message, the clear effects still on screen, and the device motion preference used for the static highlight (`SYS-17`, `SYS-18`, `SYS-20`, `SYS-21`, `SYS-22`, `SYS-24`, `SYS-29`).
 ### Reduced motion preference
 
 ```ts

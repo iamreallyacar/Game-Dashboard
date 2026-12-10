@@ -11,7 +11,7 @@ const RETIRED_INTERNAL_READMES = new Set([
   'packages/stored-values/README.md',
 ]);
 
-const SHIPPED_SOURCE = /\.(?:ts|svelte|js)$/;
+const SHIPPED_SOURCE = /\.(?:ts|svelte|js|css|html)$/;
 const TEST_SOURCE = /\.(?:test|spec)\.(?:ts|svelte|js)$/;
 // A retired spec ID starts a word and is followed by a number. Words that merely contain a prefix,
 // such as SHOPPING-01, are prose and stay allowed.

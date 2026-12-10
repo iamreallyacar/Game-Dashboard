@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getShape, type ShapeId, type ShapeSlots } from '@local/block-game';
+  import { onDestroy } from 'svelte';
   import BlockGameShape from './BlockGameShape.svelte';
   import { describeShape } from './describe-shape.js';
   import { isPastTapWobble } from './tap-wobble.js';
@@ -50,6 +51,13 @@
   let press: SlotPress | null = null;
   // A click follows the pointer release of a mouse press, so it must not select a second time.
   let clickHandledByPress = false;
+  let clickResetTimer: ReturnType<typeof setTimeout> | null = null;
+
+  onDestroy(() => {
+    if (clickResetTimer !== null) {
+      clearTimeout(clickResetTimer);
+    }
+  });
 
   function describeSlot(slotIndex: number): string {
     const shapeId = slots[slotIndex];
@@ -75,6 +83,8 @@
   }
 
   function handlePointerDown(slotIndex: number, event: PointerEvent): void {
+    // A click belongs to the press that just started, so an older release cannot swallow it.
+    clickHandledByPress = false;
     // Only the main mouse button, a finger, or a pen tip picks a shape up.
     if (disabled || slots[slotIndex] === null || draggedSlotIndex !== null || event.button !== 0) {
       return;
@@ -117,6 +127,14 @@
     press = null;
     // A click follows a mouse release, so it must never select a second time or undo a drag.
     clickHandledByPress = true;
+    if (clickResetTimer !== null) {
+      clearTimeout(clickResetTimer);
+    }
+    // A release without a following click must not swallow a later screen-reader activation.
+    clickResetTimer = setTimeout(() => {
+      clickResetTimer = null;
+      clickHandledByPress = false;
+    }, 0);
     if (!isDrag) {
       onSelect(slotIndex);
     }
