@@ -18,11 +18,17 @@ export interface NewGameOptionsFormProps {
   readonly onSubmit: (options: unknown) => void;
 }
 
+/** Extra facts about a move the save queue needs, so a game-ending move is handled correctly. */
+export interface SaveMoveOptions {
+  /** True when the queued move ends the game and the server frees the save slot with it. */
+  readonly endsGame?: boolean;
+}
+
 export interface PlayScreenProps {
   /** The state from the server. The game checks its shape before using it. */
   readonly storedState: unknown;
   /** Applies nothing itself. It only sends a move the game has already applied to the server. */
-  readonly saveMove: (move: unknown) => void;
+  readonly saveMove: (move: unknown, options?: SaveMoveOptions) => void;
   /** The game page, where an empty save slot starts a new game. */
   readonly newGamePath: string;
   readonly dashboardPath: string;

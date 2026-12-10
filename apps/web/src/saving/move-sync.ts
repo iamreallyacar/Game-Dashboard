@@ -1,4 +1,5 @@
 import { ApiError, describeError, NetworkError } from '../api/api-request.js';
+import type { SaveMoveOptions } from '../games/browser-game.js';
 
 /** What the player is told about saving (PS-08, PS-18). */
 export type SaveStatus =
@@ -56,7 +57,8 @@ export class MoveSync {
     return this.pendingMoves.length > 0;
   }
 
-  saveMove(move: unknown): void {
+  /* eslint-disable-next-line @typescript-eslint/no-unused-vars -- Phase 6 keeps the Phase 5 signature */
+  saveMove(move: unknown, _options?: SaveMoveOptions): void {
     if (this.isStopped || this.isFinishingUnwatched) {
       return;
     }

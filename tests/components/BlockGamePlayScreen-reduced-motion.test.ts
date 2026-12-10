@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameState } from '@local/block-game';
 import BlockGamePlayScreen from '../../apps/web/src/games/block-game/BlockGamePlayScreen.svelte';
 import { cellsFromRows } from '../../packages/block-game/src/test-support.js';
+import { stubBlockBoardMetrics } from './block-game-board-metrics.js';
 
 const soundPlayerMock = vi.hoisted(() => ({
   play: vi.fn<(sound: unknown) => string | null>(() => '發'),
@@ -82,12 +83,13 @@ async function dragToTopLeft(): Promise<void> {
     clientX: 0,
     clientY: 0,
   });
-  await fireEvent.pointerMove(window, { pointerId: 1, clientX: 0, clientY: 0 });
-  await fireEvent.pointerUp(window, { pointerId: 1, clientX: 0, clientY: 0 });
+  await fireEvent.pointerMove(window, { pointerId: 1, clientX: 9, clientY: 9 });
+  await fireEvent.pointerUp(window, { pointerId: 1, clientX: 9, clientY: 9 });
   await tick();
 }
 
 beforeEach(() => {
+  stubBlockBoardMetrics();
   installReducedMotion();
   soundPlayerMock.play.mockReset();
   soundPlayerMock.play.mockReturnValue('發');

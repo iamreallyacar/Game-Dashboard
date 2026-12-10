@@ -9,6 +9,7 @@ import {
 } from '../../apps/web/src/games/block-game/block-game-sounds.js';
 import BlockGamePlayScreen from '../../apps/web/src/games/block-game/BlockGamePlayScreen.svelte';
 import { cellsFromRows } from '../../packages/block-game/src/test-support.js';
+import { stubBlockBoardMetrics } from './block-game-board-metrics.js';
 
 const INVERTED_CHECKERBOARD_ROWS = Array.from({ length: 10 }, (_, row) =>
   row % 2 === 0 ? '.0.0.0.0.0' : '0.0.0.0.0.',
@@ -76,12 +77,13 @@ async function dragToTopLeft(): Promise<void> {
     clientX: 0,
     clientY: 0,
   });
-  await fireEvent.pointerMove(window, { pointerId: 1, clientX: 0, clientY: 0 });
-  await fireEvent.pointerUp(window, { pointerId: 1, clientX: 0, clientY: 0 });
+  await fireEvent.pointerMove(window, { pointerId: 1, clientX: 9, clientY: 9 });
+  await fireEvent.pointerUp(window, { pointerId: 1, clientX: 9, clientY: 9 });
   await tick();
 }
 
 beforeEach(() => {
+  stubBlockBoardMetrics();
   soundPlayerMock.play.mockReset();
   soundPlayerMock.play.mockReturnValue('發');
   soundPlayerMock.preload.mockReset();
@@ -165,7 +167,7 @@ describe('games/block-game/BlockGamePlayScreen.svelte placement', () => {
       clientX: 0,
       clientY: 0,
     });
-    await fireEvent.pointerMove(window, { pointerId: 1, clientX: 0, clientY: 0 });
+    await fireEvent.pointerMove(window, { pointerId: 1, clientX: 9, clientY: 9 });
     await tick();
     expect(container.querySelectorAll('.cell.ghost')).toHaveLength(1);
     expect(container.querySelectorAll('.cell.clearing')).toHaveLength(10);
@@ -218,7 +220,8 @@ describe('games/block-game/BlockGamePlayScreen.svelte placement', () => {
     expect(soundPlayerMock.play).toHaveBeenNthCalledWith(1, BLOCK_GAME_SOUNDS.pickUp);
     expect(soundPlayerMock.play).toHaveBeenLastCalledWith(BLOCK_GAME_SOUNDS.gameOver);
     expect(soundPlayerMock.play).not.toHaveBeenCalledWith(BLOCK_GAME_SOUNDS.place);
-    expect(saveMove).toHaveBeenCalledWith({
+    expect(saveMove).toHaveBeenCalled();
+    expect(saveMove.mock.calls.at(-1)?.[0]).toEqual({
       type: 'place-shape',
       slotIndex: 0,
       topRow: 0,

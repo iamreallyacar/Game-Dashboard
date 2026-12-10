@@ -10,7 +10,7 @@ Component: Release Package in `ARCHITECTURE.md`
 - `licence-file`: Holds the tracked MIT licence text and the copyright holder. Public.
 - `guide`: Documents the direct-install and container routes, the host data folder, the configuration, and the health probe. Public.
 - `release-check`: Checks the shipped release artifacts and every tracked file against the M6 requirements, normalizes line endings, scans tracked environment file contents, and returns readable problems. Public.
-- `release-hygiene`: Checks every tracked path and source file for a retired internal README or a retired legacy spec-ID comment, with `findRetiredContentProblems(files: readonly TrackedFile[]): readonly string[]`, and returns one readable problem per match. Private.
+- `release-hygiene`: Checks every tracked path for a retired internal README and every tracked non-test source file (excluding `*.test.ts`, `*.spec.ts`, and `tests/`) for a retired legacy spec-ID comment, with `findRetiredContentProblems(files: readonly TrackedFile[]): readonly string[]`, and returns one readable problem per match. Private.
 - `release-check-cli`: Reads the repository root from an argument or the current directory, loads the shipped files and the tracked file list, prints every problem, and exits nonzero when any check fails. Private.
 
 `dockerfile`, `compose-file`, `env-example`, `licence-file`, and `guide` already exist and already satisfy their M6 contracts. M6 adds `release-check` and `release-check-cli` as new verification code plus the tests listed below; it changes no shipped artifact and no runtime behavior.

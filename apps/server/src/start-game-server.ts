@@ -25,6 +25,21 @@ export interface RunningGameServer {
   readonly close: () => Promise<void>;
 }
 
+/**
+ * Builds the one-shot signal handler that logs the signal, closes the server once, and exits 0
+ * after a clean close or 1 when closing fails, without an unhandled rejection (SYS-34).
+ */
+/* eslint-disable @typescript-eslint/no-unused-vars -- Phase 6 stub keeps the Phase 5 signature */
+export function createShutdownHandler(
+  _server: RunningGameServer,
+  _exit: (code: number) => void,
+): (signal: string) => void {
+  return () => {
+    throw new Error('Not implemented');
+  };
+}
+/* eslint-enable @typescript-eslint/no-unused-vars */
+
 export async function startGameServer(options: StartGameServerOptions): Promise<RunningGameServer> {
   const config = readConfig(options.env);
   const database = openDatabase(config.dataDir);

@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- Current phase: Phase 6 (Tests)
+- Current phase: Phase 7 (Implementation)
 - Active milestone: M7
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
@@ -29,6 +29,7 @@
   - Phase 6 (Tests, M6): 2026-12-06
   - Phase 7 (Implementation, M6): 2026-12-06
   - Phase 5 (Module design, M7): 2026-12-10
+  - Phase 6 (Tests, M7): 2026-12-10
 
 ## MILESTONES
 
@@ -83,8 +84,8 @@
 
 ## HANDOVER
 
-- Stopped at: Phase 5 (Module design, M7) approved on 2026-12-10 for Web App, Game Server, and Release Package; M7 tasks T-55 to T-68 are appended and committed.
-- Next step: Start Phase 6 (Tests) for M7 by writing failing tests for T-55 to T-68, updating TESTING.md with the M7 test layout and expected-red set, and running the testing reviewer.
+- Stopped at: Phase 6 (Tests, M7) approved on 2026-12-10. The M7 test run is 1056 Vitest tests with 1027 passing and 29 expected-red failing, plus 240 Playwright cases with 236 passing and 4 expected-red failing. The Phase 6 tests, stubs, TESTING.md, MODULES/release-package.md, and TASKS.md are committed.
+- Next step: Start Phase 7 (Implementation) for M7 by implementing T-55 to T-68 until every expected-red test passes, then run the full check and the implementation reviewer.
 
 ## TASK LIST
 

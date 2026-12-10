@@ -92,6 +92,16 @@ export class HighScoresStore {
   }
 
   /**
+   * Streams stored results best first, with one JOIN to the player at position 0, so a leaderboard
+   * can stop as soon as it has enough readable results.
+   */
+  /* eslint-disable @typescript-eslint/no-unused-vars -- Phase 6 stub keeps the Phase 5 signature */
+  iterateTopResults(_gameId: string, _category: string | null): IterableIterator<StoredGameResult> {
+    throw new Error('Not implemented');
+  }
+  /* eslint-enable @typescript-eslint/no-unused-vars */
+
+  /**
    * Every result whose first stored player is this player. A legacy result that names several
    * players belongs to the first one only, because the application boundary names one player.
    */
