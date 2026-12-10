@@ -399,7 +399,7 @@
   - Component: Game Server
   - Unit tests: start-game-server: `createShutdownHandler` logs the signal, closes the server once, and exits 0 after a clean close; start-game-server: `createShutdownHandler` logs the close error and exits 1 when closing rejects, without an unhandled rejection; start-game-server: `createShutdownHandler` ignores a second signal while the first shutdown is still running
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-63: Normalize CRLF and scan tracked .env contents in release-check
+- [x] T-63: Normalize CRLF and scan tracked .env contents in release-check
   - Milestone: M7
   - Component: Release Package
   - Unit tests: release-check: reports the path of a tracked `.env` and also reports a secret-like assignment or private key block inside it, while a tracked `.env` with only non-secret settings reports only its path; release-check: accepts CRLF Dockerfile, compose, guide, package, licence, and example settings text, and finds a secret-like assignment in a CRLF tracked file

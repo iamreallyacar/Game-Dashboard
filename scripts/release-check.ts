@@ -10,6 +10,11 @@ export interface TrackedFile {
   readonly content: string;
 }
 
+/** Reads CRLF text the same as LF text, so a Windows checkout is checked the same way. */
+function normalizeLineEndings(text: string): string {
+  return text.replaceAll('\r\n', '\n');
+}
+
 const NODE_24_IMAGE = /^node:24(?:-|$)/;
 
 interface NamedSetting {
@@ -214,6 +219,9 @@ export function checkContainerRelease(
   composeFile: string,
   guide: string,
 ): readonly string[] {
+  dockerfile = normalizeLineEndings(dockerfile);
+  composeFile = normalizeLineEndings(composeFile);
+  guide = normalizeLineEndings(guide);
   const problems: string[] = [];
 
   const baseImages = readBaseImages(dockerfile);
@@ -299,6 +307,8 @@ function requiresNode24(engineRange: string): boolean {
 
 /** Checks the root package and guide against the direct-install route. */
 export function checkDirectInstallRelease(packageJson: string, guide: string): readonly string[] {
+  packageJson = normalizeLineEndings(packageJson);
+  guide = normalizeLineEndings(guide);
   const problems: string[] = [];
   const fields = readPackageReleaseFields(packageJson);
   if (fields === null) {
@@ -332,6 +342,7 @@ export function checkDirectInstallRelease(packageJson: string, guide: string): r
 
 /** Checks the licence file for the MIT grant, warranty disclaimer, and copyright holder. */
 export function checkLicence(licence: string): readonly string[] {
+  licence = normalizeLineEndings(licence);
   const problems: string[] = [];
   if (!/Permission is hereby granted/i.test(licence)) {
     problems.push('The licence is missing the MIT permission grant');
@@ -354,6 +365,7 @@ const SECRET_ASSIGNMENT = /^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*[:=]\s*(.+?)\s*
 
 /** Checks the tracked example settings for the four documented non-secret settings. */
 export function checkExampleSettings(exampleSettings: string): readonly string[] {
+  exampleSettings = normalizeLineEndings(exampleSettings);
   const problems: string[] = [];
   const seen = new Set<string>();
 
@@ -415,19 +427,20 @@ function isPlaceholderSecretValue(rawValue: string): boolean {
 }
 
 function findSecretProblemsInFile(file: TrackedFile): readonly string[] {
+  const problems: string[] = [];
   if (ENV_FILE_PATH.test(file.path) && !file.path.endsWith('.example')) {
-    return [`Tracked environment file ${file.path} may contain passwords or secrets`];
+    problems.push(`Tracked environment file ${file.path} may contain passwords or secrets`);
   }
+  const content = normalizeLineEndings(file.content);
   // Binary files cannot hold a readable assignment, and decoding them as text would only add noise.
-  if (file.content.includes('\u0000')) {
-    return [];
+  if (content.includes('\u0000')) {
+    return problems;
   }
 
-  const problems: string[] = [];
-  if (PRIVATE_KEY_BLOCK.test(file.content)) {
+  if (PRIVATE_KEY_BLOCK.test(content)) {
     problems.push(`Tracked file ${file.path} contains a private key block`);
   }
-  for (const line of file.content.split('\n')) {
+  for (const line of content.split('\n')) {
     const match = SECRET_ASSIGNMENT.exec(line);
     if (match === null) {
       continue;
@@ -439,7 +452,7 @@ function findSecretProblemsInFile(file: TrackedFile): readonly string[] {
     }
     problems.push(`Tracked file ${file.path} assigns a real value to ${key}`);
   }
-  if (CREDENTIAL_URL.test(file.content)) {
+  if (CREDENTIAL_URL.test(content)) {
     problems.push(`Tracked file ${file.path} contains a credential URL with an inline password`);
   }
   return problems;
