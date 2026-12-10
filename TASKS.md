@@ -384,7 +384,7 @@
   - Component: Web App
   - Unit tests: PlayPage.svelte: ignores an earlier open that finishes after a newer Reload or Try again so its save and save status never replace the newest request
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-60: Stop playing clips and scheduled tones when sound is muted
+- [x] T-60: Stop playing clips and scheduled tones when sound is muted
   - Milestone: M7
   - Component: Web App
   - Unit tests: sound-player: `setMuted(true)` stops every started clip and every scheduled tone, logs a stop failure and still stops the rest, and `setMuted(false)` lets the next sound play without resuming a stopped one; sound-player: forgets a source that ends on its own so a later mute stops only sounds still playing

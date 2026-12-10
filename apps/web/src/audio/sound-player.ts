@@ -87,6 +87,8 @@ export class SoundPlayer {
   readonly #environment: SoundPlayerEnvironment;
   readonly #clipBytes = new Map<string, Promise<ArrayBuffer>>();
   readonly #clipBuffers = new Map<string, Promise<AudioBuffer | null>>();
+  readonly #playingClips = new Set<AudioBufferSourceNode>();
+  readonly #scheduledTones = new Set<OscillatorNode>();
   #audioContext: AudioContext | null = null;
   #muted: boolean;
 
@@ -102,6 +104,9 @@ export class SoundPlayer {
   setMuted(muted: boolean): void {
     this.#muted = muted;
     this.#environment.storage.setItem(SOUND_MUTED_STORAGE_KEY, String(muted));
+    if (muted) {
+      this.#stopAllSounds();
+    }
   }
 
   /**
@@ -142,7 +147,11 @@ export class SoundPlayer {
       case 'tones': {
         const soundStartSeconds = audioContext.currentTime;
         for (const tone of sound.tones) {
-          playTone(audioContext, tone, soundStartSeconds);
+          const oscillator = playTone(audioContext, tone, soundStartSeconds);
+          this.#scheduledTones.add(oscillator);
+          oscillator.onended = () => {
+            this.#scheduledTones.delete(oscillator);
+          };
         }
         return [];
       }
@@ -174,11 +183,35 @@ export class SoundPlayer {
         const volume = audioContext.createGain();
         volume.gain.value = clip.gain;
         source.connect(volume).connect(audioContext.destination);
+        this.#playingClips.add(source);
+        source.onended = () => {
+          this.#playingClips.delete(source);
+        };
         source.start();
       })
       .catch((error: unknown) => {
         console.error(`Could not play the sound clip ${clip.url}.`, error);
       });
+  }
+
+  /** Stops everything still playing or waiting to start, so muting is immediate. */
+  #stopAllSounds(): void {
+    for (const source of this.#playingClips) {
+      try {
+        source.stop();
+      } catch (error) {
+        console.error('Could not stop a playing sound clip.', error);
+      }
+    }
+    this.#playingClips.clear();
+    for (const oscillator of this.#scheduledTones) {
+      try {
+        oscillator.stop(0);
+      } catch (error) {
+        console.error('Could not stop a scheduled tone.', error);
+      }
+    }
+    this.#scheduledTones.clear();
   }
 
   /** Resolves to null when the clip cannot be loaded; the reason has been logged once. */
@@ -233,7 +266,11 @@ function collectClipUrls(sounds: readonly Sound[]): Set<string> {
   return urls;
 }
 
-function playTone(audioContext: AudioContext, tone: Tone, soundStartSeconds: number): void {
+function playTone(
+  audioContext: AudioContext,
+  tone: Tone,
+  soundStartSeconds: number,
+): OscillatorNode {
   const startSeconds = soundStartSeconds + tone.startSeconds;
   const endSeconds = startSeconds + tone.fadeSeconds;
   const oscillator = new OscillatorNode(audioContext, {
@@ -247,6 +284,7 @@ function playTone(audioContext: AudioContext, tone: Tone, soundStartSeconds: num
   oscillator.connect(envelope).connect(audioContext.destination);
   oscillator.start(startSeconds);
   oscillator.stop(endSeconds);
+  return oscillator;
 }
 
 async function fetchClipBytesFromNetwork(url: string): Promise<ArrayBuffer> {
