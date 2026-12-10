@@ -29,16 +29,28 @@ export interface RunningGameServer {
  * Builds the one-shot signal handler that logs the signal, closes the server once, and exits 0
  * after a clean close or 1 when closing fails, without an unhandled rejection (SYS-34).
  */
-/* eslint-disable @typescript-eslint/no-unused-vars -- Phase 6 stub keeps the Phase 5 signature */
 export function createShutdownHandler(
-  _server: RunningGameServer,
-  _exit: (code: number) => void,
+  server: RunningGameServer,
+  exit: (code: number) => void,
 ): (signal: string) => void {
-  return () => {
-    throw new Error('Not implemented');
+  let shutdownStarted = false;
+  return (signal: string): void => {
+    if (shutdownStarted) {
+      return;
+    }
+    shutdownStarted = true;
+    server.app.log.info(`Received ${signal}, shutting down`);
+    server.close().then(
+      () => {
+        exit(0);
+      },
+      (error: unknown) => {
+        server.app.log.error(error);
+        exit(1);
+      },
+    );
   };
 }
-/* eslint-enable @typescript-eslint/no-unused-vars */
 
 export async function startGameServer(options: StartGameServerOptions): Promise<RunningGameServer> {
   const config = readConfig(options.env);

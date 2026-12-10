@@ -394,7 +394,7 @@
   - Component: Game Server
   - Unit tests: database/high-scores-store: `iterateTopResults` yields stored results in score order with earlier finish first, filters by category, names the first stored player on a legacy multi-player result, and skips a stored result with no player row; database/high-scores-store: `iterateTopResults` reads lazily, so stopping after the first result does not read the remaining rows; routes/high-score-routes: stops reading stored leaderboard results once `limit` readable results are collected, skipping unreadable results without reading later rows; routes/high-score-routes: keeps the full readable personal best read for a player while the leaderboard stops at its limit
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-62: Handle Game Server shutdown rejections cleanly
+- [x] T-62: Handle Game Server shutdown rejections cleanly
   - Milestone: M7
   - Component: Game Server
   - Unit tests: start-game-server: `createShutdownHandler` logs the signal, closes the server once, and exits 0 after a clean close; start-game-server: `createShutdownHandler` logs the close error and exits 1 when closing rejects, without an unhandled rejection; start-game-server: `createShutdownHandler` ignores a second signal while the first shutdown is still running
