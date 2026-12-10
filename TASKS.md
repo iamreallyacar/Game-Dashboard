@@ -369,7 +369,7 @@
   - Component: Web App
   - Unit tests: BlockGameSlots.svelte: gives each slot one label source, so the button's accessible name comes from the list item's `aria-label` through `aria-labelledby`, and carries no `data-select-handler` attribute
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-57: Cancel an off-board Block Game drag without toggling the slot
+- [x] T-57: Cancel an off-board Block Game drag without toggling the slot
   - Milestone: M7
   - Component: Web App
   - Unit tests: BlockGamePlayScreen.svelte: releases a dragged shape outside the board without selecting or deselecting its slot and without saving a move

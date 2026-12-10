@@ -48,11 +48,10 @@
   import { buildPlacementPreview, type PlacementPreview } from './placement-preview.js';
   import { PLACEMENT_REFUSAL_MESSAGES } from './placement-refusal-messages.js';
   import { createTimedList, createTimedValue, FEEDBACK_SHOW_MS } from '../timed-state.svelte.js';
+  import { isPastTapWobble } from './tap-wobble.js';
 
   const RETURNED_SLOT_SHOW_MS = 400;
   const CLEAR_EFFECT_SHOW_MS = POP_UP_LONGEST_MS;
-  // A finger tap wobbles by a pixel or two; a drag starts only after a real move.
-  const TOUCH_DRAG_SLOP_PX = 8;
 
   /** A shape on its way from a slot to the board. */
   interface ActiveDrag {
@@ -78,10 +77,8 @@
   }
 
   let gameState: GameState = $state.raw(readStoredState());
-  // A press starts a drag only once the pointer moves, so a tap can still select the slot.
+  // A press starts a drag only once the pointer moves past the tap wobble, so a tap still selects.
   let pendingDrag: ActiveDrag | null = null;
-  // Tells the release whether the press moved, so a slot tap and a drag are answered once each.
-  let pointerMoved = false;
   let drag: ActiveDrag | null = $state.raw(null);
   let selectedSlot = $state.raw<SlotSelection | null>(null);
   let focusedCell: BoardPosition | null = $state.raw(null);
@@ -198,13 +195,6 @@
     };
   }
 
-  function isPastTouchSlop(activeDrag: ActiveDrag, pointer: ScreenPoint): boolean {
-    return (
-      Math.hypot(pointer.x - activeDrag.pointerStart.x, pointer.y - activeDrag.pointerStart.y) >
-      TOUCH_DRAG_SLOP_PX
-    );
-  }
-
   function dragTo(activeDrag: ActiveDrag, pointer: ScreenPoint): ActiveDrag {
     const shapeTopLeft = {
       x: pointer.x - activeDrag.grabOffset.x,
@@ -244,17 +234,13 @@
       pointerStart: pointerOf(event),
     };
     pendingDrag = pickedUp;
-    pointerMoved = false;
     soundPlayer.play(BLOCK_GAME_SOUNDS.pickUp);
   }
 
   function handlePointerMove(event: PointerEvent): void {
     const pointer = pointerOf(event);
-    if (pendingDrag?.pointerId === event.pointerId || drag?.pointerId === event.pointerId) {
-      pointerMoved = true;
-    }
     if (drag === null && pendingDrag?.pointerId === event.pointerId) {
-      if (event.pointerType === 'touch' && !isPastTouchSlop(pendingDrag, pointer)) {
+      if (!isPastTapWobble(pendingDrag.pointerStart, pointer)) {
         return;
       }
       const startedDrag = pendingDrag;
@@ -270,24 +256,18 @@
 
   function handlePointerUp(event: PointerEvent): void {
     const pressedDrag = drag ?? pendingDrag;
-    const moved = pointerMoved;
-    pointerMoved = false;
     pendingDrag = null;
     if (pressedDrag?.pointerId !== event.pointerId) {
       return;
     }
     if (drag === null) {
-      // A touch press that moved less than the drag slop is still a tap the slot cannot answer.
-      if (moved) {
-        handleSelectSlot(pressedDrag.slotIndex);
-      }
+      // The press stayed inside the tap wobble, so BlockGameSlots answers it as its own tap.
       return;
     }
     const droppedDrag = dragTo(pressedDrag, pointerOf(event));
     drag = null;
     if (droppedDrag.target === null) {
-      // Released away from the board, so the press selects the slot instead of placing (SYS-20).
-      handleSelectSlot(droppedDrag.slotIndex);
+      // Released away from the board, so the drag is cancelled without selecting the slot (SYS-20).
       return;
     }
     const placed = placeShape(
@@ -303,13 +283,11 @@
   function cancelDrag(): void {
     pendingDrag = null;
     drag = null;
-    pointerMoved = false;
   }
 
   function handlePointerCancel(event: PointerEvent): void {
     if (pendingDrag?.pointerId === event.pointerId) {
       pendingDrag = null;
-      pointerMoved = false;
     }
     if (drag?.pointerId === event.pointerId) {
       cancelDrag();
