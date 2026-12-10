@@ -409,7 +409,7 @@
   - Component: Release Package
   - Unit tests: release-hygiene: reports every retired internal README path and one problem for a source file that still holds a retired `PS`, `PL`, `NG`, `BG`, or `DF` spec-ID comment; release-hygiene: accepts V3 IDs, prose, and a word that merely contains a retired prefix, and reports no problem for an empty tracked file list
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-65: Retire the seven legacy internal README files
+- [x] T-65: Retire the seven legacy internal README files
   - Milestone: M7
   - Component: Release Package
   - Unit tests: release-hygiene: the shipped tracked files contain no retired internal README path
