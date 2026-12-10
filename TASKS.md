@@ -2,8 +2,8 @@
 
 ## STATUS
 
-- Current phase: Phase 7 (Implementation)
-- Active milestone: M7
+- Current phase: Complete (all milestones M1 to M7 done)
+- Active milestone: None
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
   - Phase 1 (Requirements): 2026-12-03
@@ -30,6 +30,7 @@
   - Phase 7 (Implementation, M6): 2026-12-06
   - Phase 5 (Module design, M7): 2026-12-10
   - Phase 6 (Tests, M7): 2026-12-10
+  - Phase 7 (Implementation, M7): 2026-12-10
 
 ## MILESTONES
 
@@ -84,8 +85,8 @@
 
 ## HANDOVER
 
-- Stopped at: Phase 6 (Tests, M7) approved on 2026-12-10. The M7 test run is 1056 Vitest tests with 1027 passing and 29 expected-red failing, plus 240 Playwright cases with 236 passing and 4 expected-red failing. The Phase 6 tests, stubs, TESTING.md, MODULES/release-package.md, and TASKS.md are committed.
-- Next step: Start Phase 7 (Implementation) for M7 by implementing T-55 to T-68 until every expected-red test passes, then run the full check and the implementation reviewer.
+- Stopped at: Phase 7 (Implementation, M7) approved on 2026-12-10. All milestones M1 to M7 are complete. The M7 verification run has 213 Vitest files with 1056 passing tests and 240 passing Playwright cases, while build, typecheck, lint, and format:check pass. A fresh third-round implementation-reviewer returned PASS. All 7 legacy package README.md files are retired.
+- Next step: None, because every milestone is complete. A later hygiene follow-up may remove the undocumented `data-preview-handler` and `data-choose-handler` debug attributes in `apps/web/src/games/block-game/BlockGameBoard.svelte`, which are outside the M7 task list.
 
 ## TASK LIST
 
