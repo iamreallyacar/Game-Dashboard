@@ -24,7 +24,7 @@ export type TapOutcome =
     };
 
 /**
- * What tapping a cell does (NG-04 to NG-07): the first number is selected, tapping it again
+ * What tapping a cell does: the first number is selected, tapping it again
  * deselects it, and a second number tries a match with the first.
  */
 export function tapCell(

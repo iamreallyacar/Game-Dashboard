@@ -17,7 +17,7 @@
 
   interface Props {
     readonly cells: readonly BoardCell[];
-    /** Where the dragged or selected shape would land, or null when nothing is previewed (BG-07). */
+    /** Where the dragged or selected shape would land, or null when nothing is previewed. */
     readonly preview: PlacementPreview | null;
     /** The colour of the dragged or selected shape, used for its preview. */
     readonly previewColour: ShapeColour | null;
@@ -80,8 +80,8 @@
   }
 </script>
 
-<!-- A square board that is always fully on screen (BG-01, BG-02). The lines between cells are the
-     board background showing through the gaps (BG-03). While a shape is selected, every cell is a
+<!-- A square board that is always fully on screen. The lines between cells are the
+     board background showing through the gaps. While a shape is selected, every cell is a
      destination button; otherwise the board is one labelled image for screen readers. -->
 <div
   class="board"

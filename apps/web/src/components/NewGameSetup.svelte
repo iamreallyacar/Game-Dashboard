@@ -17,7 +17,7 @@
 
   const { game, slotNumber, onStarted, onCancel }: Props = $props();
 
-  // A new game asks for a player ID, then the game's options (PS-05, PS-06).
+  // A new game asks for a player ID, then the game's options.
   type Step =
     | { readonly kind: 'player' }
     | { readonly kind: 'options'; readonly playerId: string }

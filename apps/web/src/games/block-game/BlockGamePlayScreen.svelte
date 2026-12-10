@@ -95,7 +95,7 @@
   const reducedMotion = createReducedMotionPreference();
 
   const gameOver = $derived(isGameOver(gameState));
-  // Score and streak stay on screen during play (BG-16).
+  // Score and streak stay on screen during play.
   const statusFields: readonly DetailField[] = $derived([
     { label: 'Score', value: String(gameState.score) },
     { label: 'Streak', value: String(gameState.streak) },
@@ -297,7 +297,7 @@
   /**
    * Plays the game over sound alone when the placement ended the game, so two sounds never play on
    * top of each other. Returns the Chinese words of the line clear cheer, or null when none played.
-   */
+ */
   function playPlacementSound(clearedLineCount: number, nextState: GameState): string | null {
     if (isGameOver(nextState)) {
       return soundPlayer.play(BLOCK_GAME_SOUNDS.gameOver);
@@ -309,11 +309,11 @@
     );
   }
 
-  /** Shows a placement right away, then sends it to the server to be saved (PS-07). */
+  /** Shows a placement right away, then sends it to the server to be saved. */
   function placeShape(selection: SlotSelection, position: BoardPosition): boolean {
     const result = applyPlacement(gameState, selection.slotIndex, position.row, position.column);
     if (!result.accepted) {
-      // The shape goes back to its slot (BG-06).
+      // The shape goes back to its slot.
       returnedSlotIndex.show(selection.slotIndex);
       feedback.show(PLACEMENT_REFUSAL_MESSAGES[result.reason]);
       soundPlayer.play(BLOCK_GAME_SOUNDS.invalidDrop);
@@ -417,7 +417,7 @@
   />
 
   {#if gameOver}
-    <!-- Shown when none of the shapes left in the hand fits on the board (BG-19, BG-20). -->
+    <!-- Shown when none of the shapes left in the hand fits on the board. -->
     <GameOverPanel
       reason="None of your remaining shapes fits on the board."
       finalResult={`Final score ${String(gameState.score)} with ${String(gameState.linesCleared)} lines cleared`}

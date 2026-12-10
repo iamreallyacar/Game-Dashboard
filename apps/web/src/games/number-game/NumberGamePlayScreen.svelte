@@ -58,7 +58,7 @@
   const reducedMotion = createReducedMotionPreference();
 
   const gameOver = $derived(isGameOver(gameState));
-  // Score and stage stay on screen during play (NG-22, NG-24).
+  // Score and stage stay on screen during play.
   const statusFields: readonly DetailField[] = $derived([
     { label: 'Score', value: String(gameState.score) },
     { label: 'Stage', value: String(gameState.stage) },
@@ -69,7 +69,7 @@
     text: 'No pairs can see each other. Press Add Numbers.',
     tone: 'info',
   };
-  // The stuck warning stays until the player acts on it (NG-25). Other messages show over it.
+  // The stuck warning stays until the player acts on it. Other messages show over it.
   const shownMessage = $derived(feedback.current ?? (stuck ? STUCK_MESSAGE : null));
   const hintsAllowed = $derived(DIFFICULTY_PRESETS[gameState.difficulty].hintsPerStage !== 0);
 
@@ -107,12 +107,12 @@
   /**
    * Plays the sound of a move, or the game over sound alone when the move ended the game, so two
    * sounds never play on top of each other. Returns the Chinese words spoken in the sound, if any.
-   */
+ */
   function playMoveSound(nextState: GameState, moveSound: Sound): string | null {
     return soundPlayer.play(isGameOver(nextState) ? NUMBER_GAME_SOUNDS.gameOver : moveSound);
   }
 
-  /** Shows a move right away, then sends it to the server to be saved (PS-07). */
+  /** Shows a move right away, then sends it to the server to be saved. */
   function playMove(nextState: GameState, move: NumberGameMove): void {
     gameState = nextState;
     selectedIndex = null;
@@ -215,7 +215,7 @@
   />
 
   {#if gameOver}
-    <!-- Shown when no pair is left and Add Numbers is used up (NG-26, NG-27). -->
+    <!-- Shown when no pair is left and Add Numbers is used up. -->
     <GameOverPanel
       reason="No pairs are left and Add Numbers is used up."
       finalResult={`Final score ${String(gameState.score)} on stage ${String(gameState.stage)}`}

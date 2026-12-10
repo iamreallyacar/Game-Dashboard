@@ -8,7 +8,7 @@ const DEVICE_ID_PATTERN = /^[0-9a-f]{32}$/;
 
 /**
  * The random ID this browser sends so the server knows which device holds the lock on a save
- * (PS-18). It is made once and kept in local storage.
+ * It is made once and kept in local storage.
  */
 export function getDeviceId(storage: Storage = window.localStorage): string {
   const storedId = storage.getItem(DEVICE_ID_STORAGE_KEY);

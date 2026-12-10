@@ -1,7 +1,7 @@
 import { ApiError, describeError, NetworkError } from '../api/api-request.js';
 import type { SaveMoveOptions } from '../games/browser-game.js';
 
-/** What the player is told about saving (PS-08, PS-18). */
+/** What the player is told about saving. */
 export type SaveStatus =
   | { readonly kind: 'saved' }
   | { readonly kind: 'saving' }
@@ -11,8 +11,8 @@ export type SaveStatus =
   | { readonly kind: 'opened-elsewhere' }
   /**
    * The slot no longer holds this game, because it ended, was deleted, or a new game took the
-   * slot. Reloading would open a different game, so the player is sent elsewhere (PS-19, PS-20).
-   */
+   * slot. Reloading would open a different game, so the player is sent elsewhere.
+ */
   | { readonly kind: 'save-gone' }
   /** The server refused a move. The game must be reloaded from the server. */
   | { readonly kind: 'out-of-sync'; readonly message: string };
@@ -51,7 +51,7 @@ export class MoveSync {
   /**
    * `nextMoveNumber` is the move count the server gave when the save was opened. A move keeps its
    * number across retries, because the server may have applied it before the answer was lost.
-   */
+ */
   constructor(
     private readonly sendMove: SendMove,
     private nextMoveNumber: number,
@@ -77,7 +77,7 @@ export class MoveSync {
    * For when the game screen closes with moves still queued. The queued moves are still sent, so
    * leaving the page does not lose them, but nobody is left to read a status, so nothing more is
    * reported and the first failed send ends the sync instead of being retried.
-   */
+ */
   finishPendingMoves(): void {
     this.isFinishingUnwatched = true;
     if (this.retryTimer !== null) {

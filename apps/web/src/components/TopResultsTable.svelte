@@ -15,7 +15,6 @@
   const highScoresRequest = $derived(listHighScores(game.id, category));
 </script>
 
-<!-- PS-14 -->
 {#await highScoresRequest}
   <p>Loading high scores…</p>
 {:then highScores}

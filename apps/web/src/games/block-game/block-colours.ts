@@ -1,7 +1,7 @@
 import type { ShapeColour } from '@local/block-game';
 
 /**
- * The colour of each block colour index (BG-09). Mid tones that stand out against the light page
+ * The colour of each block colour index. Mid tones that stand out against the light page
  * background. Filled cells are also drawn raised, so colour is not the only thing that tells them
  * apart from empty cells.
  */

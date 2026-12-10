@@ -14,7 +14,7 @@
   const { pointsEarned, cheerWords, textCellShare, riseCells }: Props = $props();
 </script>
 
-<!-- Points that float up from a board cell, with the cheer words beside them (PL-18, PL-20). The
+<!-- Points that float up from a board cell, with the cheer words beside them. The
      element around it places it on the board and must set --cell-pitch, the size of one cell. -->
 <span
   class="pop-up"
@@ -89,7 +89,7 @@
     }
   }
 
-  /* Without movement the points and the words only fade in and out (PL-20). */
+  /* Without movement the points and the words only fade in and out. */
   @media (prefers-reduced-motion: reduce) {
     .points {
       animation-name: fade;

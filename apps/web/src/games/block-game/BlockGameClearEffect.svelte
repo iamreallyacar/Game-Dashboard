@@ -11,7 +11,7 @@
   const { effect, reducedMotion }: Props = $props();
 </script>
 
-<!-- Placed over the board cells, which must be its nearest size container (BG-17). -->
+<!-- Placed over the board cells, which must be its nearest size container. -->
 {#each effect.clearedCells as cell (`${String(cell.row)}-${String(cell.column)}`)}
   <!-- Under reduced motion the cleared cells hold a still highlight instead of a moving flash. -->
   <span
@@ -72,7 +72,7 @@
     animation: fade 0.45s ease-out;
   }
 
-  /* Without movement the cells only fade out (PL-20). */
+  /* Without movement the cells only fade out. */
   @media (prefers-reduced-motion: reduce) {
     .flash {
       animation-name: fade;

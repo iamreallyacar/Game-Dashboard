@@ -1,4 +1,4 @@
-/** Reports whether the device asks for reduced motion (PL-20). */
+/** Reports whether the device asks for reduced motion. */
 export function createReducedMotionPreference(): {
   readonly reduced: boolean;
   dispose(): void;

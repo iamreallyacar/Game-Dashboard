@@ -153,7 +153,7 @@
   onpointercancel={handleWindowPointerCancel}
 />
 
-<!-- The three shapes waiting to be placed sit under the board (BG-04). -->
+<!-- The three shapes waiting to be placed sit under the board. -->
 <ul
   class="slots"
   aria-label="Shapes to place"

@@ -28,7 +28,7 @@
   }
 </script>
 
-<!-- PS-01, PS-05: pick an existing player ID or create a new one. -->
+<!-- pick an existing player ID or create a new one. -->
 <section class="stack">
   <h3>Pick your player ID</h3>
   {#await playersRequest}

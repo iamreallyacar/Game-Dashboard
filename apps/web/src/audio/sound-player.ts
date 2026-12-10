@@ -80,8 +80,8 @@ const TONE_ATTACK_SECONDS = 0.015;
 const SILENT_GAIN = 0.0001;
 
 /**
- * Plays tones made in the browser and recorded clips (PL-18). The mute choice is kept in local
- * storage, so it stays on this device only (PL-19).
+ * Plays tones made in the browser and recorded clips. The mute choice is kept in local
+ * storage, so it stays on this device only.
  */
 export class SoundPlayer {
   readonly #environment: SoundPlayerEnvironment;
@@ -112,7 +112,7 @@ export class SoundPlayer {
   /**
    * Starts fetching every clip inside the sounds, so the first play is not silent. Fetching needs
    * no audio context, so it is safe before the first tap. Decoding waits for the first play.
-   */
+ */
   preload(sounds: readonly Sound[]): void {
     for (const url of collectClipUrls(sounds)) {
       this.#fetchClipBytes(url).catch((error: unknown) => {
@@ -124,7 +124,7 @@ export class SoundPlayer {
   /**
    * Returns the words spoken in the clips that were picked to play, or null when the sound has no
    * spoken words or sound is muted, so a screen can show the words it is playing.
-   */
+ */
   play(sound: Sound): string | null {
     if (this.#muted) {
       return null;

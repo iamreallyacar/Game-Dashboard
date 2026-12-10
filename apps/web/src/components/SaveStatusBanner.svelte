@@ -14,7 +14,7 @@
   const dashboardPath = routePath({ page: 'dashboard' });
 </script>
 
-<!-- Saving problems are always shown and never hidden away (PS-08, PS-18). -->
+<!-- Saving problems are always shown and never hidden away. -->
 {#if status.kind === 'retrying'}
   <div class="banner warning" role="alert">
     <p>Your last move could not be saved: {status.message}</p>

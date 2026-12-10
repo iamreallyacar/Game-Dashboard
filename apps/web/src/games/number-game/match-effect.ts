@@ -1,7 +1,7 @@
 import type { BoardPosition } from '../board-position.js';
 
 /**
- * What the board shows for a moment after a pair is cleared (NG-30). Positions are taken from the
+ * What the board shows for a moment after a pair is cleared. Positions are taken from the
  * board before the match, so a burst still shows where a removed row used to be.
  */
 export interface MatchEffect {

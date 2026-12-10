@@ -414,7 +414,7 @@
   - Component: Release Package
   - Unit tests: release-hygiene: the shipped tracked files contain no retired internal README path
   - Done when: listed unit tests pass, no reference to a retired README remains, and all previously passing tests still pass
-- [ ] T-66: Remove retired legacy spec-ID comments from the Web App
+- [x] T-66: Remove retired legacy spec-ID comments from the Web App
   - Milestone: M7
   - Component: Release Package
   - Unit tests: release-hygiene: the shipped Web App source files contain no retired legacy spec-ID comment

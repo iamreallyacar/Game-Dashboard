@@ -19,7 +19,7 @@
   }: Props = $props();
 </script>
 
-<!-- Shown in place of a game's controls when the game has ended (PS-12). -->
+<!-- Shown in place of a game's controls when the game has ended. -->
 <section class="panel stack" aria-live="polite">
   <h2>Game over</h2>
   <p>{reason}</p>

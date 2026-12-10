@@ -34,7 +34,7 @@ export interface PlayScreenProps {
   readonly dashboardPath: string;
 }
 
-/** What every game gives the browser app (PL-05). The game id must match the server module. */
+/** What every game gives the browser app. The game id must match the server module. */
 interface BrowserGameBase {
   readonly id: string;
   readonly name: string;

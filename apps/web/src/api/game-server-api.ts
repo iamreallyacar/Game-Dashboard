@@ -28,7 +28,7 @@ function slotPath(gameId: string, slotNumber: number): string {
 
 /**
  * Names one game in one slot. The server refuses a save id that no longer matches the slot with
- * the error 'save-gone', so a stale page never reaches a newer game in the same slot (PS-19).
+ * the error 'save-gone', so a stale page never reaches a newer game in the same slot.
  */
 export interface SaveAddress {
   readonly gameId: string;
@@ -90,7 +90,7 @@ export async function startGame(request: StartGameRequest): Promise<OpenedSave> 
   );
 }
 
-/** Loads a save and moves its lock to this device (PS-18). */
+/** Loads a save and moves its lock to this device. */
 export async function openSave(address: SaveAddress): Promise<OpenedSave> {
   return requestJson(
     { method: 'POST', path: `${savePath(address)}/open`, deviceId: getDeviceId() },

@@ -1,6 +1,6 @@
 import type { BoardPosition } from '../board-position.js';
 
-/** What the board shows for a moment after lines are cleared (BG-17). */
+/** What the board shows for a moment after lines are cleared. */
 export interface ClearEffect {
   /** Tells apart effects that are on screen at the same time. */
   readonly id: number;

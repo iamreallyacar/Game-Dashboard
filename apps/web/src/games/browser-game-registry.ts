@@ -1,4 +1,4 @@
-/** Holds every game the dashboard lists, looked up by game id (PL-05). */
+/** Holds every game the dashboard lists, looked up by game id. */
 export class BrowserGameRegistry<Game extends { readonly id: string }> {
   private readonly gamesById = new Map<string, Game>();
 

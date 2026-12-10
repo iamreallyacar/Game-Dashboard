@@ -18,7 +18,6 @@
   }
 </script>
 
-<!-- PS-15 -->
 {#await personalBestsRequest}
   <p>Loading personal bests…</p>
 {:then personalBests}

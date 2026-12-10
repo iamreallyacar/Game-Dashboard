@@ -9,7 +9,7 @@
   const { games }: Props = $props();
 </script>
 
-<!-- PL-01, PL-02: every registered game with its name and description. -->
+<!-- every registered game with its name and description. -->
 <h1>Games</h1>
 <ul class="game-list">
   {#each games as game (game.id)}

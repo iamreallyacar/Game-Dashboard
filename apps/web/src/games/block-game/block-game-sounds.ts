@@ -19,7 +19,7 @@ const BELL_RING_SECONDS = 0.8;
 
 export type BlockGameSoundName = 'pickUp' | 'place' | 'invalidDrop' | 'gameOver';
 
-/** The Block Game sound for each event that always sounds the same (BG-18). */
+/** The Block Game sound for each event that always sounds the same. */
 export const BLOCK_GAME_SOUNDS: Readonly<Record<BlockGameSoundName, Sound>> = {
   pickUp: toneSound([
     {
@@ -40,7 +40,7 @@ export const BLOCK_GAME_SOUNDS: Readonly<Record<BlockGameSoundName, Sound>> = {
 
 /**
  * The line clear sound: a random cheer over a rising run of bells, one more for each extra line and for a
- * streak of 2 or more, so bigger clears sound bigger (BG-17, BG-18).
+ * streak of 2 or more, so bigger clears sound bigger.
  */
 export function lineClearSound(clearedLineCount: number, streak: number): Sound {
   const streakBonus = streak >= 2 ? 1 : 0;

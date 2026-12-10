@@ -10,7 +10,7 @@ import {
 } from '@local/block-game';
 import type { DropTarget } from './drop-target.js';
 
-/** What the board shows while a shape is dragged over it (BG-07). */
+/** What the board shows while a shape is dragged over it. */
 export interface PlacementPreview {
   /** The cells the shape's blocks would land on. */
   readonly coveredCellIndexes: readonly CellIndex[];

@@ -16,7 +16,7 @@
     readonly width: number;
     readonly selectedIndex: CellIndex | null;
     readonly hintPair: CellPair | null;
-    /** The two cells of a wrong match, which shake briefly (NG-07). */
+    /** The two cells of a wrong match, which shake briefly. */
     readonly rejectedPair: CellPair | null;
     readonly matchEffects: readonly MatchEffect[];
     readonly reducedMotion: boolean;
@@ -47,8 +47,8 @@
   }
 </script>
 
-<!-- The board grows downwards without a limit and the page scrolls with it (NG-03).
-     The lines between cells are the board background showing through the gaps (NG-29). -->
+<!-- The board grows downwards without a limit and the page scrolls with it.
+     The lines between cells are the board background showing through the gaps. -->
 <div class="board" style:--board-width={width} style:--grid-line="{String(BOARD_GRID_LINE_PX)}px">
   {#each cells as cell, index (index)}
     {#if cell === null}

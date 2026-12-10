@@ -15,7 +15,7 @@ const BELL_RING_SECONDS = 0.9;
 export type NumberGameSoundName =
   'select' | 'matchShout' | 'wrongMatch' | 'addNumbers' | 'hint' | 'stageClear' | 'gameOver';
 
-/** The Number Game sound for each event (NG-31). */
+/** The Number Game sound for each event. */
 export const NUMBER_GAME_SOUNDS: Readonly<Record<NumberGameSoundName, Sound>> = {
   select: toneSound([
     { frequencyHz: 440, waveform: 'sine', peakGain: 0.15, startSeconds: 0, fadeSeconds: 0.07 },

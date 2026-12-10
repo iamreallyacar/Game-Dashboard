@@ -4,7 +4,7 @@
   interface Props {
     readonly addNumbersLeft: number;
     readonly hintsLeft: HintAllowance;
-    /** False when the difficulty gives no hints at all, which hides the hint button (DF-03). */
+    /** False when the difficulty gives no hints at all, which hides the hint button. */
     readonly hintsAllowed: boolean;
     /** True while a hint is on screen, so a second press does not use up another hint. */
     readonly hintShown: boolean;
@@ -20,7 +20,7 @@
   );
 </script>
 
-<!-- Add Numbers sits below the board and shows its uses left (NG-16, NG-19). -->
+<!-- Add Numbers sits below the board and shows its uses left. -->
 <div class="action-bar">
   <button
     type="button"

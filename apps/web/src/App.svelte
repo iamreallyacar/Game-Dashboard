@@ -25,7 +25,7 @@
 </script>
 
 <header class="site-header">
-  <!-- Every page links back to the dashboard (PL-03). -->
+  <!-- Every page links back to the dashboard. -->
   <a class="site-title" href="/">Game Dashboard</a>
   <SoundToggle />
 </header>

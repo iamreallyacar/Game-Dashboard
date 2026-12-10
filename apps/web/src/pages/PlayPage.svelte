@@ -29,7 +29,7 @@
   // Every open gets a number, so an earlier answer that arrives late cannot replace a newer one.
   let latestOpenSequence = 0;
 
-  /** Loads the save from the server, which also locks it to this device (PS-18). */
+  /** Loads the save from the server, which also locks it to this device. */
   async function openGame(): Promise<OpenedGame | null> {
     const sequence = ++latestOpenSequence;
     currentSync?.stop();
