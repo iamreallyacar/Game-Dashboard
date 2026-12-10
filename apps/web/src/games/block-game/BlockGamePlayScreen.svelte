@@ -330,7 +330,12 @@
       );
     }
     gameState = result.state;
-    saveMove(placementMoveFor(selection, position));
+    const move = placementMoveFor(selection, position);
+    if (isGameOver(result.state)) {
+      saveMove(move, { endsGame: true });
+    } else {
+      saveMove(move);
+    }
     return true;
   }
 

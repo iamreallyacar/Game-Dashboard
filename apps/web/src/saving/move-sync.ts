@@ -33,8 +33,14 @@ function isWorthRetrying(error: unknown): boolean {
  * applies each move to the state left by the one before. The browser has already applied the
  * moves, so the player keeps playing while saves are on their way.
  */
+interface PendingMove {
+  readonly move: unknown;
+  /** A game-ending move frees the save slot on the server, which changes how save-gone is read. */
+  readonly endsGame: boolean;
+}
+
 export class MoveSync {
-  private readonly pendingMoves: unknown[] = [];
+  private readonly pendingMoves: PendingMove[] = [];
   private isSending = false;
   private isStopped = false;
   private isFinishingUnwatched = false;
@@ -57,12 +63,11 @@ export class MoveSync {
     return this.pendingMoves.length > 0;
   }
 
-  /* eslint-disable-next-line @typescript-eslint/no-unused-vars -- Phase 6 keeps the Phase 5 signature */
-  saveMove(move: unknown, _options?: SaveMoveOptions): void {
+  saveMove(move: unknown, options?: SaveMoveOptions): void {
     if (this.isStopped || this.isFinishingUnwatched) {
       return;
     }
-    this.pendingMoves.push(move);
+    this.pendingMoves.push({ move, endsGame: options?.endsGame === true });
     if (!this.isSending && this.retryTimer === null) {
       void this.sendNextMove();
     }
@@ -107,8 +112,8 @@ export class MoveSync {
   }
 
   private async sendNextMove(): Promise<void> {
-    const [move] = this.pendingMoves;
-    if (this.isStopped || move === undefined) {
+    const [pending] = this.pendingMoves;
+    if (this.isStopped || pending === undefined) {
       return;
     }
     this.isSending = true;
@@ -116,10 +121,10 @@ export class MoveSync {
       this.setStatus({ kind: 'saving' });
     }
     try {
-      await this.sendMove(move, this.nextMoveNumber);
+      await this.sendMove(pending.move, this.nextMoveNumber);
     } catch (error) {
       this.isSending = false;
-      this.handleFailedSave(error);
+      this.handleFailedSave(error, pending);
       return;
     }
     this.isSending = false;
@@ -136,7 +141,7 @@ export class MoveSync {
     await this.sendNextMove();
   }
 
-  private handleFailedSave(error: unknown): void {
+  private handleFailedSave(error: unknown, pending: PendingMove): void {
     if (this.isStopped) {
       return;
     }
@@ -154,11 +159,30 @@ export class MoveSync {
       }, delay);
       return;
     }
+    if (error instanceof ApiError && error.errorCode === 'save-gone') {
+      // A retried game-ending move may already have ended the game and freed the slot, so the
+      // missing save means it was saved, not that this device lost the game.
+      if (pending.endsGame && this.failedAttempts > 0) {
+        this.failedAttempts = 0;
+        this.pendingMoves.shift();
+        this.nextMoveNumber++;
+        if (this.hasStopped()) {
+          return;
+        }
+        if (this.pendingMoves.length === 0) {
+          this.setStatus({ kind: 'saved' });
+          return;
+        }
+        void this.sendNextMove();
+        return;
+      }
+      this.stop();
+      this.setStatus({ kind: 'save-gone' });
+      return;
+    }
     this.stop();
     if (error instanceof ApiError && error.errorCode === 'opened-elsewhere') {
       this.setStatus({ kind: 'opened-elsewhere' });
-    } else if (error instanceof ApiError && error.errorCode === 'save-gone') {
-      this.setStatus({ kind: 'save-gone' });
     } else {
       this.setStatus({ kind: 'out-of-sync', message: describeError(error) });
     }

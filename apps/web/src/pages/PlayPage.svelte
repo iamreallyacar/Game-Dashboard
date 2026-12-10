@@ -85,8 +85,8 @@
     <div inert={savingStopped}>
       <PlayScreen
         storedState={save.state}
-        saveMove={(move) => {
-          sync.saveMove(move);
+        saveMove={(move, options) => {
+          sync.saveMove(move, options);
         }}
         newGamePath={routePath({ page: 'game', gameId: game.id })}
         dashboardPath={routePath({ page: 'dashboard' })}

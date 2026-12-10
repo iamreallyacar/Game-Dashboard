@@ -117,7 +117,11 @@
     gameState = nextState;
     selectedIndex = null;
     hintPair = null;
-    saveMove(move);
+    if (isGameOver(nextState)) {
+      saveMove(move, { endsGame: true });
+    } else {
+      saveMove(move);
+    }
   }
 
   function handleTap(index: CellIndex): void {

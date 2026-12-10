@@ -374,7 +374,7 @@
   - Component: Web App
   - Unit tests: BlockGamePlayScreen.svelte: releases a dragged shape outside the board without selecting or deselecting its slot and without saving a move
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-58: Treat a retried final game-over move as saved after save-gone
+- [x] T-58: Treat a retried final game-over move as saved after save-gone
   - Milestone: M7
   - Component: Web App
   - Unit tests: move-sync: treats `save-gone` on a retried game-ending move as saved, drops the move, reports `saved`, and leaves the game over panel usable; move-sync: reports `save-gone` for a game-ending move that receives it on its first attempt and for a move that does not end the game on any attempt; BlockGamePlayScreen.svelte: passes the placement move that ends the game to `saveMove` with `endsGame: true`; NumberGamePlayScreen.svelte: passes the move that ends the game to `saveMove` with `endsGame: true`
