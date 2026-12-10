@@ -6,7 +6,7 @@ export interface ShapeCell {
   readonly columnOffset: number;
 }
 
-/** One entry of the shape catalogue, in the fixed orientation it is dealt in (BG-08, BG-09). */
+/** One entry of the shape catalogue, in the fixed orientation it is dealt in. */
 export interface BlockShape {
   readonly id: ShapeId;
   readonly cells: readonly ShapeCell[];
@@ -17,7 +17,7 @@ export interface BlockShape {
   readonly colour: ShapeColour;
   /** Chance of being dealt at the start of a game, relative to the other shapes. A whole number of 1 or more. */
   readonly startingWeight: number;
-  /** Chance of being dealt once the weights have finished moving (BG-10). A whole number of 1 or more. */
+  /** Chance of being dealt once the weights have finished moving. A whole number of 1 or more. */
   readonly lateWeight: number;
 }
 
@@ -31,7 +31,7 @@ interface ShapeDefinition {
 }
 
 // Every shape the game can deal, each orientation as its own entry. The two weights are the one
-// place to tune how often each shape appears (BG-09, BG-10): a game starts on the starting weights
+// place to tune how often each shape appears: a game starts on the starting weights
 // and moves to the late weights over the first placements.
 // Ids are stored in saved games, so never rename or remove one that has shipped.
 const SHAPE_DEFINITIONS = [

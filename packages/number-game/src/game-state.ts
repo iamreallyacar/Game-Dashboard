@@ -2,7 +2,7 @@ import type { Cell } from './cell.js';
 import type { DifficultyId, HintAllowance } from './difficulty.js';
 import type { RandomState } from '@local/seeded-random';
 
-/** The board is always this many cells wide and starts this many rows tall (NG-01, NG-02). */
+/** The board is always this many cells wide and starts this many rows tall. */
 export const BOARD_WIDTH = 10;
 
 /** Position of a cell in reading order, starting at 0 for row 1 column 1. */
@@ -16,7 +16,7 @@ export interface GameState {
   /**
    * Every cell in reading order. The length is always a whole number of rows, so the last row is
    * padded with empty cells after Add Numbers. The board always holds at least one number.
-   */
+ */
   readonly cells: readonly Cell[];
   readonly score: number;
   /** Current stage, starting at 1. */

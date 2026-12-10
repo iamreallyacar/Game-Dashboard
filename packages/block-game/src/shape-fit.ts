@@ -7,7 +7,7 @@ export type FitRefusal = 'out-of-bounds' | 'cell-occupied';
 
 /**
  * Says why a shape cannot go with the top-left of its bounding box at the given row and column,
- * or gives null when it fits (BG-06). A block off the board is reported before an occupied cell.
+ * or gives null when it fits. A block off the board is reported before an occupied cell.
  */
 export function findFitProblem(
   board: BoardGrid,
@@ -84,7 +84,7 @@ export function fillShape(
 }
 
 /**
- * The rows and columns that placing the shape would fill and clear, for a drag preview (BG-07).
+ * The rows and columns that placing the shape would fill and clear, for a drag preview.
  * Throws if the shape does not fit, so check `shapeFitsAt` first.
  */
 export function linesClearedByPlacement(

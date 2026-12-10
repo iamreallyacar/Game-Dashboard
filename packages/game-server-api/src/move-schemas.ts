@@ -9,7 +9,7 @@ export const moveRequestSchema = Type.Object(
      * Counts the moves already applied to this save, so the first move of a save is 0. The browser
      * sends the same number again when an answer was lost, and the server then knows not to apply
      * the move twice.
-     */
+ */
     moveNumber: Type.Integer({ minimum: 0 }),
   },
   { additionalProperties: false },

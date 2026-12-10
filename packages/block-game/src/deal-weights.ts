@@ -1,6 +1,6 @@
 import type { BlockShape } from './shape-catalogue.js';
 
-/** Number of placed shapes after which every shape has reached its late weight (BG-10). */
+/** Number of placed shapes after which every shape has reached its late weight. */
 export const WEIGHT_RAMP_PLACEMENTS = 200;
 
 /**

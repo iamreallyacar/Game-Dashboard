@@ -12,7 +12,7 @@ export interface PlacedAndCleared {
   readonly clearedCellIndexes: readonly CellIndex[];
 }
 
-/** Fills the shape in and clears every full row and column (BG-11). Throws if the shape does not fit. */
+/** Fills the shape in and clears every full row and column. Throws if the shape does not fit. */
 export function placeAndClearLines(
   board: BoardGrid,
   shapeId: ShapeId,

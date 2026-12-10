@@ -78,10 +78,10 @@ function assertCanEvenOut(oddGroupCount: number, slotsLeft: number): void {
 }
 
 /**
- * Builds one set of numbers to add after the last number of the board (NG-36). Numbers are chosen
- * in placement order from the digits still on the board (NG-33). Once the odd pair groups need
+ * Builds one set of numbers to add after the last number of the board. Numbers are chosen
+ * in placement order from the digits still on the board. Once the odd pair groups need
  * every number left, only digits from odd groups are allowed, which leaves every group even
- * (NG-34) without a fix-up pass. Each number is aimed with the given chance. When the set is
+ * without a fix-up pass. Each number is aimed with the given chance. When the set is
  * larger than the count of odd groups, the first number pairs with the last number of the board.
  */
 export function buildAddedNumbersCandidate(

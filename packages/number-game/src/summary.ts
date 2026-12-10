@@ -2,7 +2,7 @@ import { findUnknownField, isWholeNumberAtLeast, readStoredFields } from '@local
 import { DIFFICULTY_IDS, isDifficultyId, type DifficultyId } from './difficulty.js';
 import type { GameState } from './game-state.js';
 
-/** Shown next to a save slot or a high score (PS-09, PS-13). Stored as JSON with high scores. */
+/** Shown next to a save slot or a high score. Stored as JSON with high scores. */
 // A type instead of an interface, because only a type can be passed where the server expects a
 // plain record of strings and numbers.
 // eslint-disable-next-line @typescript-eslint/consistent-type-definitions

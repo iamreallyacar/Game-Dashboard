@@ -30,7 +30,7 @@ interface GroupAssignment {
   /**
    * Per planned pair and group, at plannedPairIndex * GROUP_COUNT + group: how many of the cells
    * it sees at the start belong to planned pairs in that group.
-   */
+ */
   readonly visibleCellsInGroup: number[];
   readonly useOfGroup: number[];
   readonly groupLimit: number;
@@ -181,7 +181,7 @@ function improveGroups(
 }
 
 /**
- * Gives the two cells of every planned pair numbers that pair (NG-35), choosing the pair group of
+ * Gives the two cells of every planned pair numbers that pair, choosing the pair group of
  * each planned pair so that few unplanned pairs see each other on the starting board. The search
  * stops once at most the allowed count of unplanned pairs is left, which lets the caller aim for a
  * count of opening pairs.

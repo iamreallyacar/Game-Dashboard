@@ -17,7 +17,7 @@ export const PAIR_GROUP_LEADERS: readonly Digit[] = [1, 2, 3, 4, 5];
 
 /**
  * The pair groups (1 and 9, 2 and 8, 3 and 7, 4 and 6, and 5 alone) that hold an odd count of
- * numbers in the given cells. A board can only be cleared completely when this list is empty (NG-34).
+ * numbers in the given cells. A board can only be cleared completely when this list is empty.
  */
 export function pairGroupsWithOddCount(cells: readonly Cell[]): Digit[][] {
   return PAIR_GROUP_LEADERS.map(pairPartners).filter(

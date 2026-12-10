@@ -7,7 +7,7 @@ export type HintResult =
   | { readonly accepted: true; readonly state: GameState; readonly pair: CellPair }
   | { readonly accepted: false; readonly reason: HintRefusal };
 
-/** Uses one hint to reveal a valid pair (DF-03). A hint is not used up when no pair exists. */
+/** Uses one hint to reveal a valid pair. A hint is not used up when no pair exists. */
 export function applyHint(state: GameState): HintResult {
   if (state.hintsLeft !== 'unlimited' && state.hintsLeft <= 0) {
     return { accepted: false, reason: 'no-hints-left' };

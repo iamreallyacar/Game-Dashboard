@@ -2,16 +2,16 @@ import type { RandomState } from '@local/seeded-random';
 import type { BoardCell } from './board-cell.js';
 import type { ShapeId } from './shape-catalogue.js';
 
-/** The board is always this many rows and columns (BG-01). */
+/** The board is always this many rows and columns. */
 export const BOARD_SIZE = 10;
 
-/** Every hand has exactly this many shapes (BG-04). */
+/** Every hand has exactly this many shapes. */
 export const SLOT_COUNT = 3;
 
 /**
  * The shape in each slot, in slot order. A slot is null once its shape is placed, until the next
  * hand. A state always has at least one filled slot, because the next hand is dealt as soon as the
- * last shape of a hand is placed (BG-13).
+ * last shape of a hand is placed.
  */
 export type ShapeSlots = readonly [ShapeId | null, ShapeId | null, ShapeId | null];
 

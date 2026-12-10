@@ -1,4 +1,4 @@
-// Starting values from BG-14 and BG-15, to be tuned after playtesting.
+// Starting values, to be tuned after playtesting.
 const PLACED_CELL_POINTS = 1;
 const LINE_CLEAR_POINTS = 10;
 

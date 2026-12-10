@@ -1,4 +1,3 @@
-// The values from NG-23.
 export const MATCH_POINTS = 10;
 export const EMPTY_ROW_POINTS = 50;
 const STAGE_CLEAR_POINTS_PER_STAGE = 500;

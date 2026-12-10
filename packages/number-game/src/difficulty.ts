@@ -7,12 +7,12 @@ export type HintAllowance = number | 'unlimited';
 export interface DifficultyPreset {
   readonly addNumbersUsesPerStage: number;
   readonly hintsPerStage: HintAllowance;
-  /** The count of pairs with line of sight a starting board aims for (NG-35, DF-04). */
+  /** The count of pairs with line of sight a starting board aims for. */
   readonly startingOpenPairsRange: { readonly min: number; readonly max: number };
   /**
    * Chance that each step of a planned solution prefers a match that is blocked on the starting
    * board. A higher chance gives fewer opening pairs and longer chains.
-   */
+ */
   readonly startingBoardChainChance: number;
 }
 

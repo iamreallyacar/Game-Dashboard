@@ -6,7 +6,7 @@ export function anySlotShapeFits(state: Pick<GameState, 'cells' | 'slots'>): boo
   return state.slots.some((shapeId) => shapeId !== null && shapeFitsAnywhere(state, shapeId));
 }
 
-/** The game is over when none of the shapes left in the hand fits anywhere on the board (BG-19). */
+/** The game is over when none of the shapes left in the hand fits anywhere on the board. */
 export function isGameOver(state: Pick<GameState, 'cells' | 'slots'>): boolean {
   return !anySlotShapeFits(state);
 }

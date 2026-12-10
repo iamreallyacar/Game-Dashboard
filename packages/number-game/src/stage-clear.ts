@@ -6,7 +6,7 @@ import { generateStageBoard } from './stage-board.js';
 
 /**
  * Called once the board has no numbers left: adds the stage clear bonus, moves up a stage, fills a
- * new board, and resets Add Numbers and hints (NG-20, NG-21, DF-02).
+ * new board, and resets Add Numbers and hints.
  */
 export function advanceStage(clearedState: GameState): GameState {
   const numbersLeft = countNumbers(clearedState.cells);

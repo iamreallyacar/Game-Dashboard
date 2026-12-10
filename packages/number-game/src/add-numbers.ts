@@ -6,16 +6,16 @@ import { BOARD_WIDTH, type GameState } from './game-state.js';
 import { pairGroupsWithOddCount } from './pair.js';
 import type { RandomDraw, RandomState } from '@local/seeded-random';
 
-/** Chance that each added number is aimed at a number it will see, the same on every preset (NG-36, DF-05). */
+/** Chance that each added number is aimed at a number it will see, the same on every preset. */
 const ADD_NUMBERS_AIM_CHANCE = 0.5;
 
-/** Add Numbers never adds fewer numbers than this, so the new numbers reach under every column (NG-17). */
+/** Add Numbers never adds fewer numbers than this, so the new numbers reach under every column. */
 const MIN_NUMBERS_TO_ADD = BOARD_WIDTH;
 
-/** A board with at most this many numbers gets a set of new numbers that is checked by search (NG-36, DF-05). */
+/** A board with at most this many numbers gets a set of new numbers that is checked by search. */
 const SMALL_BOARD_NUMBER_LIMIT = 20;
 
-/** How many sets of new numbers are tried on a small board before the best one is kept (NG-36, DF-05). */
+/** How many sets of new numbers are tried on a small board before the best one is kept. */
 const SMALL_BOARD_CANDIDATE_COUNT = 8;
 
 /** How many different boards the search may look at for each set of new numbers on a small board. */
@@ -28,8 +28,8 @@ export type AddNumbersResult =
   | { readonly accepted: false; readonly reason: AddNumbersRefusal };
 
 /**
- * Half of the numbers on the board, rounded up, and never fewer than one row of numbers (NG-17).
- * One more is added when needed so the new numbers can leave every pair group even (NG-34).
+ * Half of the numbers on the board, rounded up, and never fewer than one row of numbers.
+ * One more is added when needed so the new numbers can leave every pair group even.
  */
 export function countNumbersToAdd(cells: readonly Cell[]): number {
   const halfCount = Math.ceil(countNumbers(cells) / 2);
@@ -43,7 +43,7 @@ export function countNumbersToAdd(cells: readonly Cell[]): number {
 /**
  * Builds one set of new numbers for a board above the small board limit. On a small board it
  * builds sets until the search finds one that lets the whole board be cleared, and otherwise keeps
- * the set that leaves the fewest numbers. The earliest set wins a tie (NG-36).
+ * the set that leaves the fewest numbers. The earliest set wins a tie.
  */
 function chooseAddedNumbers(state: GameState): RandomDraw<Digit[]> {
   const count = countNumbersToAdd(state.cells);
@@ -84,9 +84,9 @@ function chooseAddedNumbers(state: GameState): RandomDraw<Digit[]> {
 }
 
 /**
- * Places new numbers in reading order right after the last number on the board (NG-18). Only
- * numbers still on the board are added (NG-33), every pair group is left even (NG-34), and the
- * numbers are aimed to be matchable (NG-36).
+ * Places new numbers in reading order right after the last number on the board. Only
+ * numbers still on the board are added, every pair group is left even, and the
+ * numbers are aimed to be matchable.
  */
 export function applyAddNumbers(state: GameState): AddNumbersResult {
   if (state.addNumbersLeft <= 0) {

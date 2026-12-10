@@ -41,7 +41,7 @@ function isHandUsedUp(slots: ShapeSlots): boolean {
 /**
  * Places the shape from one slot with the top-left of its bounding box at the given row and
  * column, clears every full row and column, and adds the points. The slot is left empty, and a new
- * hand is dealt once all three are empty (BG-04, BG-05, BG-06, BG-11 to BG-16).
+ * hand is dealt once all three are empty.
  */
 export function applyPlacement(
   state: GameState,
