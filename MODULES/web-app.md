@@ -46,6 +46,7 @@ Component: Web App in `ARCHITECTURE.md`
 - `games/block-game/BlockGameShape.svelte`: Draws one fixed shape at a requested cell size. Private.
 - `games/block-game/BlockGameClearEffect.svelte`: Shows cleared cells and points after a line clear, with a static highlight under reduced motion. Private.
 - `games/block-game/block-game-selection`: Chooses a shape slot, builds a destination-cell preview and move, and describes a destination for assistive technology. Private.
+- `games/block-game/tap-wobble`: Measures a slot press against the small distance a tap may wobble before it becomes a drag. Private.
 - `games/block-game/block-colours`: Holds the display colour for each block colour index. Private.
 - `games/block-game/block-game-sounds`: Maps each Block Game event to its sound and lists every sound to preload. Private.
 - `games/block-game/clear-effect`: Defines one line-clear effect and its board positions. Private.
@@ -75,6 +76,8 @@ Component: Web App in `ARCHITECTURE.md`
 `components/SoundToggle.svelte`, `audio/sound-player.ts`, `NumberGamePlayScreen.svelte`, and `BlockGamePlayScreen.svelte` already exist. M5 changes only the mute control's visible text, accessible name, and pressed state; the player and both play screens keep their behavior and gain the missing tests listed below. `audio/clip-credits.ts` is new. Every other module in this list already exists and is unchanged by M5.
 
 `start-browser-app` is new and takes over the mount work that `main` already performs today; `main` changes only to call it. M6 adds the release build contract and the verification listed below. Every other module already exists and is unchanged by M6.
+
+M7 changes `BlockGameSlots.svelte`, `BlockGamePlayScreen.svelte`, `NumberGamePlayScreen.svelte`, `MoveSync`, `PlayPage.svelte`, and `SoundPlayer`; `tap-wobble` is new. The slot press, off-board release, retried final move, open request sequence, and mute behavior below replace only the listed M4 and M5 edge cases and keep every other behavior in this document.
 
 ## PUBLIC INTERFACE
 
@@ -353,14 +356,18 @@ Errors:
 
 ### MoveSync.saveMove
 
-Signature: `saveMove(move: unknown): void`
+Signature: `saveMove(move: unknown, options?: SaveMoveOptions): void`
 Serves: SYS-5, SYS-29
 Uses: `sendMove`
-Does: Adds an already-applied move to the queue and starts sending when nothing else is in flight or waiting for a retry.
+Does: Adds an already-applied move, with whether it ends the game, to the queue and starts sending when nothing else is in flight or waiting for a retry.
 Edge cases:
 
 - Sync stopped or finishing unwatched moves -> drops the move instead of saving it
 - Several moves made quickly -> kept in order and sent one at a time
+- Game-ending move fails with a retryable error and a later attempt receives `save-gone` -> the move is dropped, the status becomes `saved`, and no save-gone notice is shown, because the server may already have recorded the move and freed the slot
+- Game-ending move receives `save-gone` on its first attempt -> status `save-gone`
+- Move that does not end the game receives `save-gone` on any attempt -> status `save-gone`
+- Treated game-ending move leaves later queued moves -> sending continues with the next move
 
 Errors:
 
@@ -577,6 +584,8 @@ Does: Opens the named save and the game's lazy play screen together, builds a `M
 Edge cases:
 
 - Save opens -> shows the game name, slot, player, current state, and the play screen
+- Rapid Reload or Try again -> every open carries a sequence number, and only the latest open may set the save, build the sync, or update the save status
+- An earlier open finishes after a newer one -> its save and status are ignored, so the newest request stays on screen
 - Retry, opened-elsewhere, save-gone, or out-of-sync status -> shows the matching banner actions and disables the play screen once saving stops
 - Save ended, was deleted, or was replaced -> shows the game over notice with Save Slots and Dashboard and no reload control
 - API unreachable -> shows `Could not load slot N: <message>` with `Try again` and `Save Slots`
@@ -619,7 +628,7 @@ Edge cases:
 - Add Numbers accepted -> places the digits, spends one use, plays its sound, and queues `{ type: 'add-numbers' }`
 - Hint accepted -> highlights the pair, spends one hint, plays its sound, and queues `{ type: 'hint' }`
 - Board cleared -> shows the stage-cleared message and plays the stage-clear sound
-- No pair and no Add Numbers -> disables the board and shows the game over panel with the final score and stage, while the move that ended the game plays the game-over sound
+- No pair and no Add Numbers -> disables the board and shows the game over panel with the final score and stage, while the move that ended the game plays the game-over sound and is passed to `saveMove` with `endsGame: true`
 - No pair but Add Numbers remains -> shows the Add Numbers suggestion until the player acts
 - Sound muted -> plays no sound and shows no cheer words while the points stay visible, and the next cleared pair after unmuting plays and shows the cheer words again
 - Device asks for reduced motion -> cleared cells keep a static highlight while the points and cheer words stay visible for the same time
@@ -777,14 +786,15 @@ Edge cases:
 - Slot activated -> marks the slot selected, turns the board into destination cell buttons, and focuses the first destination cell for keyboard play
 - Empty slot activated -> shows the `slot-empty` refusal message, marks the slot as returned, and saves nothing
 - Same slot activated again -> clears the selection and returns the board to its non-interactive image
-- Slot pointer press released without a board target -> selects that slot; a completed drag placement consumes the release and does not also select the slot
+- Slot pointer press released inside `TAP_WOBBLE_PX` -> leaves the tap to `BlockGameSlots`, so exactly one selection happens and no second selection is started here
+- Shape released outside the board after a drag -> cancels the drag, returns the shape to its slot, and leaves the selected slot and the save queue unchanged instead of selecting the slot again
 - Destination cell focused -> shows the cells the selected shape would fill and any lines it would clear
 - Destination cell chosen where the shape fits -> places the shape, clears the selection, shows the clear effect and points, plays the placement or line-clear sound, and queues `{ type: 'place-shape', slotIndex, topRow, leftColumn }`
 - Destination cell chosen where the shape does not fit -> keeps the shape in its slot and the slot selected, shakes the slot or shows its static error border, shows the refusal message, plays the wrong-placement sound, and saves nothing
 - Shape dragged over the board -> shows the same landing and line-clear preview and places on drop; leaving the board, cancelling the pointer, or leaving the window returns the shape without a move
 - Last shape of a hand placed -> the three slots refill with the next fair hand at once
 - Lines cleared -> score, streak, and lines update, the cleared cells show the flash or static highlight, and the cheer words appear with the points
-- No remaining shape fits -> replaces the shape slots with the game over panel, so no slot control remains on screen, and shows the final score and lines cleared, while the move that ended the game plays the game over sound alone. `BlockGameSlots` still supports its `disabled` prop directly when it is mounted with `disabled: true`.
+- No remaining shape fits -> replaces the shape slots with the game over panel, so no slot control remains on screen, and shows the final score and lines cleared, while the move that ended the game plays the game over sound alone and is passed to `saveMove` with `endsGame: true`. `BlockGameSlots` still supports its `disabled` prop directly when it is mounted with `disabled: true`.
 - Sound muted -> plays no sound and shows no cheer words while the points stay visible, and the next line clear after unmuting plays and shows the cheer words again
 - Device asks for reduced motion -> cleared cells keep a static highlight for the effect's time while the points and cheer words stay visible
 - Phone portrait (360 by 640) and laptop (1280 by 800) viewports -> the board and three slots stay inside the viewport width with no sideways scrolling
@@ -821,15 +831,19 @@ Errors:
 Signature: `Component<{ readonly slots: ShapeSlots; readonly slotFits: readonly boolean[]; readonly selectedSlotIndex: number | null; readonly draggedSlotIndex: number | null; readonly returnedSlotIndex: number | null; readonly disabled: boolean; readonly reducedMotion: boolean; readonly onSelect: (slotIndex: number) => void; readonly onPickUp: (slotIndex: number, event: PointerEvent) => void }>` (Svelte component `BlockGameSlots.svelte`)
 Serves: SYS-17, SYS-20, SYS-22, SYS-24
 Uses: CON-3 (`getShape`, `ShapeId`, `ShapeSlots`), `BlockGameShape`, `describe-shape`
-Does: Draws the three shape slots as buttons, exposes the selected slot, and starts either a drag or a two-selection placement.
+Does: Draws the three shape slots as buttons, exposes the selected slot, starts either a drag or a two-selection placement, and turns one slot press into at most one selection.
 Edge cases:
 
 - Occupied slot -> a button labelled `Slot N: <shape description>, drag it onto the board`
 - Empty slot -> an activatable button labelled `Slot N: empty` with no shape drawn; activating it calls `onSelect`, and the play screen answers with its `slot-empty` refusal
 - Selected slot -> pressed, and its label says it is selected and asks for a destination cell
 - Shape fits nowhere yet -> the slot is faded and dashed and its label says `fits nowhere yet`
-- Pointer press -> a filled slot starts a drag; a press released without a board target selects the slot; an empty slot starts no drag
-- Enter or Space -> selects or deselects the slot without a pointer
+- Pointer press and release inside `TAP_WOBBLE_PX` -> the release selects the slot once, and the click the browser sends after it selects nothing
+- Pointer press that moves beyond `TAP_WOBBLE_PX` -> the release selects nothing, and its click selects nothing, so a drag off the board cancels without toggling the selection
+- Enter or Space -> selects or deselects the slot without a pointer and without a following click
+- Empty slot -> a pointer click selects it, because no drag starts on an empty slot
+- Screen-reader activation -> a click without a pointer press selects the slot
+- Every slot carries one `aria-label` on its list item, and the button takes its accessible name from that label through `aria-labelledby`, so no label is duplicated; the slot list carries no `data-select-handler` attribute
 - Returned slot -> shakes with the animation, or keeps a static error border with no shake when `reducedMotion` is true
 - `disabled` true -> every slot button is disabled and starts neither a drag nor a selection, so a caller can keep the slots visible but inert
 
@@ -893,6 +907,22 @@ Fields:
 
 - `SlotSelection`: `slotIndex: number` and `shapeId: ShapeId` - the chosen shape slot and the shape it holds
 - `SlotChoice`: `{ kind: 'selected'; selection: SlotSelection } | { kind: 'deselected' } | { kind: 'refused'; reason: 'slot-empty' | 'slot-out-of-range' }`
+
+### TAP_WOBBLE_PX and isPastTapWobble
+
+Signature: `TAP_WOBBLE_PX = 8` and `isPastTapWobble(pointerStart: ScreenPoint, pointer: ScreenPoint): boolean`
+Serves: SYS-20
+Uses: `drop-target` (`ScreenPoint`)
+Does: Reports whether a pointer has moved far enough from where its press started to count as a drag instead of a tap.
+Edge cases:
+
+- A move of exactly `TAP_WOBBLE_PX` on one axis -> `false`, because a tap may wobble up to the limit
+- A move just beyond `TAP_WOBBLE_PX` on either axis or on both -> `true`
+- No movement -> `false`
+
+Errors:
+
+- None
 
 ### previewPlacementForCell
 
@@ -1148,7 +1178,7 @@ Errors:
 Signature: `new SoundPlayer(environment: SoundPlayerEnvironment): SoundPlayer` with `readonly muted: boolean`, `setMuted(muted: boolean): void`, `preload(sounds: readonly Sound[]): void`, and `play(sound: Sound): string | null`
 Serves: SYS-16, SYS-23
 Uses: `storage`, `createAudioContext`, `fetchClipBytes`, `chooseOptionIndex` from `SoundPlayerEnvironment`
-Does: Plays tones, recorded clips, a random choice from a pool, or layered sounds through one shared audio context, returns the Chinese words spoken by any clips that were picked, and keeps the mute choice in the device storage.
+Does: Plays tones, recorded clips, a random choice from a pool, or layered sounds through one shared audio context, returns the Chinese words spoken by any clips that were picked, keeps the mute choice in the device storage, and stops every started sound when the device is muted.
 Edge cases:
 
 - Sound on -> starts or resumes the audio context and plays the sound
@@ -1156,6 +1186,10 @@ Edge cases:
 - Separate device storage -> a player on another storage starts with sound on whatever another device chose
 - Muted -> returns `null` and starts no sound, and the next play after `setMuted(false)` plays normally
 - `setMuted` -> writes the choice to the device storage at once
+- `setMuted(true)` while clips or tones are playing -> each started source stops at once and is forgotten
+- `setMuted(true)` while tones are scheduled to start later, such as bell overtones -> they are stopped before they sound
+- `setMuted(false)` -> a stopped sound does not resume; the next `play` starts normally
+- A source ends on its own -> it is forgotten, so a later mute affects only sounds still playing
 - Clip -> fetched and decoded once, then played from memory
 - One-of -> picks one option with `chooseOptionIndex` and plays it
 - Layered -> plays every layer and collects the spoken words in order
@@ -1165,6 +1199,7 @@ Errors:
 
 - Device storage read or write fails -> propagates the storage error instead of silently losing the choice
 - Clip fetch or decode fails -> logs the error and leaves the screen usable; the next play may retry
+- A started source refuses to stop on mute -> logs the error and stops the remaining sources
 - No option at the chosen index -> throws `Error`, because the chooser broke its range
 - `oneOfSound([])` -> throws `Error` when the sound is built
 
@@ -1557,12 +1592,13 @@ Fields:
 - `ApiError`: `name 'ApiError'`, `status`, `errorCode`, `message`, and `reason: string | null`
 - `NetworkError`: `name 'NetworkError'` and a readable connection message
 
-### SendMove and SaveStatusListener
+### SendMove, SaveStatusListener, and SaveMoveOptions
 
 Fields:
 
 - `SendMove`: `(move: unknown, moveNumber: number) => Promise<unknown>` - bound by `PlayPage` to the opened save's address before it is passed to `MoveSync`
 - `SaveStatusListener`: `(status: SaveStatus) => void` - receives every status change from `MoveSync`
+- `SaveMoveOptions`: `endsGame?: boolean` - true when the queued move ends the game and the server frees the save slot with it
 
 ### SaveStatus
 
@@ -1589,7 +1625,7 @@ Fields:
 Fields:
 
 - `NewGameOptionsFormProps`: `onSubmit: (options: unknown) => void` - hands the game-specific options to `NewGameSetup`
-- `PlayScreenProps`: `storedState: unknown`, `saveMove: (move: unknown) => void`, `newGamePath: string`, and `dashboardPath: string`
+- `PlayScreenProps`: `storedState: unknown`, `saveMove: (move: unknown, options?: SaveMoveOptions) => void`, `newGamePath: string`, and `dashboardPath: string`
 
 ### SaveAddress and StartGameRequest
 
@@ -1658,10 +1694,11 @@ interface GameLeaderboardState {
 interface PlayPageState {
   saveStatus: SaveStatus;
   currentSync: MoveSync | null;
+  openRequestSequence: number;
 }
 ```
 
-Holds the active URL route resolved by `App.svelte`, the empty slot being set up, slot and form loading state, leaderboard filters, and the open game's save status (`SYS-1`, `SYS-3`, `SYS-9`, `SYS-25`). In `GameLeaderboardState`, a null category means All and a null player means no player is picked yet.
+Holds the active URL route resolved by `App.svelte`, the empty slot being set up, slot and form loading state, leaderboard filters, the open game's save status, and the sequence number of its latest open request (`SYS-1`, `SYS-3`, `SYS-4`, `SYS-9`, `SYS-25`). In `GameLeaderboardState`, a null category means All and a null player means no player is picked yet.
 
 ### Number Game play state
 
@@ -1724,7 +1761,7 @@ Holds the device setting read from `prefers-reduced-motion: reduce`, kept curren
 
 ```ts
 interface MoveQueue {
-  pendingMoves: unknown[];
+  pendingMoves: { readonly move: unknown; readonly endsGame: boolean }[];
   nextMoveNumber: number;
   failedAttempts: number;
   retryTimer: ReturnType<typeof setTimeout> | null;
@@ -1732,7 +1769,7 @@ interface MoveQueue {
 }
 ```
 
-Holds the moves the browser has already applied but the server has not yet answered, their shared move number, the retry attempt, and the current save status (`SYS-5`, `SYS-6`, `SYS-29`).
+Holds the moves the browser has already applied but the server has not yet answered, whether each move ends the game, their shared move number, the retry attempt, and the current save status (`SYS-5`, `SYS-6`, `SYS-29`).
 
 ### Browser game registry
 
@@ -1854,3 +1891,14 @@ Holds the game state parsed from the opened save and the player's transient sele
 - audio/clip-credits: removing one clip's row from the shipped document produces a problem naming that clip
 - start-browser-app: mounts the app into `#app` and throws a clear error when the element is missing
 - start-browser-app: the production build emits `apps/web/dist/index.html`, a hashed entry script and stylesheet, and the sound clips as separate files
+- tap-wobble: treats a move of at most `TAP_WOBBLE_PX` as a tap, a move just beyond it on one or both axes as a drag, and an exact-threshold move as a tap
+- BlockGameSlots.svelte: selects a slot once on a wobbly press and release even when a click follows the release, and selects nothing when a press that moved beyond the wobble releases or sends its click
+- BlockGameSlots.svelte: gives each slot one label source, so the button's accessible name comes from the list item's `aria-label` through `aria-labelledby`, and carries no `data-select-handler` attribute
+- BlockGamePlayScreen.svelte: releases a dragged shape outside the board without selecting or deselecting its slot and without saving a move
+- BlockGamePlayScreen.svelte: passes the placement move that ends the game to `saveMove` with `endsGame: true`
+- NumberGamePlayScreen.svelte: passes the move that ends the game to `saveMove` with `endsGame: true`
+- move-sync: treats `save-gone` on a retried game-ending move as saved, drops the move, reports `saved`, and leaves the game over panel usable
+- move-sync: reports `save-gone` for a game-ending move that receives it on its first attempt and for a move that does not end the game on any attempt
+- PlayPage.svelte: ignores an earlier open that finishes after a newer Reload or Try again so its save and save status never replace the newest request
+- sound-player: `setMuted(true)` stops every started clip and every scheduled tone, logs a stop failure and still stops the rest, and `setMuted(false)` lets the next sound play without resuming a stopped one
+- sound-player: forgets a source that ends on its own so a later mute stops only sounds still playing

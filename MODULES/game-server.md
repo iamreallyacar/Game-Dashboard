@@ -12,7 +12,7 @@ Component: Game Server in `ARCHITECTURE.md`
 - `database/run-in-transaction`: Executes synchronous SQLite statements inside an atomic transaction with rollback on failure. Private.
 - `database/players-store`: Persists, lists, and looks up canonical player IDs in SQLite without regard to letter case. Public.
 - `database/save-slots-store`: Persists, lists, finds, updates, and deletes one save per game and slot, keyed by save identifier. Public.
-- `database/high-scores-store`: Inserts finished results with their player rows and reads ranked and personal best rows back. Public.
+- `database/high-scores-store`: Inserts finished results with their player rows, streams ranked rows joined to their first player for the leaderboard, and reads personal best rows back. Public.
 - `http-error`: Defines `HttpError` and registers the shared JSON error handler mapping validation, parse, client, and unexpected errors to `ApiErrorBody`. Public.
 - `typed-fastify`: Exports the `TypedFastify` type alias combining `FastifyInstance` with `TypeBoxTypeProvider`. Public.
 - `request-schemas`: Exports the game, slot, and save route parameter schemas and re-exports the shared device header and high score query schemas for the routes that need them. Public.
@@ -30,9 +30,11 @@ Component: Game Server in `ARCHITECTURE.md`
 - `routes/move-routes`: Registers the numbered move route with device lock, repeat, out-of-order, broken save, and game over result handling. Public.
 - `routes/high-score-routes`: Registers the high score and personal best routes, omits unreadable results before limiting, and names one player per result. Public.
 - `routes/web-app-routes`: Serves built browser assets and returns `index.html` for non-API `GET` requests while returning JSON `404 not-found` for unknown API paths, non-GET requests, or missing builds. Public.
-- `start-game-server`: Reads the release settings, opens the database, builds the app, listens, and returns a running server handle whose health route answers `GET /api/health`. Public.
+- `start-game-server`: Reads the release settings, opens the database, builds the app, listens, returns a running server handle whose health route answers `GET /api/health`, and builds the shutdown handler for that handle. Public.
 - `app`: Wires Fastify with the TypeBox type provider, error handler, stores, routes, and dependencies with no authentication or account checks. Public.
-- `index`: Startup entry point that calls `start-game-server`, reports a configuration error, and closes cleanly on shutdown signals. Private.
+- `index`: Startup entry point that calls `start-game-server`, reports a configuration error, and passes the shutdown signals to the handle's shutdown handler. Private.
+
+M7 changes `HighScoresStore`, `registerHighScoreRoutes`, `start-game-server`, and `index` only as the sections below describe. Every other module already exists and is unchanged by M7.
 
 ## PUBLIC INTERFACE
 
@@ -280,13 +282,32 @@ Errors:
 Signature: `listTopResults(gameId: string, category: string | null, limit?: number): StoredGameResult[]`
 Serves: CON-1, SYS-9, SYS-30, SYS-33
 Uses: None
-Does: Returns stored results for the game and optional category ordered by score descending, earlier finish first, and then insertion order. When `limit` is omitted, returns every stored result so the high score route filters unreadable results before applying its limit; the optional `limit` parameter is retained for legacy store callers.
+Does: Returns stored results for the game and optional category ordered by score descending, earlier finish first, and then insertion order, with every stored player row attached. When `limit` is omitted, returns every stored result. Full reads stay available for store callers and tests; the leaderboard route streams with `iterateTopResults` instead.
 Edge cases:
 
 - `category` is `null` -> returns every category
 - No results -> returns `[]`
 - A stored result has no player rows -> omitted from the returned list, because it cannot be shown as a single-player result
-- The route calls this without `limit`, filters unreadable results after this read, and only then applies the limit
+- `limit` given -> returns at most that many rows before any readability filtering
+
+Errors:
+
+- None
+
+### HighScoresStore.iterateTopResults
+
+Signature: `iterateTopResults(gameId: string, category: string | null): IterableIterator<StoredGameResult>`
+Serves: CON-1, SYS-8, SYS-9, SYS-30, SYS-33
+Uses: None
+Does: Streams stored results for the game and optional category in score order, earlier finish first, with one JOIN to the player row at position 0, so the caller can stop as soon as it has enough readable results.
+Edge cases:
+
+- `category` is `null` -> yields every category
+- No results -> yields nothing
+- Legacy result naming several players -> yields its first stored player only, because the application boundary names one player
+- Stored result with no player row -> never yielded, because the JOIN needs position 0
+- Caller stops early -> the remaining rows are never read and the statement is finalized
+- Rows are read lazily, so the first result is available before the whole table is scanned
 
 Errors:
 
@@ -573,12 +594,12 @@ Errors:
 Signature: `registerHighScoreRoutes(app: TypedFastify, dependencies: HighScoreRouteDependencies): void`
 Serves: CON-1, SYS-8, SYS-9, SYS-26, SYS-30
 Uses: CON-7 (`highScoresQuerySchema`, `personalBestsParamsSchema`, high score and personal best answer schemas), CON-5 or CON-6 (read stored summary details)
-Does: Registers the high score and personal best routes with a query schema for optional `category` and `limit`, checks the category and player, reads stored results, upgrades and checks each result's details, catches `BrokenStoredValueError` and omits that result before applying the limit, orders readable results by score with the earlier finish first, and names one player per result.
+Does: Registers the high score and personal best routes with a query schema for optional `category` and `limit`, checks the category and player, streams stored leaderboard results joined to their first player, upgrades and checks each result's details, catches `BrokenStoredValueError` and omits that result, stops reading once the limit holds readable results, and names one player per result. Personal bests keep reading every stored result for the player.
 Edge cases:
 
 - `limit` omitted -> defaults to 20; a value from 1 to 100 is accepted and any other value is a request error
-- Unreadable details -> that result is skipped while readable results keep their order
-- Limit 1 to 100 -> at most that many readable results, after unreadable ones are removed
+- Unreadable details -> that result is skipped while readable results keep their order, and reading continues until the limit is reached
+- Limit 1 to 100 -> at most that many readable results, after unreadable ones are removed, with no later stored rows read once the limit is filled
 - No category -> every category; known category -> only that category
 - Legacy result naming several players -> returned with its first stored player as `playerId`
 - Personal bests -> the best readable result for the player in each category, sorted in the game's category order
@@ -644,6 +665,23 @@ Errors:
 - Invalid or missing setting -> `ConfigError` naming the setting and its allowed range
 - Unwritable data folder or failed migration -> the `openDatabase` error naming the folder or migration
 - Listen failure -> the Fastify listen error after the database is closed
+
+### createShutdownHandler
+
+Signature: `createShutdownHandler(server: RunningGameServer, exit: (code: number) => void): (signal: string) => void`
+Serves: SYS-34
+Uses: `RunningGameServer` (`app.log`, `close`)
+Does: Builds the one-shot signal handler that logs the signal, closes the server once, and exits with code 0 after a clean close or code 1 when closing fails, without leaving an unhandled rejection.
+Edge cases:
+
+- First signal -> logs `Received <signal>, shutting down`, closes the server, and calls `exit(0)` after the close resolves
+- Close rejects -> logs the signal and the error, then calls `exit(1)`
+- Second signal while the first is still closing -> ignored, so `close` and `exit` run once
+- Second signal after a finished shutdown -> ignored, because the process is exiting
+
+Errors:
+
+- None -> a close failure is logged and becomes exit code 1 instead of a rejected promise
 
 ### GameSummary and SummaryDetails
 
@@ -904,3 +942,10 @@ Holds the single unified map of registered saved games (`number-game` and `block
 - start-game-server: starts on the configured host and port, answers `GET /api/health`, and closes the app and database
 - start-game-server: throws `ConfigError` before opening the database for an invalid setting
 - start-game-server: closes the database and starts no listener when `listen` fails
+- database/high-scores-store: `iterateTopResults` yields stored results in score order with earlier finish first, filters by category, names the first stored player on a legacy multi-player result, and skips a stored result with no player row
+- database/high-scores-store: `iterateTopResults` reads lazily, so stopping after the first result does not read the remaining rows
+- routes/high-score-routes: stops reading stored leaderboard results once `limit` readable results are collected, skipping unreadable results without reading later rows
+- routes/high-score-routes: keeps the full readable personal best read for a player while the leaderboard stops at its limit
+- start-game-server: `createShutdownHandler` logs the signal, closes the server once, and exits 0 after a clean close
+- start-game-server: `createShutdownHandler` logs the close error and exits 1 when closing rejects, without an unhandled rejection
+- start-game-server: `createShutdownHandler` ignores a second signal while the first shutdown is still running

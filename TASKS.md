@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- Current phase: Phase 5 (Module design)
+- Current phase: Phase 6 (Tests)
 - Active milestone: M7
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
@@ -28,6 +28,7 @@
   - Phase 5 (Module design, M6): 2026-12-06
   - Phase 6 (Tests, M6): 2026-12-06
   - Phase 7 (Implementation, M6): 2026-12-06
+  - Phase 5 (Module design, M7): 2026-12-10
 
 ## MILESTONES
 
@@ -82,8 +83,8 @@
 
 ## HANDOVER
 
-- Stopped at: M1 to M6 complete, live-verified, and audited on 2026-12-10 (including NewGameSetup viewport hotfix a3854af); workflow synced to v3.4 and follow-up milestone M7 appended per the post-completion change rule.
-- Next step: Start Phase 5 (Module design) for M7 across Web App, Game Server, and Release Package.
+- Stopped at: Phase 5 (Module design, M7) approved on 2026-12-10 for Web App, Game Server, and Release Package; M7 tasks T-55 to T-68 are appended and committed.
+- Next step: Start Phase 6 (Tests) for M7 by writing failing tests for T-55 to T-68, updating TESTING.md with the M7 test layout and expected-red set, and running the testing reviewer.
 
 ## TASK LIST
 
@@ -356,4 +357,74 @@
   - Milestone: M6
   - Component: Web App
   - Unit tests: start-browser-app: mounts the app into `#app` and throws a clear error when the element is missing; start-browser-app: the production build emits `apps/web/dist/index.html`, a hashed entry script and stylesheet, and the sound clips as separate files
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-55: Treat a wobbly Block Game slot press as one tap
+  - Milestone: M7
+  - Component: Web App
+  - Unit tests: tap-wobble: treats a move of at most `TAP_WOBBLE_PX` as a tap, a move just beyond it on one or both axes as a drag, and an exact-threshold move as a tap; BlockGameSlots.svelte: selects a slot once on a wobbly press and release even when a click follows the release, and selects nothing when a press that moved beyond the wobble releases or sends its click
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-56: Remove the slot debug attribute and duplicate slot label
+  - Milestone: M7
+  - Component: Web App
+  - Unit tests: BlockGameSlots.svelte: gives each slot one label source, so the button's accessible name comes from the list item's `aria-label` through `aria-labelledby`, and carries no `data-select-handler` attribute
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-57: Cancel an off-board Block Game drag without toggling the slot
+  - Milestone: M7
+  - Component: Web App
+  - Unit tests: BlockGamePlayScreen.svelte: releases a dragged shape outside the board without selecting or deselecting its slot and without saving a move
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-58: Treat a retried final game-over move as saved after save-gone
+  - Milestone: M7
+  - Component: Web App
+  - Unit tests: move-sync: treats `save-gone` on a retried game-ending move as saved, drops the move, reports `saved`, and leaves the game over panel usable; move-sync: reports `save-gone` for a game-ending move that receives it on its first attempt and for a move that does not end the game on any attempt; BlockGamePlayScreen.svelte: passes the placement move that ends the game to `saveMove` with `endsGame: true`; NumberGamePlayScreen.svelte: passes the move that ends the game to `saveMove` with `endsGame: true`
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-59: Guard PlayPage open requests with a sequence number
+  - Milestone: M7
+  - Component: Web App
+  - Unit tests: PlayPage.svelte: ignores an earlier open that finishes after a newer Reload or Try again so its save and save status never replace the newest request
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-60: Stop playing clips and scheduled tones when sound is muted
+  - Milestone: M7
+  - Component: Web App
+  - Unit tests: sound-player: `setMuted(true)` stops every started clip and every scheduled tone, logs a stop failure and still stops the rest, and `setMuted(false)` lets the next sound play without resuming a stopped one; sound-player: forgets a source that ends on its own so a later mute stops only sounds still playing
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-61: Stream leaderboard rows with one JOIN and stop at the readable limit
+  - Milestone: M7
+  - Component: Game Server
+  - Unit tests: database/high-scores-store: `iterateTopResults` yields stored results in score order with earlier finish first, filters by category, names the first stored player on a legacy multi-player result, and skips a stored result with no player row; database/high-scores-store: `iterateTopResults` reads lazily, so stopping after the first result does not read the remaining rows; routes/high-score-routes: stops reading stored leaderboard results once `limit` readable results are collected, skipping unreadable results without reading later rows; routes/high-score-routes: keeps the full readable personal best read for a player while the leaderboard stops at its limit
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-62: Handle Game Server shutdown rejections cleanly
+  - Milestone: M7
+  - Component: Game Server
+  - Unit tests: start-game-server: `createShutdownHandler` logs the signal, closes the server once, and exits 0 after a clean close; start-game-server: `createShutdownHandler` logs the close error and exits 1 when closing rejects, without an unhandled rejection; start-game-server: `createShutdownHandler` ignores a second signal while the first shutdown is still running
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-63: Normalize CRLF and scan tracked .env contents in release-check
+  - Milestone: M7
+  - Component: Release Package
+  - Unit tests: release-check: reports the path of a tracked `.env` and also reports a secret-like assignment or private key block inside it, while a tracked `.env` with only non-secret settings reports only its path; release-check: accepts CRLF Dockerfile, compose, guide, package, licence, and example settings text, and finds a secret-like assignment in a CRLF tracked file
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-64: Add the retired-content release hygiene check
+  - Milestone: M7
+  - Component: Release Package
+  - Unit tests: release-hygiene: reports every retired internal README path and one problem for a source file that still holds a retired `PS`, `PL`, `NG`, `BG`, or `DF` spec-ID comment; release-hygiene: accepts V3 IDs, prose, and a word that merely contains a retired prefix, and reports no problem for an empty tracked file list
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-65: Retire the seven legacy internal README files
+  - Milestone: M7
+  - Component: Release Package
+  - Unit tests: release-hygiene: the shipped tracked files contain no retired internal README path
+  - Done when: listed unit tests pass, no reference to a retired README remains, and all previously passing tests still pass
+- [ ] T-66: Remove retired legacy spec-ID comments from the Web App
+  - Milestone: M7
+  - Component: Release Package
+  - Unit tests: release-hygiene: the shipped Web App source files contain no retired legacy spec-ID comment
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-67: Remove retired legacy spec-ID comments from the Game Server
+  - Milestone: M7
+  - Component: Release Package
+  - Unit tests: release-hygiene: the shipped Game Server source files contain no retired legacy spec-ID comment
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-68: Remove retired legacy spec-ID comments from the game rule packages
+  - Milestone: M7
+  - Component: Release Package
+  - Unit tests: release-hygiene: the shipped game rule package source files contain no retired legacy spec-ID comment
   - Done when: listed unit tests pass and all previously passing tests still pass

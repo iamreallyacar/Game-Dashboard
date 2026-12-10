@@ -9,10 +9,13 @@ Component: Release Package in `ARCHITECTURE.md`
 - `env-example`: Holds the tracked example settings with only non-secret values. Public.
 - `licence-file`: Holds the tracked MIT licence text and the copyright holder. Public.
 - `guide`: Documents the direct-install and container routes, the host data folder, the configuration, and the health probe. Public.
-- `release-check`: Checks the shipped release artifacts and every tracked file against the M6 requirements and returns readable problems. Public.
+- `release-check`: Checks the shipped release artifacts and every tracked file against the M6 requirements, normalizes line endings, scans tracked environment file contents, and returns readable problems. Public.
+- `release-hygiene`: Checks every tracked path and source file for a retired internal README or a retired legacy spec-ID comment, with `findRetiredContentProblems(files: readonly TrackedFile[]): readonly string[]`, and returns one readable problem per match. Private.
 - `release-check-cli`: Reads the repository root from an argument or the current directory, loads the shipped files and the tracked file list, prints every problem, and exits nonzero when any check fails. Private.
 
 `dockerfile`, `compose-file`, `env-example`, `licence-file`, and `guide` already exist and already satisfy their M6 contracts. M6 adds `release-check` and `release-check-cli` as new verification code plus the tests listed below; it changes no shipped artifact and no runtime behavior.
+
+M7 adds `release-hygiene`, makes `release-check` normalize CRLF and scan the contents of a tracked `.env`, and retires the seven legacy internal READMEs and the retired legacy spec-ID comments from the tracked sources. `release-check-cli` runs the hygiene check with the other release checks. No shipped artifact or runtime behavior changes.
 
 ## PUBLIC INTERFACE
 
@@ -33,6 +36,7 @@ Edge cases:
 - Compose service without a build, with a second published port, without the data folder mount, or with the data folder mounted somewhere other than `/data` -> one problem naming the part
 - Guide without the container start command or the data-folder ownership step -> one problem naming the omitted step
 - Empty input string -> one problem for each missing contract part
+- CRLF line endings in the Dockerfile, compose file, or guide -> read as ordinary lines, so every check sees the same values
 
 Errors:
 
@@ -52,6 +56,7 @@ Edge cases:
 - Guide with Node.js 24 or newer, `npm run build`, and `npm start` -> returns no problem
 - Guide missing the Node.js version, the build step, or the start step -> one problem naming the omitted step
 - Empty input string -> one problem for each missing contract part
+- CRLF package or guide -> read as ordinary lines with the same results
 
 Errors:
 
@@ -86,6 +91,7 @@ Edge cases:
 - Unknown setting, repeated setting, missing setting, or empty value -> one problem naming the setting
 - Secret-like setting name such as `PASSWORD`, `SECRET`, `TOKEN`, or `API_KEY` -> one problem naming the setting
 - Comment and blank lines -> ignored
+- CRLF setting lines -> read without their carriage returns, so every setting keeps its key and value
 - Empty input string -> one problem for each missing setting
 
 Errors:
@@ -97,14 +103,16 @@ Errors:
 Signature: `findTrackedSecretProblems(files: readonly TrackedFile[]): readonly string[]`
 Serves: SYS-40
 Uses: None
-Does: Scans every tracked file path and content for a committed environment file, a private key block, a secret-like assignment with a real value, or a credential URL, and returns one readable problem for each match.
+Does: Scans every tracked file path and content for a committed environment file, a private key block, a secret-like assignment with a real value, or a credential URL, and returns one readable problem for each match, including the path and content problems of one tracked `.env`.
 Edge cases:
 
-- Tracked `.env` or another environment file that holds secret values -> one problem naming the path
+- Tracked `.env` or another environment file -> one problem naming the path, and its contents are still scanned for the other secret shapes
+- Tracked `.env` holding a secret-like assignment with a real value -> the path problem and the assignment problem, both naming the path
 - `-----BEGIN ... PRIVATE KEY-----` block -> one problem naming the path
 - Assignment to `PASSWORD`, `PASSWD`, `SECRET`, `TOKEN`, `API_KEY`, `PRIVATE_KEY`, `CLIENT_SECRET`, or `ACCESS_KEY` with a non-placeholder value -> one problem naming the path and key
 - URL containing `user:password@` -> one problem naming the path
 - `.env.example` with the documented non-secret settings, prose that mentions passwords, and test messages that mention a password -> returns no problem
+- CRLF line endings -> each line is read without its carriage return, so every assignment and key block is still found
 - No tracked files -> returns an empty list
 
 Errors:
@@ -232,3 +240,11 @@ Holds every tracked path and its content, which the release check scans for secr
 - release-check: the shipped `package.json`, `GUIDE.md`, and `LICENSE` pass the direct-install and licence checks
 - release-check: the shipped `.env.example` and every tracked file pass the settings and secret checks
 - release-check-cli: prints each problem and exits nonzero for a failing fixture, and prints nothing and exits zero for a passing fixture
+- release-check: reports the path of a tracked `.env` and also reports a secret-like assignment or private key block inside it, while a tracked `.env` with only non-secret settings reports only its path
+- release-check: accepts CRLF Dockerfile, compose, guide, package, licence, and example settings text, and finds a secret-like assignment in a CRLF tracked file
+- release-hygiene: reports every retired internal README path and one problem for a source file that still holds a retired `PS`, `PL`, `NG`, `BG`, or `DF` spec-ID comment
+- release-hygiene: accepts V3 IDs, prose, and a word that merely contains a retired prefix, and reports no problem for an empty tracked file list
+- release-hygiene: the shipped tracked files contain no retired internal README path
+- release-hygiene: the shipped Web App source files contain no retired legacy spec-ID comment
+- release-hygiene: the shipped Game Server source files contain no retired legacy spec-ID comment
+- release-hygiene: the shipped game rule package source files contain no retired legacy spec-ID comment
