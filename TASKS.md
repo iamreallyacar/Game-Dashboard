@@ -404,7 +404,7 @@
   - Component: Release Package
   - Unit tests: release-check: reports the path of a tracked `.env` and also reports a secret-like assignment or private key block inside it, while a tracked `.env` with only non-secret settings reports only its path; release-check: accepts CRLF Dockerfile, compose, guide, package, licence, and example settings text, and finds a secret-like assignment in a CRLF tracked file
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-64: Add the retired-content release hygiene check
+- [x] T-64: Add the retired-content release hygiene check
   - Milestone: M7
   - Component: Release Package
   - Unit tests: release-hygiene: reports every retired internal README path and one problem for a source file that still holds a retired `PS`, `PL`, `NG`, `BG`, or `DF` spec-ID comment; release-hygiene: accepts V3 IDs, prose, and a word that merely contains a retired prefix, and reports no problem for an empty tracked file list

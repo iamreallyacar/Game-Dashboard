@@ -10,6 +10,7 @@ import {
   findTrackedSecretProblems,
   type TrackedFile,
 } from './release-check.js';
+import { findRetiredContentProblems } from './release-hygiene.js';
 
 /**
  * Release Package command-line verification (SYS-34, SYS-37, SYS-38, SYS-40).
@@ -42,6 +43,7 @@ function readTrackedFiles(rootDirectory: string): readonly TrackedFile[] {
 
 function collectReleaseProblems(rootDirectory: string): readonly string[] {
   const guide = readReleaseFile(rootDirectory, 'GUIDE.md');
+  const trackedFiles = readTrackedFiles(rootDirectory);
   return [
     ...checkContainerRelease(
       readReleaseFile(rootDirectory, 'Dockerfile'),
@@ -51,7 +53,8 @@ function collectReleaseProblems(rootDirectory: string): readonly string[] {
     ...checkDirectInstallRelease(readReleaseFile(rootDirectory, 'package.json'), guide),
     ...checkLicence(readReleaseFile(rootDirectory, 'LICENSE')),
     ...checkExampleSettings(readReleaseFile(rootDirectory, '.env.example')),
-    ...findTrackedSecretProblems(readTrackedFiles(rootDirectory)),
+    ...findTrackedSecretProblems(trackedFiles),
+    ...findRetiredContentProblems(trackedFiles),
   ];
 }
 
