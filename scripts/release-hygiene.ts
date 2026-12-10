@@ -37,9 +37,7 @@ export function findRetiredContentProblems(files: readonly TrackedFile[]): reado
       continue;
     }
     for (const match of file.content.matchAll(RETIRED_SPEC_ID)) {
-      problems.push(
-        `Tracked source file ${file.path} contains the retired spec ID ${match[0]}`,
-      );
+      problems.push(`Tracked source file ${file.path} contains the retired spec ID ${match[0]}`);
     }
   }
   return problems;

@@ -16,7 +16,7 @@ export interface GameState {
   /**
    * Every cell in reading order. The length is always a whole number of rows, so the last row is
    * padded with empty cells after Add Numbers. The board always holds at least one number.
- */
+   */
   readonly cells: readonly Cell[];
   readonly score: number;
   /** Current stage, starting at 1. */

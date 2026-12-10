@@ -12,7 +12,7 @@ export interface DifficultyPreset {
   /**
    * Chance that each step of a planned solution prefers a match that is blocked on the starting
    * board. A higher chance gives fewer opening pairs and longer chains.
- */
+   */
   readonly startingBoardChainChance: number;
 }
 

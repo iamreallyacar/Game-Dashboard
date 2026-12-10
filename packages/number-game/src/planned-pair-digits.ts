@@ -30,7 +30,7 @@ interface GroupAssignment {
   /**
    * Per planned pair and group, at plannedPairIndex * GROUP_COUNT + group: how many of the cells
    * it sees at the start belong to planned pairs in that group.
- */
+   */
   readonly visibleCellsInGroup: number[];
   readonly useOfGroup: number[];
   readonly groupLimit: number;

@@ -100,10 +100,12 @@
     // A press that wobbles past the tap limit is a drag, so the play screen answers its release.
     press = {
       ...press,
-      isDrag: press.isDrag || isPastTapWobble(press.pointerStart, {
-        x: event.clientX,
-        y: event.clientY,
-      }),
+      isDrag:
+        press.isDrag ||
+        isPastTapWobble(press.pointerStart, {
+          x: event.clientX,
+          y: event.clientY,
+        }),
     };
   }
 

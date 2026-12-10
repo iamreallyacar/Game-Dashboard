@@ -297,7 +297,7 @@
   /**
    * Plays the game over sound alone when the placement ended the game, so two sounds never play on
    * top of each other. Returns the Chinese words of the line clear cheer, or null when none played.
- */
+   */
   function playPlacementSound(clearedLineCount: number, nextState: GameState): string | null {
     if (isGameOver(nextState)) {
       return soundPlayer.play(BLOCK_GAME_SOUNDS.gameOver);

@@ -107,7 +107,7 @@
   /**
    * Plays the sound of a move, or the game over sound alone when the move ended the game, so two
    * sounds never play on top of each other. Returns the Chinese words spoken in the sound, if any.
- */
+   */
   function playMoveSound(nextState: GameState, moveSound: Sound): string | null {
     return soundPlayer.play(isGameOver(nextState) ? NUMBER_GAME_SOUNDS.gameOver : moveSound);
   }
