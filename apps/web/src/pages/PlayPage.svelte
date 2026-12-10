@@ -26,12 +26,19 @@
 
   let saveStatus = $state<SaveStatus>({ kind: 'saved' });
   let currentSync: MoveSync | null = null;
+  // Every open gets a number, so an earlier answer that arrives late cannot replace a newer one.
+  let latestOpenSequence = 0;
 
   /** Loads the save from the server, which also locks it to this device (PS-18). */
-  async function openGame(): Promise<OpenedGame> {
+  async function openGame(): Promise<OpenedGame | null> {
+    const sequence = ++latestOpenSequence;
     currentSync?.stop();
+    currentSync = null;
     saveStatus = { kind: 'saved' };
     const [save, PlayScreen] = await Promise.all([openSave(saveAddress), game.loadPlayScreen()]);
+    if (sequence !== latestOpenSequence) {
+      return null;
+    }
     // Made after the open answer, because the first move is numbered from the save's move count.
     const sync = new MoveSync(
       (move, moveNumber) => sendMove(saveAddress, move, moveNumber),
@@ -72,27 +79,30 @@
 
 {#await openRequest}
   <p>Loading slot {slotNumber}…</p>
-{:then { save, sync, PlayScreen }}
-  <div class="stack">
-    <p class="muted">
-      {game.name}, slot {save.slotNumber}, played by {save.playerId}
-    </p>
-    <SaveStatusBanner
-      status={saveStatus}
-      gameId={game.id}
-      onReload={() => (openRequest = openGame())}
-    />
-    <div inert={savingStopped}>
-      <PlayScreen
-        storedState={save.state}
-        saveMove={(move, options) => {
-          sync.saveMove(move, options);
-        }}
-        newGamePath={routePath({ page: 'game', gameId: game.id })}
-        dashboardPath={routePath({ page: 'dashboard' })}
+{:then opened}
+  {#if opened !== null}
+    {@const { save, sync, PlayScreen } = opened}
+    <div class="stack">
+      <p class="muted">
+        {game.name}, slot {save.slotNumber}, played by {save.playerId}
+      </p>
+      <SaveStatusBanner
+        status={saveStatus}
+        gameId={game.id}
+        onReload={() => (openRequest = openGame())}
       />
+      <div inert={savingStopped}>
+        <PlayScreen
+          storedState={save.state}
+          saveMove={(move, options) => {
+            sync.saveMove(move, options);
+          }}
+          newGamePath={routePath({ page: 'game', gameId: game.id })}
+          dashboardPath={routePath({ page: 'dashboard' })}
+        />
+      </div>
     </div>
-  </div>
+  {/if}
 {:catch error}
   {#if isSaveGone(error)}
     <div class="stack" role="alert">

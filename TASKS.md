@@ -379,7 +379,7 @@
   - Component: Web App
   - Unit tests: move-sync: treats `save-gone` on a retried game-ending move as saved, drops the move, reports `saved`, and leaves the game over panel usable; move-sync: reports `save-gone` for a game-ending move that receives it on its first attempt and for a move that does not end the game on any attempt; BlockGamePlayScreen.svelte: passes the placement move that ends the game to `saveMove` with `endsGame: true`; NumberGamePlayScreen.svelte: passes the move that ends the game to `saveMove` with `endsGame: true`
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-59: Guard PlayPage open requests with a sequence number
+- [x] T-59: Guard PlayPage open requests with a sequence number
   - Milestone: M7
   - Component: Web App
   - Unit tests: PlayPage.svelte: ignores an earlier open that finishes after a newer Reload or Try again so its save and save status never replace the newest request
