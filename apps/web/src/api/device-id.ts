@@ -7,7 +7,7 @@ const DEVICE_ID_BYTE_COUNT = 16;
 const DEVICE_ID_PATTERN = /^[0-9a-f]{32}$/;
 
 /**
- * The random ID this browser sends so the server knows which device holds the lock on a save
+ * The random ID this browser sends so the server knows which device holds the lock on a save.
  * It is made once and kept in local storage.
  */
 export function getDeviceId(storage: Storage = window.localStorage): string {

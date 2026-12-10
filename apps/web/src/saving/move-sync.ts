@@ -28,17 +28,17 @@ function isWorthRetrying(error: unknown): boolean {
   return error instanceof NetworkError || (error instanceof ApiError && error.status >= 500);
 }
 
-/**
- * Sends the moves of one open save to the server one at a time and in order, since the server
- * applies each move to the state left by the one before. The browser has already applied the
- * moves, so the player keeps playing while saves are on their way.
- */
 interface PendingMove {
   readonly move: unknown;
   /** A game-ending move frees the save slot on the server, which changes how save-gone is read. */
   readonly endsGame: boolean;
 }
 
+/**
+ * Sends the moves of one open save to the server one at a time and in order, since the server
+ * applies each move to the state left by the one before. The browser has already applied the
+ * moves, so the player keeps playing while saves are on their way.
+ */
 export class MoveSync {
   private readonly pendingMoves: PendingMove[] = [];
   private isSending = false;

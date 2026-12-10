@@ -72,8 +72,8 @@ export class HighScoresStore {
 
   /**
    * Every stored result for the game and optional category, best first, with ties going to the
-   * earlier finish. The high score route removes unreadable results and then applies its limit.
-   * The optional limit serves older callers; the M2 route reads every result before filtering.
+   * earlier finish. The leaderboard route streams through iterateTopResults instead, so it can
+   * stop as soon as it has enough readable results. The optional limit serves other callers.
    */
   listTopResults(
     gameId: string,

@@ -27,16 +27,16 @@
   let saveStatus = $state<SaveStatus>({ kind: 'saved' });
   let currentSync: MoveSync | null = null;
   // Every open gets a number, so an earlier answer that arrives late cannot replace a newer one.
-  let latestOpenSequence = 0;
+  let openRequestSequence = 0;
 
   /** Loads the save from the server, which also locks it to this device. */
   async function openGame(): Promise<OpenedGame | null> {
-    const sequence = ++latestOpenSequence;
+    const sequence = ++openRequestSequence;
     currentSync?.stop();
     currentSync = null;
     saveStatus = { kind: 'saved' };
     const [save, PlayScreen] = await Promise.all([openSave(saveAddress), game.loadPlayScreen()]);
-    if (sequence !== latestOpenSequence) {
+    if (sequence !== openRequestSequence) {
       return null;
     }
     // Made after the open answer, because the first move is numbered from the save's move count.
