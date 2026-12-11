@@ -463,7 +463,7 @@
   - Component: Number Game Rules
   - Unit tests: reshuffle: spends the one use, keeps the digit counts, score, stage, and pair rules, clears no pair, and returns the arranged board; reshuffle: refuses with `no-uses-left` without changing the state and throws when the board has no numbers; move: dispatches match, add-numbers, hint, and reshuffle moves; stage-clear: restores Add Numbers uses and hints while leaving Reshuffle as it was; find-pair: reports stuck when no pair exists and Add Numbers or Reshuffle remains, and game over only when both are spent
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-73: Accept the Reshuffle move in the server Number Game adapter
+- [x] T-73: Accept the Reshuffle move in the server Number Game adapter
   - Milestone: M8
   - Component: Game Server
   - Unit tests: games/number-game: declares `reshuffle` with the other Number Game moves and accepts a Reshuffle through the server adapter; routes/move-routes: applies a Reshuffle once, stores the spent use, and refuses a later Reshuffle with `422 move-refused` and reason `no-uses-left` without changing the save; routes/save-slot-routes: reopening a save after a Reshuffle returns the rearranged board and no Reshuffle uses left
