@@ -478,7 +478,7 @@
   - Component: Web App
   - Unit tests: NumberGamePlayScreen.svelte: applies Reshuffle, shows the rearranged board and feedback, plays the Reshuffle sound, and sends `{ type: 'reshuffle' }`; NumberGamePlayScreen.svelte: sends nothing when Reshuffle is spent and keeps the board unchanged; NumberGamePlayScreen.svelte: a muted Reshuffle shows its feedback and no cheer words; number-game-sounds: maps every Number Game event, including Reshuffle, to a sound and lists every sound for preloading
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-76: Name the remaining action and update the Number Game end message
+- [x] T-76: Name the remaining action and update the Number Game end message
   - Milestone: M8
   - Component: Web App
   - Unit tests: remaining-action-suggestion: names Add Numbers and Reshuffle when both remain, Add Numbers when only it remains, and Reshuffle when only it remains, and returns null while a pair exists or the game is over; NumberGamePlayScreen.svelte: shows the remaining-action message for a stuck board and only ends the game when no pair remains and both Add Numbers and Reshuffle are spent, with the game over panel naming both

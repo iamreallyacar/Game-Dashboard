@@ -7,7 +7,6 @@
     columnOf,
     DIFFICULTY_PRESETS,
     isGameOver,
-    isStuck,
     parseGameState,
     rowOf,
     type CellIndex,
@@ -29,6 +28,7 @@
   import NumberGameActionBar from './NumberGameActionBar.svelte';
   import NumberGameBoard from './NumberGameBoard.svelte';
   import { NUMBER_GAME_PRELOADED_SOUNDS, NUMBER_GAME_SOUNDS } from './number-game-sounds.js';
+  import { remainingActionSuggestion } from './remaining-action-suggestion.js';
   import { tapCell } from './tap-cell.js';
   import { createTimedList, createTimedValue, FEEDBACK_SHOW_MS } from '../timed-state.svelte.js';
 
@@ -65,13 +65,12 @@
     { label: 'Stage', value: String(gameState.stage) },
     { label: 'Difficulty', value: DIFFICULTY_LABELS[gameState.difficulty] },
   ]);
-  const stuck = $derived(isStuck(gameState));
-  const STUCK_MESSAGE: Feedback = {
-    text: 'No pairs can see each other. Press Add Numbers.',
-    tone: 'info',
-  };
+  const remainingActionMessage = $derived(remainingActionSuggestion(gameState));
+  const stuckMessage: Feedback | null = $derived(
+    remainingActionMessage === null ? null : { text: remainingActionMessage, tone: 'info' },
+  );
   // The stuck warning stays until the player acts on it. Other messages show over it.
-  const shownMessage = $derived(feedback.current ?? (stuck ? STUCK_MESSAGE : null));
+  const shownMessage = $derived(feedback.current ?? stuckMessage);
   const hintsAllowed = $derived(DIFFICULTY_PRESETS[gameState.difficulty].hintsPerStage !== 0);
 
   onDestroy(() => {
@@ -228,7 +227,7 @@
   {#if gameOver}
     <!-- Shown when no pair is left and Add Numbers is used up. -->
     <GameOverPanel
-      reason="No pairs are left and Add Numbers is used up."
+      reason="No pairs are left and Add Numbers and Reshuffle are both used up."
       finalResult={`Final score ${String(gameState.score)} on stage ${String(gameState.stage)}`}
       {newGamePath}
       {dashboardPath}
