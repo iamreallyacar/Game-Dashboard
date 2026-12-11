@@ -60,7 +60,7 @@ A player can play without saving by hand so that no move is lost when they leave
 
 Acceptance criteria:
 
-- REQ-5.1: Given a Number Game in slot 1 is open, when the player clears a pair, uses Add Numbers, or clears a stage, then the board and score are saved without the player choosing a save action.
+- REQ-5.1: Given a Number Game in slot 1 is open, when the player clears a pair, uses Add Numbers, uses Reshuffle, or clears a stage, then the board, score, and remaining action uses are saved without the player choosing a save action.
 - REQ-5.2: Given a Block Game in slot 2 is open, when the player places a shape, then the board, score, and hand are saved without the player choosing a save action.
 - REQ-5.3: Given the shared saves cannot be reached, when the player makes a move, then the game says the move could not be saved, keeps the game open, and tries to save again without the player asking.
 - REQ-5.4: Given a save failed and a later retry succeeds, when the retry completes, then the failure message is removed and the game shows that saving works again.
@@ -138,6 +138,7 @@ Acceptance criteria:
 - REQ-11.5: Given row 1 column 1 holds a 2 and row 3 column 3 holds an 8 with a 5 in row 2 column 2, when the player selects both, then they do not clear and the two cells flash.
 - REQ-11.6: Given row 1 column 1 holds a 4 and row 1 column 3 holds a 6 with a 5 in row 1 column 2, when the player selects both, then they do not clear.
 - REQ-11.7: Given row 1 column 7 holds a 3 and row 2 column 2 holds a 7 with a 1 in row 1 column 9, when the player selects both, then they do not clear.
+- REQ-11.8: Given row 1 column 1 holds a 3 and row 1 column 2 holds a 7 with no cell between them, when the player selects both, then they clear.
 
 ### REQ-12: Remove empty rows and add numbers when needed
 
@@ -177,12 +178,14 @@ Acceptance criteria:
 - REQ-14.2: Given stage 1 is cleared, when the bonus is awarded, then the score rises by 500 in addition to the match points.
 - REQ-14.3: Given stage 4 is cleared, when the bonus is awarded, then the score rises by 2000.
 - REQ-14.4: Given a game is in progress, when the player looks at the board, then the current stage and score are visible.
-- REQ-14.5: Given the board still holds numbers, no pair has line of sight, and Add Numbers has 2 uses left, when the board is checked, then a message suggests Add Numbers.
-- REQ-14.6: Given the board still holds numbers, no pair has line of sight, and Add Numbers has no uses left, when the last move completes, then the game ends, shows the final score and stage, records the result, and offers a new game or the dashboard.
+- REQ-14.5: Given Add Numbers has 2 uses left and Reshuffle is unused, when a move leaves numbers on the board with no pair in line of sight, then the game stays open and the message suggests using both Add Numbers and Reshuffle.
+- REQ-14.6: Given the board still holds numbers, no pair has line of sight, Add Numbers has no uses left, and Reshuffle has no uses left, when the last move completes, then the game ends, shows the final score and stage, records the result, and offers a new game or the dashboard.
 - REQ-14.7: Given a Number Game ends, when the player returns to the save slot list, then its slot is empty.
 - REQ-14.8: Given a Number Game is in progress, when the player leaves the page, then the game stays in its slot and can be continued later.
 - REQ-14.9: Given stage 7 is cleared, when the clear bonus is awarded, then the score rises by 3500, which is 500 multiplied by the stage number just cleared.
 - REQ-14.10: Given stage 12 is cleared, when the next stage begins, then stage 13 starts and the game continues, because the Number Game has no final stage.
+- REQ-14.11: Given Add Numbers has no uses left and Reshuffle is unused, when a move leaves numbers on the board with no pair in line of sight, then the game stays open and the message suggests using Reshuffle.
+- REQ-14.12: Given Add Numbers has 2 uses left and Reshuffle has no uses left, when a move leaves numbers on the board with no pair in line of sight, then the game stays open and the message suggests using Add Numbers.
 
 ### REQ-15: Show Number Game feedback and sounds
 
@@ -193,7 +196,7 @@ Acceptance criteria:
 - REQ-15.1: Given a pair clears at row 3 columns 2 and 5, when it clears, then both cells show a burst and +10 floats up from the second cell.
 - REQ-15.2: Given a pair clear also removes one empty row, when the move completes, then the score rises by 60, which is 10 for the pair and 50 for the removed row, and the floating points show +60.
 - REQ-15.3: Given a cheer plays with a score pop-up, when it appears, then the Chinese words of the cheer, such as huat, appear beside the points, larger than the points, and stay for 2 seconds.
-- REQ-15.4: Given sound is on, when the player selects a number, clears a pair, makes a wrong match, uses Add Numbers, asks for a hint, clears a stage, or ends a game, then a sound plays for each of these events.
+- REQ-15.4: Given sound is on, when the player selects a number, clears a pair, makes a wrong match, uses Add Numbers, uses Reshuffle, asks for a hint, clears a stage, or ends a game, then a sound plays for each of these events.
 - REQ-15.5: Given sound is on, when a pair clears, then a Chinese cheer plays.
 - REQ-15.6: Given sound is on, when the player makes a wrong match, then a fan shu sound plays.
 - REQ-15.7: Given sound is on, when a move ends the game, then a comic Chinese groan plays alone in place of the move sound.
@@ -285,6 +288,20 @@ Acceptance criteria:
 - REQ-21.4: Given the host uses the packaged startup, when they run the documented few commands, then the dashboard starts without installing its parts by hand.
 - REQ-21.5: Given the project includes a licence, when someone reads it, then the project is released under the MIT licence.
 - REQ-21.6: Given the project files are shared, when someone reads them, then no passwords or secret keys are present.
+
+### REQ-22: Rearrange the board with Reshuffle
+
+A player can rearrange the numbers still on the Number Game board so that a board with no pair in line of sight can be made playable again without adding or removing numbers. In this requirement, a round means one whole game from its start to its game over, not one stage.
+
+Acceptance criteria:
+
+- REQ-22.1: Given a Number Game is in progress at stage 2 with 16 numbers on the board, no pair has line of sight, and Reshuffle is unused, when the player uses Reshuffle, then each digit still appears the same number of times, the 16 numbers fill row 1 columns 1 to 10 and row 2 columns 1 to 6, at least 3 pairs have line of sight, the stage stays 2, no pair clears, and Reshuffle shows no uses left.
+- REQ-22.2: Given a new Number Game starts on the Easy, Normal, or Hard preset, when its first stage appears, then Reshuffle shows 1 use available for the run.
+- REQ-22.3: Given Reshuffle was used during the current game, when the player selects Reshuffle again before the game ends, then it shows no uses left and the board does not change.
+- REQ-22.4: Given Reshuffle was used during the current game and the player then clears a stage, when the next stage appears, then Reshuffle still shows no uses left while Add Numbers uses and hints return to the full count for the difficulty.
+- REQ-22.5: Given Sam's game in slot 1 on a phone has reached stage 3 with 1200 points and has used Reshuffle, when Sam opens slot 1 on a laptop, then the game continues at stage 3 with 1200 points and Reshuffle shows no uses left.
+- REQ-22.6: Given a Number Game is in progress, when its actions appear, then below Add Numbers the text "(resets each stage)" appears, below Reshuffle the text "(once per round)" appears, and below Hint on the Easy and Normal presets the text "(resets each stage)" appears, while the Hard preset shows no Hint and no Hint note.
+- REQ-22.7: Given a Number Game is in progress with a pair in line of sight and Reshuffle unused, when the player uses Reshuffle, then the numbers are rearranged as in REQ-22.1, no pair clears, and Reshuffle shows no uses left.
 
 ## BACKLOG
 

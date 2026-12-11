@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- Current phase: Complete (all milestones M1 to M7 done)
+- Current phase: Phase 1 (Requirements) approved for the Reshuffle feature; Phase 2 (System design) not started
 - Active milestone: None
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
@@ -31,6 +31,7 @@
   - Phase 5 (Module design, M7): 2026-12-10
   - Phase 6 (Tests, M7): 2026-12-10
   - Phase 7 (Implementation, M7): 2026-12-10
+  - Phase 1 (Requirements, Reshuffle feature): 2026-12-11
 
 ## MILESTONES
 
@@ -85,8 +86,8 @@
 
 ## HANDOVER
 
-- Stopped at: Phase 7 (Implementation, M7) approved on 2026-12-10. All milestones M1 to M7 are complete. The M7 verification run has 213 Vitest files with 1056 passing tests and 240 passing Playwright cases, while build, typecheck, lint, and format:check pass. A fresh third-round implementation-reviewer returned PASS. All 7 legacy package README.md files are retired.
-- Next step: None, because every milestone is complete. A later hygiene follow-up may remove the undocumented `data-preview-handler` and `data-choose-handler` debug attributes in `apps/web/src/games/block-game/BlockGameBoard.svelte`, which are outside the M7 task list.
+- Stopped at: Phase 1 (Requirements) approved on 2026-12-11 for the post-completion Reshuffle feature. All milestones M1 to M7 remain complete. REQUIREMENTS.md adds REQ-22 and REQ-11.8 and updates REQ-5.1, REQ-14.5, REQ-14.6, REQ-14.11, REQ-14.12, and REQ-15.4. A fresh third-round requirements-reviewer returned PASS.
+- Next step: Start Phase 2 (System design) for the Reshuffle feature by updating SYSTEM.md for the external behavior of Reshuffle, the stuck and game-over rule, its sound, its cross-device persistence, and the action notes, then run a fresh system-design-reviewer and stop at the Phase 2 approval gate. The M7 hygiene follow-up to remove the undocumented `data-preview-handler` and `data-choose-handler` debug attributes in `apps/web/src/games/block-game/BlockGameBoard.svelte` remains outside this change.
 
 ## TASK LIST
 
