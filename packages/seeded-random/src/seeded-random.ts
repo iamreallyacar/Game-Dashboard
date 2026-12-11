@@ -49,10 +49,6 @@ export function drawRandomItem<Item>(
 }
 
 /**
- * Draws one item, where an item's chance is its weight divided by the total of all weights.
- * Weights must be whole numbers of 1 or more, so the running total never loses precision.
- */
-/**
  * Returns a new list holding every item once in a seeded order. The Number Game uses it to arrange
  * its remaining digits, so the browser and the server build the same board from the same state.
  */
@@ -60,12 +56,31 @@ export function shuffleRandomItems<Item>(
   randomState: RandomState,
   items: readonly Item[],
 ): RandomDraw<Item[]> {
-  throw new Error(
-    `shuffleRandomItems is not implemented yet (state ${String(randomState)}, ${String(items.length)} items)`,
-  );
+  if (items.length <= 1) {
+    return { value: [...items], randomState };
+  }
+  const remaining = [...items];
+  const shuffled: Item[] = [];
+  let currentState = randomState;
+  while (remaining.length > 0) {
+    const draw = drawRandomFraction(currentState);
+    currentState = draw.randomState;
+    const chosenIndex = Math.floor(draw.value * remaining.length);
+    const chosen = remaining.splice(chosenIndex, 1);
+    if (chosen.length !== 1) {
+      throw new Error('A shuffle step must take exactly one item');
+    }
+    for (const item of chosen) {
+      shuffled.push(item);
+    }
+  }
+  return { value: shuffled, randomState: currentState };
 }
 
-/** Placeholder kept after the shuffle so the weighted draw stays where it was. */
+/**
+ * Draws one item, where an item's chance is its weight divided by the total of all weights.
+ * Weights must be whole numbers of 1 or more, so the running total never loses precision.
+ */
 export function drawWeightedItem<Item>(
   randomState: RandomState,
   items: readonly Item[],

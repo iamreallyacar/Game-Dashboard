@@ -443,7 +443,7 @@
   - Component: Release Package
   - Unit tests: release-hygiene: the shipped game rule package source files contain no retired legacy spec-ID comment
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-69: Add a seeded shuffle draw for the Reshuffle arrangement
+- [x] T-69: Add a seeded shuffle draw for the Reshuffle arrangement
   - Milestone: M8
   - Component: Seeded Random
   - Unit tests: seeded-random: `shuffleRandomItems` returns every item exactly once in a seeded order, leaves the input list unchanged, and returns the same order and next state for the same state and list; seeded-random: `shuffleRandomItems` leaves an empty list and a one-item list in place with the same state
