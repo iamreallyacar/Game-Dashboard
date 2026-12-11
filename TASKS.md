@@ -453,7 +453,7 @@
   - Component: Number Game Rules
   - Unit tests: new-game: creates a game on Easy, Normal, and Hard with 1 Reshuffle use; parse-game-state: accepts a Reshuffle use of 0 or 1 and rejects a missing, negative, fractional, or above-1 value; stored-format-upgrades: upgrades a version 2 state to 1 Reshuffle use while keeping its board, score, stage, Add Numbers uses, and hints, upgrades a version 1 state through both steps, and reports a non-object as broken
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-71: Arrange the remaining digits for a Reshuffle
+- [x] T-71: Arrange the remaining digits for a Reshuffle
   - Milestone: M8
   - Component: Number Game Rules
   - Unit tests: reshuffle-arrangement: keeps every digit count, fills the board in reading order from row 1 column 1 with no empty cells between numbers, and pads the last row; reshuffle-arrangement: gives the 16-number example rows 1 and 2 and the 4-number and 2-number examples their reading-order cells, with at least the required pairs in line of sight; reshuffle-arrangement: places at least the smaller of 3 and the largest number of non-overlapping pairs into line of sight, requires no pair when the digits cannot pair, and returns the same board and next generator state for the same starting state and seed
