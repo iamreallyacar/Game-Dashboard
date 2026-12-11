@@ -19,6 +19,7 @@ export function createGame(options: NewGameOptions): GameState {
     difficulty: options.difficulty,
     addNumbersLeft: preset.addNumbersUsesPerStage,
     hintsLeft: preset.hintsPerStage,
+    reshuffleLeft: 1,
     randomState: board.randomState,
   };
 }

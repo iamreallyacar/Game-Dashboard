@@ -36,6 +36,7 @@ function state(cells: readonly (number | null)[]): GameState {
     difficulty: 'normal',
     addNumbersLeft: 5,
     hintsLeft: 3,
+    reshuffleLeft: 0,
     randomState: 12345,
   };
 }

@@ -65,6 +65,13 @@ function readAddNumbersLeft(value: unknown, difficulty: DifficultyId): number {
   return value;
 }
 
+function readReshuffleLeft(value: unknown): number {
+  if (!isWholeNumberAtLeast(value, 0) || value > 1) {
+    fail('reshuffleLeft must be a whole number from 0 to 1');
+  }
+  return value;
+}
+
 function readHintsLeft(value: unknown, difficulty: DifficultyId): HintAllowance {
   const hintsPerStage = DIFFICULTY_PRESETS[difficulty].hintsPerStage;
   if (hintsPerStage === 'unlimited') {
@@ -112,6 +119,7 @@ export function parseGameState(value: unknown): GameState {
     difficulty,
     addNumbersLeft: readAddNumbersLeft(record.get('addNumbersLeft'), difficulty),
     hintsLeft: readHintsLeft(record.get('hintsLeft'), difficulty),
+    reshuffleLeft: readReshuffleLeft(record.get('reshuffleLeft')),
     randomState,
   };
 }

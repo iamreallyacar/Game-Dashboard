@@ -196,7 +196,7 @@ describe('SYS-8 Show broken saves and unreadable scores without hiding the rest'
         playerId: 'Sam',
         state: numberGameState(),
         saveId: '123e4567-e89b-12d3-a456-426614174002',
-        stateVersion: 3,
+        stateVersion: 4,
       });
       const newer = await server.app.inject({
         method: 'POST',

@@ -24,10 +24,7 @@ export interface GameState {
   readonly difficulty: DifficultyId;
   readonly addNumbersLeft: number;
   readonly hintsLeft: HintAllowance;
-  /**
-   * Reshuffle uses left for the whole round, 0 or 1. It stays optional while the Reshuffle work is
-   * unfinished so earlier state fixtures still type check; the finished stored format requires it.
-   */
-  readonly reshuffleLeft?: number;
+  /** Reshuffle uses left for the whole round, 0 or 1. */
+  readonly reshuffleLeft: number;
   readonly randomState: RandomState;
 }

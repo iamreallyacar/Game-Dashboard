@@ -26,8 +26,22 @@ function removeStoredWidth(stored: unknown, storedKind: string): unknown {
   return Object.fromEntries(fields);
 }
 
+/**
+ * Version 2 had no Reshuffle use. A save written then belongs to a round that still deserves its
+ * one use, so it is added here rather than leaving the field missing.
+ */
+function addReshuffleUse(stored: unknown): unknown {
+  const fields = readStoredFields(stored);
+  if (fields === null) {
+    throw new Error('Cannot upgrade a stored game state: expected an object');
+  }
+  fields.set('reshuffleLeft', 1);
+  return Object.fromEntries(fields);
+}
+
 export const GAME_STATE_UPGRADES: readonly StoredFormatUpgrade[] = [
   (stored) => removeStoredWidth(stored, 'a stored game state'),
+  addReshuffleUse,
 ];
 
 export const SUMMARY_DETAILS_UPGRADES: readonly StoredFormatUpgrade[] = [

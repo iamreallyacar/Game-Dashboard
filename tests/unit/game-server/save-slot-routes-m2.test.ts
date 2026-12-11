@@ -314,7 +314,7 @@ describe('routes/save-slot-routes M2 start, open, delete, and persistence', () =
         lastPlayedAt: OLD_PLAYED_AT,
         moveCount: 0,
         stateJson: JSON.stringify(numberGameState({ score: 20 })),
-        stateVersion: 2,
+        stateVersion: 3,
       });
     } finally {
       await server.close();

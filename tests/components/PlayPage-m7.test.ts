@@ -42,6 +42,7 @@ const OPENED_SAVE: OpenedSave = {
     difficulty: 'normal',
     addNumbersLeft: 5,
     hintsLeft: 3,
+    reshuffleLeft: 0,
     randomState: 12345,
   },
 };

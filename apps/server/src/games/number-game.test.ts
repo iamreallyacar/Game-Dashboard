@@ -11,13 +11,14 @@ const ONE_MATCH_FROM_GAME_OVER: GameState = {
   difficulty: 'hard',
   addNumbersLeft: 0,
   hintsLeft: 0,
+  reshuffleLeft: 0,
   randomState: 1,
 };
 
 const MATCH_THE_FIVES = { type: 'match', firstIndex: 0, secondIndex: 1 };
 
 function store(state: GameState): StoredGameState {
-  return { stateJson: JSON.stringify(state), stateVersion: 2 };
+  return { stateJson: JSON.stringify(state), stateVersion: 3 };
 }
 
 describe('Number Game server module', () => {
@@ -94,7 +95,7 @@ describe('Number Game server module', () => {
       stateJson: JSON.stringify({ width: 10, ...ONE_MATCH_FROM_GAME_OVER }),
       stateVersion: 1,
     });
-    expect(state).toEqual(ONE_MATCH_FROM_GAME_OVER);
+    expect(state).toEqual({ ...ONE_MATCH_FROM_GAME_OVER, reshuffleLeft: 1 });
   });
 
   it('upgrades width 10 summary details from before the width was removed', () => {

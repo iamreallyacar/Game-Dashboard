@@ -7,7 +7,7 @@ import { numberGameState } from '../../helpers/m2.js';
 
 const NUMBER_STATE = numberGameState();
 
-function numberStored(version = 2): { readonly stateJson: string; readonly stateVersion: number } {
+function numberStored(version = 3): { readonly stateJson: string; readonly stateVersion: number } {
   return { stateJson: JSON.stringify(NUMBER_STATE), stateVersion: version };
 }
 
@@ -17,7 +17,7 @@ describe('games/game-registry for M2', () => {
     const game = registry.getSavedGame('number-game');
 
     expect(() => game.startGame({ difficulty: 'extreme' }, 1)).toThrow(HttpError);
-    expect(game.startGame({ difficulty: 'easy' }, 1).storedState.stateVersion).toBe(2);
+    expect(game.startGame({ difficulty: 'easy' }, 1).storedState.stateVersion).toBe(3);
     expect(() => game.applyMove(numberStored(), { type: 'match' })).toThrow(HttpError);
     expect(
       game.applyMove(numberStored(), { type: 'match', firstIndex: 0, secondIndex: 1 }),

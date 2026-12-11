@@ -448,7 +448,7 @@
   - Component: Seeded Random
   - Unit tests: seeded-random: `shuffleRandomItems` returns every item exactly once in a seeded order, leaves the input list unchanged, and returns the same order and next state for the same state and list; seeded-random: `shuffleRandomItems` leaves an empty list and a one-item list in place with the same state
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-70: Add the one-use Reshuffle field to the Number Game state
+- [x] T-70: Add the one-use Reshuffle field to the Number Game state
   - Milestone: M8
   - Component: Number Game Rules
   - Unit tests: new-game: creates a game on Easy, Normal, and Hard with 1 Reshuffle use; parse-game-state: accepts a Reshuffle use of 0 or 1 and rejects a missing, negative, fractional, or above-1 value; stored-format-upgrades: upgrades a version 2 state to 1 Reshuffle use while keeping its board, score, stage, Add Numbers uses, and hints, upgrades a version 1 state through both steps, and reports a non-object as broken

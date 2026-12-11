@@ -6,7 +6,7 @@ const [upgradeSummaryDetails] = SUMMARY_DETAILS_UPGRADES;
 
 describe('removing the stored width', () => {
   it('moves both formats to version 2', () => {
-    expect(GAME_STATE_UPGRADES).toHaveLength(1);
+    expect(GAME_STATE_UPGRADES).toHaveLength(2);
     expect(SUMMARY_DETAILS_UPGRADES).toHaveLength(1);
   });
 

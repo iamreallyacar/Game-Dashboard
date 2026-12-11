@@ -11,6 +11,7 @@ describe('CON-8 Number Game Rules to Stored Value Checks', () => {
       difficulty: 'normal',
       addNumbersLeft: 5,
       hintsLeft: 3,
+      reshuffleLeft: 0,
       randomState: 12345,
     };
     expect(parseGameState(valid)).toEqual(valid);
@@ -26,6 +27,7 @@ describe('CON-8 Number Game Rules to Stored Value Checks', () => {
       difficulty: 'normal' as const,
       addNumbersLeft: 5,
       hintsLeft: 3,
+      reshuffleLeft: 0,
       randomState: 12345,
     };
     const added = applyAddNumbers(state);

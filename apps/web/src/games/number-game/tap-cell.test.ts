@@ -12,6 +12,7 @@ const STATE: GameState = {
   difficulty: 'normal',
   addNumbersLeft: 5,
   hintsLeft: 3,
+  reshuffleLeft: 0,
   randomState: 1,
 };
 

@@ -26,6 +26,7 @@ describe('CON-2 Web App to Number Game Rules', () => {
       difficulty: 'normal',
       addNumbersLeft: 5,
       hintsLeft: 3,
+      reshuffleLeft: 0,
       randomState: 12345,
     };
     const outcome = tapCell(state, 0, 3);

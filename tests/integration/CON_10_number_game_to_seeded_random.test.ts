@@ -26,6 +26,7 @@ describe('CON-10 Number Game Rules to Seeded Random', () => {
       difficulty: 'normal',
       addNumbersLeft: 5,
       hintsLeft: 3,
+      reshuffleLeft: 0,
       randomState: 12345,
     };
     const cleared = applyMatch(state, 0, 1);

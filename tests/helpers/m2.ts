@@ -28,6 +28,7 @@ export function numberGameState(overrides: Partial<NumberGameState> = {}): Numbe
     difficulty: 'normal',
     addNumbersLeft: 5,
     hintsLeft: 3,
+    reshuffleLeft: 0,
     randomState: 12345,
     ...overrides,
   };
@@ -68,7 +69,7 @@ export function insertSave(database: DatabaseSync, options: InsertSaveOptions): 
     saveId,
     playerId: options.playerId,
     stateJson: JSON.stringify(options.state),
-    stateVersion: options.stateVersion ?? (options.gameId === 'number-game' ? 2 : 1),
+    stateVersion: options.stateVersion ?? (options.gameId === 'number-game' ? 3 : 1),
     lockedDeviceId: options.lockedDeviceId ?? DEVICE_A['x-device-id'],
     lastPlayedAt: options.lastPlayedAt ?? OLD_PLAYED_AT,
     moveCount: options.moveCount ?? 0,
