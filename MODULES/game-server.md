@@ -17,7 +17,7 @@ Component: Game Server in `ARCHITECTURE.md`
 - `typed-fastify`: Exports the `TypedFastify` type alias combining `FastifyInstance` with `TypeBoxTypeProvider`. Public.
 - `request-schemas`: Exports the game, slot, and save route parameter schemas and re-exports the shared device header and high score query schemas for the routes that need them. Public.
 - `games/game-registry`: Defines the saved-game interface, validates game options and moves, reads and stores game states, and holds games in one registry. Public.
-- `games/number-game`: Adapts the Number Game rules to the saved-game interface with its options, moves, categories, and stored upgrades. Public.
+- `games/number-game`: Adapts the Number Game rules to the saved-game interface with its options, moves including Reshuffle, categories, and stored upgrades. Public.
 - `games/block-game`: Adapts the Block Game rules to the saved-game interface with its options, moves, category, and stored upgrades. Public.
 - `games/create-game-registry`: Builds the server game registry containing the Number Game and Block Game. Public.
 - `games/stored-format`: Orders stored format upgrades and derives each game's current stored version. Private.
@@ -35,6 +35,8 @@ Component: Game Server in `ARCHITECTURE.md`
 - `index`: Startup entry point that calls `start-game-server`, reports a configuration error, and passes the shutdown signals to the handle's shutdown handler. Private.
 
 M7 changes `HighScoresStore`, `registerHighScoreRoutes`, `start-game-server`, and `index` only as the sections below describe. Every other module already exists and is unchanged by M7.
+
+M8 changes `games/number-game` and `registerMoveRoutes` only as the sections below describe. Every other module already exists and is unchanged by M8.
 
 ## PUBLIC INTERFACE
 
@@ -433,12 +435,12 @@ Errors:
 ### numberGameServerModule and blockGameServerModule
 
 Signature: `numberGameServerModule: RegisteredGame` and `blockGameServerModule: RegisteredGame`
-Serves: SYS-3, SYS-4, SYS-5, SYS-8, SYS-9, SYS-17, SYS-18, SYS-19, SYS-20, SYS-21, SYS-22, SYS-29, SYS-30
+Serves: SYS-3, SYS-4, SYS-5, SYS-8, SYS-9, SYS-17, SYS-18, SYS-19, SYS-20, SYS-21, SYS-22, SYS-29, SYS-30, SYS-41
 Uses: CON-5 or CON-6 (game rules)
 Does: Registers each game's ID, categories, options schema, move schema, creation, upgrades, state check, move application, game over check, summary, and details check.
 Edge cases:
 
-- Number Game -> categories `easy`, `normal`, `hard`; options require `difficulty`; moves are `match`, `add-numbers`, and `hint`
+- Number Game -> categories `easy`, `normal`, `hard`; options require `difficulty`; moves are `match`, `add-numbers`, `hint`, and `reshuffle`
 - Block Game -> category `standard`; options are an empty object; the move is `place-shape`
 - Unknown option field or wrong option type -> refused as `invalid-options`
 
@@ -564,9 +566,9 @@ Errors:
 ### registerMoveRoutes
 
 Signature: `registerMoveRoutes(app: TypedFastify, dependencies: MoveRouteDependencies): void`
-Serves: CON-1, SYS-5, SYS-6, SYS-7, SYS-9, SYS-21, SYS-22, SYS-26, SYS-29
+Serves: CON-1, SYS-5, SYS-6, SYS-7, SYS-9, SYS-21, SYS-22, SYS-26, SYS-29, SYS-41
 Uses: CON-7 (`moveRequestSchema`, `moveResponseSchema`), CON-5 or CON-6 (apply the move)
-Does: Registers `POST /api/games/:gameId/slots/:slotNumber/saves/:saveId/moves`, requires the device header, verifies the save identity before the lock, refuses a move from another device, applies the next move or answers a repeat, stores the new state and move count, and records exactly one result and frees the slot when the move ends the game.
+Does: Registers `POST /api/games/:gameId/slots/:slotNumber/saves/:saveId/moves`, requires the device header, verifies the save identity before the lock, refuses a move from another device, applies the next move or answers a repeat, stores the new state and move count, and records exactly one result and frees the slot when the move ends the game. A Number Game Reshuffle is applied through the same path.
 Edge cases:
 
 - `moveNumber` equals the save move count -> applies the move once and increments the count in the same save
@@ -577,6 +579,8 @@ Edge cases:
 - Move ends the game -> writes the one result and deletes the save in one transaction, then answers `{ gameOver: true, result }`
 - Broken stored state -> `broken-save` without changing the save
 - Well-formed move refused by the rules -> `move-refused` with the rule reason and the save unchanged
+- Number Game Reshuffle with one use left -> applies the move, stores the rearranged board with `reshuffleLeft: 0`, and answers `{ gameOver: false }` unless the board now has no pair and Add Numbers is also spent
+- Number Game Reshuffle with no use left -> `move-refused` with reason `no-uses-left`, and the save stays unchanged
 
 Errors:
 
@@ -931,6 +935,9 @@ Holds the single unified map of registered saved games (`number-game` and `block
 - routes/move-routes: applies the next move once, answers a repeat without applying it again, refuses any other move number as `move-out-of-order`, and rejects a missing or malformed body as `invalid-request`
 - routes/move-routes: refuses a move from another device as `opened-elsewhere`, a stale save as `save-gone` before the lock check, a malformed game move as `invalid-move`, a rule refusal as `move-refused`, and a broken state as `broken-save`
 - routes/move-routes: records exactly one result, names its one player, frees the slot, and returns the game over answer when a move ends the game
+- games/number-game: declares `reshuffle` with the other Number Game moves and accepts a Reshuffle through the server adapter
+- routes/move-routes: applies a Number Game Reshuffle once, stores the spent use, and refuses a later Reshuffle with `422 move-refused` and reason `no-uses-left` without changing the save
+- routes/save-slot-routes: reopening a save after a Reshuffle returns the rearranged board and no Reshuffle uses left
 - routes/high-score-routes: lists results best first with earlier finish first on a tie and filters by a known category
 - routes/high-score-routes: omits an unreadable result before applying the limit, keeps readable results in score order, and leaves a newer result out when the limit is already filled by readable ones
 - routes/high-score-routes: returns a legacy multi-player result with its first stored player as `playerId` and returns each player's best readable result per category in the game's category order

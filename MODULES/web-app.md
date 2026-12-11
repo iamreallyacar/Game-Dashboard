@@ -16,15 +16,16 @@ Component: Web App in `ARCHITECTURE.md`
 - `games/number-game/number-game-module`: Exports the Number Game registration metadata, difficulty category labels, detail formatter, and lazy loaders. Private.
 - `games/number-game/describe-number-game-details`: Formats a Number Game summary's stage and difficulty for a slot or result. Private.
 - `games/number-game/NumberGameOptionsForm.svelte`: Collects the difficulty for a new Number Game and submits it to the new-game setup. Public.
-- `games/number-game/NumberGamePlayScreen.svelte`: Runs one Number Game board, applies matches and actions, sends every accepted move to the save queue, and shows feedback, sound, and the game over panel. Public.
+- `games/number-game/NumberGamePlayScreen.svelte`: Runs one Number Game board, applies matches, Add Numbers, Reshuffle, and hints, sends every accepted move to the save queue, and shows feedback, sound, the remaining-action message, and the game over panel. Public.
 - `games/number-game/NumberGameBoard.svelte`: Draws the numbered and empty cells, marks selected, hinted, and refused cells, and places the match effects over the board. Private.
-- `games/number-game/NumberGameActionBar.svelte`: Shows the Add Numbers control with its uses left and the Hint control with its allowance. Private.
+- `games/number-game/NumberGameActionBar.svelte`: Shows Add Numbers, Reshuffle, and Hint with their remaining uses and the reset note under each control. Private.
 - `games/number-game/NumberGameMatchEffect.svelte`: Shows the points, cheer words, burst, and reduced-motion static highlight over a cleared pair. Private.
 - `games/number-game/tap-cell.ts`: Turns a cell tap into a selection, deselection, match, or refusal. Private.
 - `games/number-game/match-effect.ts`: Defines one cleared-pair effect and its board positions. Private.
 - `games/number-game/match-refusal-messages.ts`: Holds the readable message for each Number Game match refusal. Private.
+- `games/number-game/remaining-action-suggestion.ts`: Names Add Numbers, Reshuffle, or both when no pair has line of sight. Private.
 - `games/number-game/difficulty-labels.ts`: Holds the display label for each difficulty. Private.
-- `games/number-game/number-game-sounds.ts`: Maps each Number Game event to its sound and lists every sound to preload. Private.
+- `games/number-game/number-game-sounds.ts`: Maps each Number Game event, including Reshuffle, to its sound and lists every sound to preload. Private.
 - `games/reduced-motion-preference.svelte.ts`: Reads the device reduced-motion preference and reports changes. Private.
 - `games/timed-state.svelte.ts`: Shows a value or a list of effects for a fixed time and clears them on dispose. Private.
 - `games/board-position.ts`: Defines a zero-based board row and column used to place effects. Private.
@@ -78,6 +79,8 @@ Component: Web App in `ARCHITECTURE.md`
 `start-browser-app` is new and takes over the mount work that `main` already performs today; `main` changes only to call it. M6 adds the release build contract and the verification listed below. Every other module already exists and is unchanged by M6.
 
 M7 changes `BlockGameSlots.svelte`, `BlockGamePlayScreen.svelte`, `NumberGamePlayScreen.svelte`, `MoveSync`, `PlayPage.svelte`, and `SoundPlayer`; `tap-wobble` is new. The slot press, off-board release, retried final move, open request sequence, and mute behavior below replace only the listed M4 and M5 edge cases and keep every other behavior in this document.
+
+M8 changes `NumberGamePlayScreen.svelte`, `NumberGameActionBar.svelte`, and `number-game-sounds.ts`; `remaining-action-suggestion` is new. The Reshuffle behavior below adds to the existing Number Game screen and action bar and keeps every other behavior in this document.
 
 ## PUBLIC INTERFACE
 
@@ -616,9 +619,9 @@ Errors:
 ### NumberGamePlayScreen
 
 Signature: `Component<PlayScreenProps>` (Svelte component `NumberGamePlayScreen.svelte`)
-Serves: SYS-5, SYS-10, SYS-11, SYS-12, SYS-13, SYS-14, SYS-15, SYS-16, SYS-24, SYS-29
-Uses: CON-2 (parse a state, apply a match, Add Numbers, a hint, and the game over check), `SoundPlayer`, `reduced-motion-preference`
-Does: Reads the opened state, runs the board and action bar, applies every move locally through the Number Game rules, sends each accepted move to `saveMove`, and shows the matching feedback, sound, reduced-motion highlight, and game over panel.
+Serves: SYS-5, SYS-10, SYS-11, SYS-12, SYS-13, SYS-14, SYS-15, SYS-16, SYS-24, SYS-29, SYS-41
+Uses: CON-2 (parse a state, apply a match, Add Numbers, Reshuffle, a hint, and the stuck and game over checks), `remaining-action-suggestion`, `SoundPlayer`, `reduced-motion-preference`
+Does: Reads the opened state, runs the board and action bar, applies every move locally through the Number Game rules, sends each accepted move to `saveMove`, and shows the matching feedback, sound, reduced-motion highlight, remaining-action message, and game over panel.
 Edge cases:
 
 - First tap -> selects the number and plays the select sound
@@ -626,11 +629,15 @@ Edge cases:
 - Two numbers that pair with line of sight -> clears them, shows the burst or static highlight, floating points, and cheer words, plays the match or stage-clear sound, and queues the match
 - Refused pair -> clears the selection, flashes both cells, shows the refusal message, plays the wrong-match sound, and saves nothing
 - Add Numbers accepted -> places the digits, spends one use, plays its sound, and queues `{ type: 'add-numbers' }`
+- Reshuffle accepted -> shows the rearranged board, spends the one use, shows its feedback, plays the Reshuffle sound, and queues `{ type: 'reshuffle' }`
+- Reshuffle spent -> the control is disabled, the board does not change, and no move is queued
+- Reshuffle that ends the game -> passes the move to `saveMove` with `endsGame: true` and plays the game-over sound alone, like a match that ends the game
 - Hint accepted -> highlights the pair, spends one hint, plays its sound, and queues `{ type: 'hint' }`
 - Board cleared -> shows the stage-cleared message and plays the stage-clear sound
-- No pair and no Add Numbers -> disables the board and shows the game over panel with the final score and stage, while the move that ended the game plays the game-over sound and is passed to `saveMove` with `endsGame: true`
-- No pair but Add Numbers remains -> shows the Add Numbers suggestion until the player acts
+- No pair and both actions spent -> disables the board and shows the game over panel with the final score and stage and a reason naming Add Numbers and Reshuffle, while the move that ended the game plays the game-over sound and is passed to `saveMove` with `endsGame: true`
+- No pair but Add Numbers or Reshuffle remains -> shows the remaining-action message until the player acts
 - Sound muted -> plays no sound and shows no cheer words while the points stay visible, and the next cleared pair after unmuting plays and shows the cheer words again
+- Reshuffle with sound muted -> still shows the rearranged board and its feedback, with no cheer words
 - Device asks for reduced motion -> cleared cells keep a static highlight while the points and cheer words stay visible for the same time
 
 Errors:
@@ -659,17 +666,19 @@ Errors:
 
 ### NumberGameActionBar
 
-Signature: `Component<{ readonly addNumbersLeft: number; readonly hintsLeft: HintAllowance; readonly hintsAllowed: boolean; readonly hintShown: boolean; readonly onAddNumbers: () => void; readonly onHint: () => void }>` (Svelte component `NumberGameActionBar.svelte`)
-Serves: SYS-13, SYS-14
+Signature: `Component<{ readonly addNumbersLeft: number; readonly reshuffleLeft: number; readonly hintsLeft: HintAllowance; readonly hintsAllowed: boolean; readonly hintShown: boolean; readonly onAddNumbers: () => void; readonly onReshuffle: () => void; readonly onHint: () => void }>` (Svelte component `NumberGameActionBar.svelte`)
+Serves: SYS-13, SYS-14, SYS-41
 Uses: CON-2 (`HintAllowance`)
-Does: Shows Add Numbers with its uses left and Hint with its allowance, hiding Hint when the difficulty gives none.
+Does: Shows Add Numbers, Reshuffle, and Hint with their remaining uses and a note under each control, hiding Hint when the difficulty gives none. The controls wrap onto more rows on a narrow screen so the labels and notes never scroll sideways.
 Edge cases:
 
-- Add Numbers uses above zero -> button enabled and labelled with the count
-- Add Numbers uses at zero -> button disabled
-- Easy -> Hint shows `unlimited`
-- Normal with hints left -> Hint enabled and shows the count left
-- Hard -> Hint is not shown
+- Add Numbers uses above zero -> button enabled, labelled with the count, and `(resets each stage)` shown under it
+- Add Numbers uses at zero -> button disabled and labelled with 0 left
+- Reshuffle use available -> button enabled, labelled `Reshuffle (1 left)`, and `(once per round)` shown under it
+- Reshuffle spent -> button disabled, labelled `Reshuffle (0 left)`, and its note still shown
+- Easy -> Hint shows `unlimited` with `(resets each stage)` under it
+- Normal with hints left -> Hint enabled, shows the count left, and carries `(resets each stage)`
+- Hard -> Hint and its note are not shown
 - A hint is already on screen or no hints remain -> Hint disabled
 
 Errors:
@@ -736,10 +745,28 @@ Fields:
 - `row`: `number` - zero-based board row
 - `column`: `number` - zero-based board column
 
+### remainingActionSuggestion
+
+Signature: `remainingActionSuggestion(state: GameState): string | null`
+Serves: SYS-15, SYS-41
+Uses: CON-2 (`isStuck`), `GameState`
+Does: Returns the message that names the Number Game actions still available when no pair has line of sight, or null when a pair exists or the game is over.
+Edge cases:
+
+- No pair and both actions remain -> `No pairs can see each other. Press Add Numbers or Reshuffle.`
+- No pair and only Add Numbers remains -> `No pairs can see each other. Press Add Numbers.`
+- No pair and only Reshuffle remains -> `No pairs can see each other. Press Reshuffle.`
+- A pair has line of sight -> returns null
+- No pair and both actions are spent -> returns null, because the game over panel explains the end
+
+Errors:
+
+- None
+
 ### NUMBER_GAME_SOUNDS and NumberGameSoundName
 
 Signature: `NUMBER_GAME_SOUNDS: Readonly<Record<NumberGameSoundName, Sound>>` and `NUMBER_GAME_PRELOADED_SOUNDS: readonly Sound[]`
-Serves: SYS-16
+Serves: SYS-16, SYS-41
 Uses: `audio/sound-player`, `audio/clip-sounds`, `audio/bell-tones`
 Does: Maps each Number Game event to its tone, clip, or layered sound and lists every sound for preloading.
 Edge cases:
@@ -748,12 +775,13 @@ Edge cases:
 - Match -> the shared cheer pool
 - Wrong match -> the Mandarin `fan shu` clip
 - Add Numbers and hint -> their own tone sequences
+- Reshuffle -> its own short two-note rise
 - Stage clear -> a run of bells layered over the cheer pool
 - Game over -> the shared game-over clip pool
 
 Fields:
 
-- `NumberGameSoundName`: `'select' | 'matchShout' | 'wrongMatch' | 'addNumbers' | 'hint' | 'stageClear' | 'gameOver'` - one sound per Number Game event
+- `NumberGameSoundName`: `'select' | 'matchShout' | 'wrongMatch' | 'addNumbers' | 'reshuffle' | 'hint' | 'stageClear' | 'gameOver'` - one sound per Number Game event
 
 Errors:
 
@@ -1714,7 +1742,7 @@ interface NumberGamePlayState {
 }
 ```
 
-Holds the browser copy of the open Number Game, the player's selection and hint, the refused pair and message that are shown briefly, the match effects still on screen, and the device motion preference used for the static highlight (`SYS-10`, `SYS-11`, `SYS-12`, `SYS-13`, `SYS-14`, `SYS-15`, `SYS-16`, `SYS-24`, `SYS-29`).
+Holds the browser copy of the open Number Game, including its remaining Reshuffle use, the player's selection and hint, the refused pair and message that are shown briefly, the match effects still on screen, and the device motion preference used for the static highlight (`SYS-10`, `SYS-11`, `SYS-12`, `SYS-13`, `SYS-14`, `SYS-15`, `SYS-16`, `SYS-24`, `SYS-29`, `SYS-41`).
 
 ### Block Game play state
 
@@ -1842,19 +1870,22 @@ Holds the game state parsed from the opened save and the player's transient sele
 - NumberGameMatchEffect.svelte: shows a static highlight on both cleared cells under reduced motion and still shows the points and cheer words, while normal motion shows the bursts
 - NumberGamePlayScreen.svelte: passes the current device reduced-motion preference to the cleared-pair highlight
 - tap-cell: selects a number, deselects the same number, ignores an empty cell, matches a pair, and refuses a bad pair with its reason without changing the state
-- number-game-sounds: maps every Number Game event to a sound and lists every sound for preloading
+- number-game-sounds: maps every Number Game event, including Reshuffle, to a sound and lists every sound for preloading
 - audio/sound-player: preloads clips, plays tones, clips, one-of, and layered sounds, returns the spoken cheer words, starts no sound while muted, and reports a failed clip load, a one-of with no option at the chosen index, and `oneOfSound([])`
 - audio/bell-tones: builds a bell with a main tone and a quieter overtone that fades sooner
 - audio/sound-player: builds a tone, a clip, a spoken clip, a one-of pool, and a layered sound and rejects an empty one-of pool
 - NumberGameBoard.svelte: renders numbered buttons with row and column names, empty cells without controls, selected, hinted, and refused markers, draws a match effect over the positions taken before the match, and disables cells at game over
-- NumberGameActionBar.svelte: shows Add Numbers uses and disables it at zero, shows unlimited hints on Easy, hides Hint on Hard, and disables Hint while shown or at zero
+- NumberGameActionBar.svelte: shows Reshuffle with 1 left and the `(once per round)` note, calls `onReshuffle`, and disables it with 0 left once spent
+- NumberGameActionBar.svelte: shows Add Numbers uses and disables it at zero, shows `(resets each stage)` under Add Numbers and under Hint on Easy and Normal, hides Hint and its note on Hard, and disables Hint while shown or at zero
 - StatusBar.svelte: shows each labelled value in order during play
 - PointsPopUp.svelte: shows the points, shows the cheer words when present, fades in place under reduced motion, and hides both from assistive technology
 - GameOverPanel.svelte: shows the reason, the final result, and working new-game and dashboard links
 - games/timed-state: shows a value for its time, replaces it with a newer value and restarts the timer, removes each list item on its own timer, and clears every timer on dispose
 - NumberGamePlayScreen.svelte: selects and deselects a number, clears a pair with points and cheer words, refuses a wrong pair with its message and no saved move, and sends the accepted match
-- NumberGamePlayScreen.svelte: Add Numbers places digits and sends the move, a hint highlights a pair, spends one hint, and sends the hint move, a stage clear shows its message, and game over shows the final score and stage
-- NumberGamePlayScreen.svelte: shows the Add Numbers suggestion when no pair is left and uses remain
+- NumberGamePlayScreen.svelte: Add Numbers places digits and sends the move, Reshuffle rearranges the board and sends `{ type: 'reshuffle' }`, a hint highlights a pair, spends one hint, and sends the hint move, a stage clear shows its message, and game over shows the final score and stage
+- NumberGamePlayScreen.svelte: Reshuffle shows its feedback and plays its sound, a spent Reshuffle sends nothing and leaves the board unchanged, and a muted Reshuffle shows its feedback with no cheer words
+- NumberGamePlayScreen.svelte: shows the remaining-action message for a stuck board and only ends the game when no pair remains and both Add Numbers and Reshuffle are spent, with the game over panel naming both
+- remaining-action-suggestion: names Add Numbers and Reshuffle when both remain, Add Numbers when only it remains, and Reshuffle when only it remains, and returns null while a pair exists or the game is over
 - NumberGamePlayScreen.svelte: plays the matching sound for every event and plays the game-over sound alone when a move ends the game
 - NumberGamePlayScreen.svelte: shows no cheer words while sound is muted
 - games/block-game/block-game-selection: selects a filled slot, switches to another filled slot, deselects the same slot, and refuses an empty or out-of-range slot without changing the game state

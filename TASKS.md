@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- Current phase: Phase 5 (Module design)
+- Current phase: Phase 6 (Tests)
 - Active milestone: M8
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
@@ -35,6 +35,7 @@
   - Phase 2 (System design, Reshuffle feature): 2026-12-11
   - Phase 3 (Architecture, Reshuffle feature): 2026-12-11
   - Phase 4 (Milestones, Reshuffle feature): 2026-12-11
+  - Phase 5 (Module design, M8): 2026-12-11
 
 ## MILESTONES
 
@@ -96,8 +97,8 @@
 
 ## HANDOVER
 
-- Stopped at: Phase 4 (Milestones) approved on 2026-12-11 for the post-completion Reshuffle feature. M1 to M7 remain complete and the TASK LIST is unchanged. TASKS.md appends M8, which delivers SYS-41 in full plus the Reshuffle slices of SYS-4, SYS-5, SYS-8, SYS-11, SYS-15, SYS-16, and SYS-29 across the Number Game Rules, Seeded Random, Game Server, and Web App.
-- Next step: Start Phase 5 (Module design) for M8 by loading the module-design skill, updating the Number Game Rules, Seeded Random, Game Server, and Web App module designs, and populating the M8 task list, then run a fresh module-design-reviewer for each component and stop at the approval gate. The M7 hygiene follow-up to remove the undocumented `data-preview-handler` and `data-choose-handler` debug attributes in `apps/web/src/games/block-game/BlockGameBoard.svelte` remains outstanding.
+- Stopped at: Phase 5 (Module design) for M8 is approved on 2026-12-11. The approved `MODULES/number-game-rules.md`, `MODULES/seeded-random.md`, `MODULES/game-server.md`, and `MODULES/web-app.md` designs and the M8 tasks T-69 to T-76 are committed. No Phase 6 test work has started.
+- Next step: Start Phase 6 (Tests) for M8 in a fresh session by loading the testing skill, updating `TESTING.md`, and writing failing tests for tasks T-69 to T-76 across Seeded Random, Number Game Rules, Game Server, and Web App, then run a fresh testing-reviewer and stop at the approval gate. The M7 hygiene follow-up to remove the undocumented `data-preview-handler` and `data-choose-handler` debug attributes in `apps/web/src/games/block-game/BlockGameBoard.svelte` remains outstanding.
 
 ## TASK LIST
 
@@ -440,4 +441,44 @@
   - Milestone: M7
   - Component: Release Package
   - Unit tests: release-hygiene: the shipped game rule package source files contain no retired legacy spec-ID comment
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-69: Add a seeded shuffle draw for the Reshuffle arrangement
+  - Milestone: M8
+  - Component: Seeded Random
+  - Unit tests: seeded-random: `shuffleRandomItems` returns every item exactly once in a seeded order, leaves the input list unchanged, and returns the same order and next state for the same state and list; seeded-random: `shuffleRandomItems` leaves an empty list and a one-item list in place with the same state
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-70: Add the one-use Reshuffle field to the Number Game state
+  - Milestone: M8
+  - Component: Number Game Rules
+  - Unit tests: new-game: creates a game on Easy, Normal, and Hard with 1 Reshuffle use; parse-game-state: accepts a Reshuffle use of 0 or 1 and rejects a missing, negative, fractional, or above-1 value; stored-format-upgrades: upgrades a version 2 state to 1 Reshuffle use while keeping its board, score, stage, Add Numbers uses, and hints, upgrades a version 1 state through both steps, and reports a non-object as broken
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-71: Arrange the remaining digits for a Reshuffle
+  - Milestone: M8
+  - Component: Number Game Rules
+  - Unit tests: reshuffle-arrangement: keeps every digit count, fills the board in reading order from row 1 column 1 with no empty cells between numbers, and pads the last row; reshuffle-arrangement: gives the 16-number example rows 1 and 2 and the 4-number and 2-number examples their reading-order cells, with at least the required pairs in line of sight; reshuffle-arrangement: places at least the smaller of 3 and the largest number of non-overlapping pairs into line of sight, requires no pair when the digits cannot pair, and returns the same board and next generator state for the same starting state and seed
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-72: Apply Reshuffle and finish the game only when both actions are spent
+  - Milestone: M8
+  - Component: Number Game Rules
+  - Unit tests: reshuffle: spends the one use, keeps the digit counts, score, stage, and pair rules, clears no pair, and returns the arranged board; reshuffle: refuses with `no-uses-left` without changing the state and throws when the board has no numbers; move: dispatches match, add-numbers, hint, and reshuffle moves; stage-clear: restores Add Numbers uses and hints while leaving Reshuffle as it was; find-pair: reports stuck when no pair exists and Add Numbers or Reshuffle remains, and game over only when both are spent
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-73: Accept the Reshuffle move in the server Number Game adapter
+  - Milestone: M8
+  - Component: Game Server
+  - Unit tests: games/number-game: declares `reshuffle` with the other Number Game moves and accepts a Reshuffle through the server adapter; routes/move-routes: applies a Reshuffle once, stores the spent use, and refuses a later Reshuffle with `422 move-refused` and reason `no-uses-left` without changing the save; routes/save-slot-routes: reopening a save after a Reshuffle returns the rearranged board and no Reshuffle uses left
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-74: Show Reshuffle and the reset notes in the Number Game action bar
+  - Milestone: M8
+  - Component: Web App
+  - Unit tests: NumberGameActionBar.svelte: shows Reshuffle with 1 left and the `(once per round)` note, calls `onReshuffle`, and disables it with 0 left once spent; NumberGameActionBar.svelte: shows Add Numbers uses and disables it at zero, shows `(resets each stage)` under Add Numbers and under Hint on Easy and Normal, hides Hint and its note on Hard, and disables Hint while shown or at zero
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-75: Apply Reshuffle in the play screen and play its sound
+  - Milestone: M8
+  - Component: Web App
+  - Unit tests: NumberGamePlayScreen.svelte: applies Reshuffle, shows the rearranged board and feedback, plays the Reshuffle sound, and sends `{ type: 'reshuffle' }`; NumberGamePlayScreen.svelte: sends nothing when Reshuffle is spent and keeps the board unchanged; NumberGamePlayScreen.svelte: a muted Reshuffle shows its feedback and no cheer words; number-game-sounds: maps every Number Game event, including Reshuffle, to a sound and lists every sound for preloading
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-76: Name the remaining action and update the Number Game end message
+  - Milestone: M8
+  - Component: Web App
+  - Unit tests: remaining-action-suggestion: names Add Numbers and Reshuffle when both remain, Add Numbers when only it remains, and Reshuffle when only it remains, and returns null while a pair exists or the game is over; NumberGamePlayScreen.svelte: shows the remaining-action message for a stuck board and only ends the game when no pair remains and both Add Numbers and Reshuffle are spent, with the game over panel naming both
   - Done when: listed unit tests pass and all previously passing tests still pass
