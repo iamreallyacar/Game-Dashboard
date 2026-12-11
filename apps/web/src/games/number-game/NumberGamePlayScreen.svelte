@@ -2,6 +2,7 @@
   import {
     applyAddNumbers,
     applyHint,
+    applyReshuffle,
     BOARD_WIDTH,
     columnOf,
     DIFFICULTY_PRESETS,
@@ -177,6 +178,16 @@
     }
   }
 
+  function handleReshuffle(): void {
+    const result = applyReshuffle(gameState);
+    if (!result.accepted) {
+      return;
+    }
+    playMove(result.state, { type: 'reshuffle' });
+    showFeedback('Reshuffle used. The numbers are rearranged.', 'info');
+    playMoveSound(result.state, NUMBER_GAME_SOUNDS.reshuffle);
+  }
+
   function handleHint(): void {
     const result = applyHint(gameState);
     if (!result.accepted) {
@@ -226,10 +237,12 @@
     <div class="sticky-bottom">
       <NumberGameActionBar
         addNumbersLeft={gameState.addNumbersLeft}
+        reshuffleLeft={gameState.reshuffleLeft}
         hintsLeft={gameState.hintsLeft}
         {hintsAllowed}
         hintShown={hintPair !== null}
         onAddNumbers={handleAddNumbers}
+        onReshuffle={handleReshuffle}
         onHint={handleHint}
       />
     </div>

@@ -12,6 +12,7 @@ const SOUND_NAMES: readonly NumberGameSoundName[] = [
   'matchShout',
   'wrongMatch',
   'addNumbers',
+  'reshuffle',
   'hint',
   'stageClear',
   'gameOver',

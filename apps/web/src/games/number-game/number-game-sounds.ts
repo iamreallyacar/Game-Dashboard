@@ -13,7 +13,14 @@ const NOTE_C6_HZ = 1046.5;
 const BELL_RING_SECONDS = 0.9;
 
 export type NumberGameSoundName =
-  'select' | 'matchShout' | 'wrongMatch' | 'addNumbers' | 'hint' | 'stageClear' | 'gameOver';
+  | 'select'
+  | 'matchShout'
+  | 'wrongMatch'
+  | 'addNumbers'
+  | 'reshuffle'
+  | 'hint'
+  | 'stageClear'
+  | 'gameOver';
 
 /** The Number Game sound for each event. */
 export const NUMBER_GAME_SOUNDS: Readonly<Record<NumberGameSoundName, Sound>> = {
@@ -36,6 +43,22 @@ export const NUMBER_GAME_SOUNDS: Readonly<Record<NumberGameSoundName, Sound>> = 
       peakGain: 0.15,
       startSeconds: 0.07,
       fadeSeconds: 0.2,
+    },
+  ]),
+  reshuffle: toneSound([
+    {
+      frequencyHz: NOTE_G4_HZ,
+      waveform: 'sine',
+      peakGain: 0.12,
+      startSeconds: 0,
+      fadeSeconds: 0.12,
+    },
+    {
+      frequencyHz: NOTE_C5_HZ,
+      waveform: 'sine',
+      peakGain: 0.12,
+      startSeconds: 0.09,
+      fadeSeconds: 0.18,
     },
   ]),
   hint: toneSound([

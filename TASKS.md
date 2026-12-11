@@ -473,7 +473,7 @@
   - Component: Web App
   - Unit tests: NumberGameActionBar.svelte: shows Reshuffle with 1 left and the `(once per round)` note, calls `onReshuffle`, and disables it with 0 left once spent; NumberGameActionBar.svelte: shows Add Numbers uses and disables it at zero, shows `(resets each stage)` under Add Numbers and under Hint on Easy and Normal, hides Hint and its note on Hard, and disables Hint while shown or at zero
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-75: Apply Reshuffle in the play screen and play its sound
+- [x] T-75: Apply Reshuffle in the play screen and play its sound
   - Milestone: M8
   - Component: Web App
   - Unit tests: NumberGamePlayScreen.svelte: applies Reshuffle, shows the rearranged board and feedback, plays the Reshuffle sound, and sends `{ type: 'reshuffle' }`; NumberGamePlayScreen.svelte: sends nothing when Reshuffle is spent and keeps the board unchanged; NumberGamePlayScreen.svelte: a muted Reshuffle shows its feedback and no cheer words; number-game-sounds: maps every Number Game event, including Reshuffle, to a sound and lists every sound for preloading
