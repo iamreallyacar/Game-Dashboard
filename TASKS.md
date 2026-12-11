@@ -458,7 +458,7 @@
   - Component: Number Game Rules
   - Unit tests: reshuffle-arrangement: keeps every digit count, fills the board in reading order from row 1 column 1 with no empty cells between numbers, and pads the last row; reshuffle-arrangement: gives the 16-number example rows 1 and 2 and the 4-number and 2-number examples their reading-order cells, with at least the required pairs in line of sight; reshuffle-arrangement: places at least the smaller of 3 and the largest number of non-overlapping pairs into line of sight, requires no pair when the digits cannot pair, and returns the same board and next generator state for the same starting state and seed
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-72: Apply Reshuffle and finish the game only when both actions are spent
+- [x] T-72: Apply Reshuffle and finish the game only when both actions are spent
   - Milestone: M8
   - Component: Number Game Rules
   - Unit tests: reshuffle: spends the one use, keeps the digit counts, score, stage, and pair rules, clears no pair, and returns the arranged board; reshuffle: refuses with `no-uses-left` without changing the state and throws when the board has no numbers; move: dispatches match, add-numbers, hint, and reshuffle moves; stage-clear: restores Add Numbers uses and hints while leaving Reshuffle as it was; find-pair: reports stuck when no pair exists and Add Numbers or Reshuffle remains, and game over only when both are spent

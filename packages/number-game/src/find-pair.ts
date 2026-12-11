@@ -33,12 +33,14 @@ export function findAllValidPairs(cells: readonly Cell[], width: number): CellPa
   return Array.from(iterateValidPairs(cells, width));
 }
 
-/** No pair is left, but Add Numbers can still help. */
+/** No pair is left, but Add Numbers or Reshuffle can still help. */
 export function isStuck(state: GameState): boolean {
-  return state.addNumbersLeft > 0 && findValidPair(state.cells, BOARD_WIDTH) === null;
+  const actionRemains = state.addNumbersLeft > 0 || state.reshuffleLeft > 0;
+  return actionRemains && findValidPair(state.cells, BOARD_WIDTH) === null;
 }
 
-/** No pair is left and Add Numbers is used up. */
+/** No pair is left and both Add Numbers and Reshuffle are used up. */
 export function isGameOver(state: GameState): boolean {
-  return state.addNumbersLeft <= 0 && findValidPair(state.cells, BOARD_WIDTH) === null;
+  const actionsSpent = state.addNumbersLeft <= 0 && state.reshuffleLeft <= 0;
+  return actionsSpent && findValidPair(state.cells, BOARD_WIDTH) === null;
 }
