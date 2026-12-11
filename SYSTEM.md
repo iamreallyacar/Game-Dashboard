@@ -56,18 +56,20 @@ Check:
 
 ### SYS-4: Continue a saved game on any device
 
-Serves: REQ-4, REQ-4.1, REQ-4.2, REQ-4.3, REQ-4.4
+Serves: REQ-4, REQ-4.1, REQ-4.2, REQ-4.3, REQ-4.4, REQ-22.5
 
 Any device can open a used save slot and continue the exact game that was left there, whoever started it.
 
 Check:
 
-- Input: slot 1 holds a Normal Number Game for Sam at stage 4 with 1250 points, 3 Add Numbers uses left, and a known board; open slot 1 on a laptop.
-- Expected: the board, stage 4, 1250 points, Sam, and 3 Add Numbers uses are shown.
+- Input: slot 1 holds a Normal Number Game for Sam at stage 4 with 1250 points, 3 Add Numbers uses left, Reshuffle unused, and a known board; open slot 1 on a laptop.
+- Expected: the board, stage 4, 1250 points, Sam, 3 Add Numbers uses, and 1 Reshuffle use are shown.
 - Input: make a move on a phone, wait for it to save, then open the same save on a laptop.
 - Expected: the laptop shows the board after that move.
 - Input: let a different player open Sam's save.
 - Expected: the game opens and still names Sam as its player.
+- Input: Sam's save in slot 1 on a phone has reached stage 3 with 1200 points and has used Reshuffle; open slot 1 on a laptop.
+- Expected: the game continues at stage 3 with 1200 points and Reshuffle shows no uses left.
 - Input: a used Block Game slot shows Sam, 420 points, and 17 lines cleared.
 - Expected: the slot shows Sam, 420 points, 17 lines cleared, and the last played time; opening it continues the same board, score, hand, and streak.
 - Error: open a play link whose save id is no longer the save in that slot -> no game opens and the game over notice offers the save slots and the dashboard.
@@ -80,8 +82,8 @@ Every move is saved without a save button, and a failed save is reported and ret
 
 Check:
 
-- Input: clear a pair in the Number Game, use Add Numbers, or clear a stage.
-- Expected: the new board, score, stage, and uses are saved without any save action.
+- Input: clear a pair in the Number Game, use Add Numbers, use Reshuffle, or clear a stage.
+- Expected: the new board, score, stage, and remaining action uses are saved without any save action.
 - Input: place a Block Game shape.
 - Expected: the board, score, hand, streak, and lines cleared are saved without any save action.
 - Input: make a move while the shared saves are unreachable, then restore the connection.
@@ -131,7 +133,7 @@ Check:
 
 ### SYS-8: Show broken saves and unreadable scores without hiding the rest
 
-Serves: REQ-8, REQ-8.1, REQ-8.2, REQ-8.3
+Serves: REQ-4.1, REQ-8, REQ-8.1, REQ-8.2, REQ-8.3
 
 One unreadable record never hides the other records: a broken save still appears so it can be deleted, and an unreadable high score is left out while readable results stay in order. Corrupted, older-version, or newer-version records are set up by placing a fixture data file in `DATA_DIR` (see `SYS-33`) before starting the server.
 
@@ -147,6 +149,8 @@ Check:
 - Expected: the leaderboard leaves out the unreadable record and shows the three readable results in score order; personal bests use the best readable result for each category.
 - Input: read a saved game or high score written by an older version of the same game.
 - Expected: the older format is upgraded and shown normally; a format newer than the running version is treated as unreadable.
+- Input: open an in-progress Number Game save written before Reshuffle existed.
+- Expected: the save opens normally and is not marked broken; its board, score, stage, Add Numbers uses, and hints are unchanged, and Reshuffle shows 1 use available.
 - Input: Number Game summary details contain stage 6 and difficulty Normal, or Block Game details contain 17 lines cleared.
 - Expected: the details are readable. A Number Game summary must contain exactly `stage` (a whole number of 1 or more) and `difficulty` (`easy`, `normal`, or `hard`); a Block Game summary must contain exactly `linesCleared` (a whole number of 0 or more). An extra field makes a stored high score unreadable. A saved game is broken when its stored game state cannot be read or is newer than the server knows.
 - Error: opening or moving a broken save -> 500 `broken-save`; deleting the same save -> 204 and the slot becomes empty.
@@ -195,7 +199,7 @@ Check:
 
 ### SYS-11: Match across rows, columns, diagonals, and reading order
 
-Serves: REQ-11, REQ-11.1, REQ-11.2, REQ-11.3, REQ-11.4, REQ-11.5, REQ-11.6, REQ-11.7
+Serves: REQ-11, REQ-11.1, REQ-11.2, REQ-11.3, REQ-11.4, REQ-11.5, REQ-11.6, REQ-11.7, REQ-11.8
 
 Two numbers can pair across a row, a column, a diagonal, or the end of a row when every cell between them is empty. A diagonal means the row difference between the two cells equals their column difference.
 
@@ -215,6 +219,8 @@ Check:
 - Expected: they do not clear.
 - Input: row 1 column 7 holds 3 and row 2 column 2 holds 7, with 1 at row 1 column 9; select both.
 - Expected: they do not clear.
+- Input: row 1 column 1 holds 3 and row 1 column 2 holds 7 with no cell between them; select both.
+- Expected: they clear.
 - Error: a vertical or diagonal line that would leave the board stops at the edge and never wraps.
 
 ### SYS-12: Remove empty rows and score Number Game moves
@@ -287,9 +293,9 @@ Check:
 
 ### SYS-15: Clear Number Game stages and finish a game
 
-Serves: REQ-14, REQ-14.1, REQ-14.2, REQ-14.3, REQ-14.4, REQ-14.5, REQ-14.6, REQ-14.7, REQ-14.8, REQ-14.9, REQ-14.10
+Serves: REQ-14, REQ-14.1, REQ-14.2, REQ-14.3, REQ-14.4, REQ-14.5, REQ-14.6, REQ-14.7, REQ-14.8, REQ-14.9, REQ-14.10, REQ-14.11, REQ-14.12
 
-Clearing every number advances to the next stage with a stage bonus of 500 multiplied by the stage number just cleared, and the game ends only when no pair is left and Add Numbers is used up.
+Clearing every number advances to the next stage with a stage bonus of 500 multiplied by the stage number just cleared, and the game ends only when no pair is left and both Add Numbers and Reshuffle are used up.
 
 Check:
 
@@ -303,9 +309,13 @@ Check:
 - Expected: stage 13 starts and the game continues, because there is no final stage.
 - Input: a game is in progress.
 - Expected: the current stage and score are visible.
-- Input: no pair has line of sight and Add Numbers has 2 uses left.
-- Expected: a message suggests Add Numbers.
-- Input: no pair has line of sight and Add Numbers has no uses left after the last move.
+- Input: no pair has line of sight, Add Numbers has 2 uses left, and Reshuffle is unused.
+- Expected: the game stays open and a message suggests using both Add Numbers and Reshuffle.
+- Input: no pair has line of sight, Add Numbers has no uses left, and Reshuffle is unused.
+- Expected: the game stays open and a message suggests using Reshuffle.
+- Input: no pair has line of sight, Add Numbers has 2 uses left, and Reshuffle has no uses left.
+- Expected: the game stays open and a message suggests using Add Numbers.
+- Input: no pair has line of sight, Add Numbers has no uses left, Reshuffle has no uses left, and the last move completes.
 - Expected: the game ends, shows the final score and stage, records the result, and offers a new game or the dashboard.
 - Input: end a game, then return to the save slot list.
 - Expected: its slot is empty.
@@ -327,7 +337,7 @@ Check:
 - Expected: the floating points show +60 and the cheer plays.
 - Input: a cheer plays with a score pop-up.
 - Expected: the Chinese words of the cheer, such as `huat`, appear beside the points, larger than the points, and stay for about 2 seconds.
-- Input: select a number, clear a pair, make a wrong match, use Add Numbers, ask for a hint, clear a stage, or end the game; sound is on.
+- Input: select a number, clear a pair, make a wrong match, use Add Numbers, use Reshuffle, ask for a hint, clear a stage, or end the game; sound is on.
 - Expected: a sound plays for each event; a wrong match plays the Mandarin `fan shu`; a stage clear plays a cheer over a run of bells; a move that ends the game plays a comic Chinese groan alone in place of the move sound.
 - Input: sound is muted and a pair clears.
 - Expected: no cheer plays and no Chinese words appear.
@@ -515,6 +525,34 @@ Check:
 - Expected: the refusal is still clear through colour, a static mark, and a message, and the game remains playable.
 - Error: None.
 
+### SYS-41: Rearrange the board with Reshuffle
+
+Serves: REQ-22, REQ-22.1, REQ-22.2, REQ-22.3, REQ-22.4, REQ-22.6, REQ-22.7
+
+The Number Game offers one Reshuffle per round, which rearranges the digits still on the board without adding, removing, or clearing any number. A round is the whole game, so Reshuffle does not return when a new stage starts. The rearranged numbers keep their digit counts and fill the board in reading order from row 1 column 1, with no empty cells between them. The arrangement puts at least the smaller of 3 and the largest number of non-overlapping pairs the remaining digits can form into line of sight.
+
+Check:
+
+- Input: stage 2 holds 16 numbers, no pair has line of sight, and Reshuffle is unused; use Reshuffle.
+- Expected: each digit appears the same number of times as before; the 16 numbers fill row 1 columns 1 to 10 and row 2 columns 1 to 6; at least 3 pairs have line of sight; the stage stays 2; no cell clears and the score does not change; Reshuffle shows no uses left.
+- Input: start a new Number Game on Easy, Normal, or Hard and open the first stage.
+- Expected: Reshuffle shows 1 use available.
+- Input: use Reshuffle, then select it again before the game ends.
+- Expected: it shows no uses left and the board does not change.
+- Input: use Reshuffle, clear the stage, and open the next stage.
+- Expected: Reshuffle still shows no uses left while Add Numbers uses and hints return to the full count for the difficulty.
+- Input: a board with a pair in line of sight and Reshuffle unused; use Reshuffle.
+- Expected: the numbers are rearranged as in the 16-number check, no pair clears, and Reshuffle shows no uses left.
+- Input: a stage holds 4 numbers, 3, 7, 3, and 7, and Reshuffle is unused; use Reshuffle.
+- Expected: the 4 numbers fill row 1 columns 1 to 4, at least 2 pairs have line of sight, the stage stays the same, no pair clears, and Reshuffle shows no uses left.
+- Input: a stage holds 4 numbers, 1, 2, 3, and 4, and Reshuffle is unused; use Reshuffle.
+- Expected: the 4 numbers fill row 1 columns 1 to 4, no pair has line of sight, the stage stays the same, no pair clears, and Reshuffle shows no uses left.
+- Input: a stage holds 2 numbers, 3 and 7, and Reshuffle is unused; use Reshuffle.
+- Expected: the 3 and 7 fill row 1 columns 1 and 2, they have line of sight, the stage stays the same, no pair clears, and Reshuffle shows no uses left.
+- Input: a Number Game is in progress on Easy, Normal, or Hard.
+- Expected: below Add Numbers the text `(resets each stage)` appears; below Reshuffle the text `(once per round)` appears; below Hint on Easy and Normal the text `(resets each stage)` appears; Hard shows no Hint control and no Hint note.
+- Error: use Reshuffle after its one use is spent -> the control shows no uses left and the board does not change.
+
 ## EXTERNAL INTERFACES
 
 ### SYS-25: Browser pages and routes
@@ -672,9 +710,9 @@ Check:
 
 ### SYS-29: Move route
 
-Serves: REQ-5.1, REQ-5.2, REQ-6.1, REQ-6.2, REQ-7.3, REQ-9.5, REQ-9.6, REQ-14.6, REQ-19.1
+Serves: REQ-5.1, REQ-5.2, REQ-6.1, REQ-6.2, REQ-7.3, REQ-9.5, REQ-9.6, REQ-14.6, REQ-19.1, REQ-22.3
 
-The API applies one numbered move to a named save, saves it at once, and returns a game over result when that move ends the game. Number Game refusal reasons are `cell-out-of-range`, `same-cell`, `empty-cell`, `not-a-pair`, `no-line-of-sight`, `no-uses-left`, `no-hints-left`, and `no-pair-available`. Block Game refusal reasons are `game-over`, `slot-out-of-range`, `slot-empty`, `out-of-bounds`, and `cell-occupied`.
+The API applies one numbered move to a named save, saves it at once, and returns a game over result when that move ends the game. Number Game refusal reasons are `cell-out-of-range`, `same-cell`, `empty-cell`, `not-a-pair`, `no-line-of-sight`, `no-uses-left`, `no-hints-left`, and `no-pair-available`. A Reshuffle move uses `{"type":"reshuffle"}`; both Add Numbers and Reshuffle are refused with `no-uses-left` when their remaining uses are spent. Block Game refusal reasons are `game-over`, `slot-out-of-range`, `slot-empty`, `out-of-bounds`, and `cell-occupied`.
 
 Check:
 
@@ -688,6 +726,10 @@ Check:
 - Expected: the move is applied and the move count becomes 2.
 - Input: a Number Game move uses `{"type":"add-numbers"}` or `{"type":"hint"}`.
 - Expected: both are accepted or refused by the Number Game rules like any other move.
+- Input: a Number Game move uses `{"type":"reshuffle"}` while Reshuffle has 1 use left.
+- Expected: the move is accepted, the board is rearranged, no pair clears, the score and stage do not change, and reopening the save shows no Reshuffle uses left.
+- Input: send `{"type":"reshuffle"}` after Reshuffle has no uses left.
+- Expected: 422 `move-refused` with reason `no-uses-left`, and the save does not change.
 - Input: a Block Game move uses `{"type":"place-shape","slotIndex":0,"topRow":2,"leftColumn":3}`.
 - Expected: the shape from slot 0 is placed with the top-left of its bounding box at row 3 column 4 on screen; slot indexes are 0 to 2 and board indexes are 0 to 9.
 - Input: a Number Game match uses `firstIndex` and `secondIndex` as flat cell indexes in reading order, starting at 0 for row 1 column 1.

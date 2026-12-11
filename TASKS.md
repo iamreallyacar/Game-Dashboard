@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- Current phase: Phase 1 (Requirements) approved for the Reshuffle feature; Phase 2 (System design) not started
+- Current phase: Phase 2 (System design) approved for the Reshuffle feature; Phase 3 (Architecture) not started
 - Active milestone: None
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
@@ -32,6 +32,7 @@
   - Phase 6 (Tests, M7): 2026-12-10
   - Phase 7 (Implementation, M7): 2026-12-10
   - Phase 1 (Requirements, Reshuffle feature): 2026-12-11
+  - Phase 2 (System design, Reshuffle feature): 2026-12-11
 
 ## MILESTONES
 
@@ -86,8 +87,8 @@
 
 ## HANDOVER
 
-- Stopped at: Phase 1 (Requirements) approved on 2026-12-11 for the post-completion Reshuffle feature. All milestones M1 to M7 remain complete. REQUIREMENTS.md adds REQ-22 and REQ-11.8 and updates REQ-5.1, REQ-14.5, REQ-14.6, REQ-14.11, REQ-14.12, and REQ-15.4. A fresh third-round requirements-reviewer returned PASS.
-- Next step: Start Phase 2 (System design) for the Reshuffle feature by updating SYSTEM.md for the external behavior of Reshuffle, the stuck and game-over rule, its sound, its cross-device persistence, and the action notes, then run a fresh system-design-reviewer and stop at the Phase 2 approval gate. The M7 hygiene follow-up to remove the undocumented `data-preview-handler` and `data-choose-handler` debug attributes in `apps/web/src/games/block-game/BlockGameBoard.svelte` remains outside this change.
+- Stopped at: Phase 2 (System design) approved on 2026-12-11 for the post-completion Reshuffle feature. All milestones M1 to M7 remain complete. REQUIREMENTS.md adds REQ-22 and REQ-11.8 and updates REQ-5.1, REQ-14.5, REQ-14.6, REQ-14.11, REQ-14.12, and REQ-15.4. SYSTEM.md adds SYS-41 and updates SYS-4, SYS-5, SYS-8, SYS-11, SYS-15, SYS-16, and SYS-29 for Reshuffle, the stuck and game-over rules, cross-device persistence, legacy save compatibility, the sound event, and the action notes. A fresh second-round system-design-reviewer returned PASS.
+- Next step: Start Phase 3 (Architecture) for the Reshuffle feature by updating ARCHITECTURE.md for the new Number Game action and its data flow, then run a fresh architecture-reviewer and stop at the Phase 3 approval gate. The M7 hygiene follow-up to remove the undocumented `data-preview-handler` and `data-choose-handler` debug attributes in `apps/web/src/games/block-game/BlockGameBoard.svelte` remains outside this change.
 
 ## TASK LIST
 
