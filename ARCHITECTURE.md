@@ -38,9 +38,9 @@ The server serves the built web app from the same address that carries the API. 
 
 ### CON-1: Web App to Game Server
 
-Used by: SYS-1, SYS-2, SYS-3, SYS-4, SYS-5, SYS-6, SYS-7, SYS-8, SYS-9, SYS-25, SYS-26, SYS-27, SYS-28, SYS-29, SYS-30, SYS-31, SYS-36
+Used by: SYS-1, SYS-2, SYS-3, SYS-4, SYS-5, SYS-6, SYS-7, SYS-8, SYS-9, SYS-25, SYS-26, SYS-27, SYS-28, SYS-29, SYS-30, SYS-31, SYS-36, SYS-41
 
-Sends: one same-origin HTTP exchange. An API request carries the page action, game, slot, save identifier, player, game options, move, move number, device identity, or query filter that the action needs. A page request carries only the page address.
+Sends: one same-origin HTTP exchange. An API request carries the page action, game, slot, save identifier, player, game options, move (including an action move such as Add Numbers, a hint, or Reshuffle), move number, device identity, or query filter that the action needs. A page request carries only the page address.
 
 Returns: for an API request, the JSON answer for that action, including players, slots, an opened save, a move outcome, a result, or a ranked list. For a page request, the browser app entry page.
 
@@ -48,9 +48,9 @@ Error: a missing browser build gives a page not found response and a server warn
 
 ### CON-2: Web App to Number Game Rules
 
-Used by: SYS-3, SYS-4, SYS-5, SYS-8, SYS-9, SYS-10, SYS-11, SYS-12, SYS-13, SYS-14, SYS-15
+Used by: SYS-3, SYS-4, SYS-5, SYS-8, SYS-9, SYS-10, SYS-11, SYS-12, SYS-13, SYS-14, SYS-15, SYS-41
 
-Sends: a Number Game state, a chosen difficulty, a selected pair, or a move.
+Sends: a Number Game state, a chosen difficulty, a selected pair, or a move, including an action move such as Add Numbers, a hint, or Reshuffle.
 
 Returns: a new state and the move outcome, the legal pair or refusal reason, the stage or game over state, the game's high score category identifiers, or the summary details for display.
 
@@ -68,7 +68,7 @@ Error: a placement that breaks the rules returns a refusal with a reason and lea
 
 ### CON-4: Web App to API Contract
 
-Used by: SYS-2, SYS-25, SYS-26, SYS-27, SYS-28, SYS-29, SYS-30
+Used by: SYS-2, SYS-25, SYS-26, SYS-27, SYS-28, SYS-29, SYS-30, SYS-41
 
 Sends: an outgoing request value, an incoming answer value, an error body, or a route identifier.
 
@@ -78,9 +78,9 @@ Error: a value that does not match the contract is reported to the calling page.
 
 ### CON-5: Game Server to Number Game Rules
 
-Used by: SYS-3, SYS-4, SYS-5, SYS-8, SYS-9, SYS-15, SYS-28, SYS-29, SYS-30
+Used by: SYS-3, SYS-4, SYS-5, SYS-8, SYS-9, SYS-15, SYS-28, SYS-29, SYS-30, SYS-41
 
-Sends: new game options and a seed, a stored Number Game state and its format version, a move and its move number, or stored summary details and their format version.
+Sends: new game options and a seed, a stored Number Game state and its format version, a move and its move number (including an action move such as Add Numbers, a hint, or Reshuffle), or stored summary details and their format version.
 
 Returns: a new state and its format version, the applied or refused move outcome, the game over result, the summary for a slot or score, the game's high score category identifiers, or a verdict that the stored value is readable or broken.
 
@@ -98,7 +98,7 @@ Error: a stored format that is too new or fails the game check is reported as br
 
 ### CON-7: Game Server to API Contract
 
-Used by: SYS-2, SYS-3, SYS-5, SYS-6, SYS-7, SYS-8, SYS-9, SYS-26, SYS-27, SYS-28, SYS-29, SYS-30
+Used by: SYS-2, SYS-3, SYS-5, SYS-6, SYS-7, SYS-8, SYS-9, SYS-26, SYS-27, SYS-28, SYS-29, SYS-30, SYS-41
 
 Sends: an incoming request or an outgoing answer value.
 
@@ -128,7 +128,7 @@ Error: none. A bad stored value is reported as a result and never thrown.
 
 ### CON-10: Number Game Rules to Seeded Random
 
-Used by: SYS-4, SYS-10, SYS-13, SYS-14, SYS-15
+Used by: SYS-4, SYS-10, SYS-13, SYS-14, SYS-15, SYS-41
 
 Sends: a generator state and a draw request, such as a fraction in a range or a weighted choice from a list.
 
@@ -218,9 +218,9 @@ Risk: none. The existing migration path already upgrades older database versions
 
 ### Versioned stored formats
 
-Choice: Each game owns the format version of its stored game states and high score summary details. On read, the server asks the owning game to upgrade the stored value to the version the game knows and to check it. The game owns the upgrade chain and the readable-or-broken verdict; the server owns how it responds to a broken value. A shipped upgrade is never edited; a new one is appended.
+Choice: Each game owns the format version of its stored game states and high score summary details. On read, the server asks the owning game to upgrade the stored value to the version the game knows and to check it. The game owns the upgrade chain and the readable-or-broken verdict; the server owns how it responds to a broken value. A shipped upgrade is never edited; a new one is appended. Adding Reshuffle to a save written by an earlier version is an appended upgrade that gives the save one Reshuffle use while its board, score, stage, Add Numbers uses, and hints stay unchanged.
 
-Reason: Old saves and old results keep working after a format change, while a damaged or too-new record is isolated instead of crashing a page.
+Reason: Old saves and old results keep working after a format change, including a save written before a new action existed, while a damaged or too-new record is isolated instead of crashing a page.
 
 Risk: none. Both game packages already own their upgrade lists and stored value checks.
 
@@ -247,6 +247,14 @@ Choice: Each game carries its seeded generator state inside its game state. The 
 Reason: The browser and server produce the same board or hand for the same state, a save continues with the same upcoming values on another device, and the rules package has no hidden randomness.
 
 Risk: none.
+
+### Round-scoped Number Game reshuffle
+
+Choice: The Number Game rules own the one Reshuffle use for a whole game inside the Number Game state, separate from the Add Numbers uses and hints that a stage clear restores. The browser and the server apply the same reshuffle move. The arrangement is drawn from the game's seeded generator, keeps the digit counts, fills the board from the first cell in reading order, and places the number of line-of-sight pairs that the rules require for the remaining digits.
+
+Reason: The one-use round limit must survive stage changes, device changes, and a page reload, and both copies of the game must produce the same board from the same save.
+
+Risk: none. The rules package already owns the board, the action uses, and the generator state, and the existing save and move paths carry the new action without a new route.
 
 ### Device identity and save lock
 
@@ -309,14 +317,14 @@ Risk: none.
 
 1. The Web App sends an open request with the slot, save identifier, and device identity through CON-1.
 2. The Game Server checks the request with CON-7 and confirms the slot still holds that save.
-3. The Game Server asks the game rules through CON-5 or CON-6 to upgrade and check the stored state. On a readable state it moves the device lock to this device and returns the full state through CON-1. A broken state returns the broken-save error and leaves the lock where it was.
-4. The Web App asks the game rules through CON-2 or CON-3 to read the state and renders the same board, score, stage, hand, and remaining uses that were saved, whoever the player is.
+3. The Game Server asks the game rules through CON-5 or CON-6 to upgrade and check the stored state. A Number Game save written before Reshuffle existed upgrades to one Reshuffle use while its board, score, stage, Add Numbers uses, and hints stay unchanged. On a readable state the server moves the device lock to this device and returns the full state through CON-1. A broken state returns the broken-save error and leaves the lock where it was.
+4. The Web App asks the game rules through CON-2 or CON-3 to read the state and renders the same board, score, stage, hand, and remaining action uses, such as a spent Reshuffle, that were saved, whoever the player is.
 
 ### SYS-5: Save automatically and report failures
 
-1. The Web App applies the player's move with the game rules through CON-2 or CON-3, updates the screen at once, and places the move in its own pending queue.
+1. The Web App applies the player's move, including a match, Add Numbers, Reshuffle, a hint, or a Block Game placement, with the game rules through CON-2 or CON-3, updates the screen at once, and places the move in its own pending queue.
 2. The Web App sends the numbered move to the Game Server through CON-1.
-3. The Game Server checks the request with CON-7 and verifies the save identity, the device lock, and the move number. It then asks the game rules through CON-5 or CON-6 to apply the move and stores the new state, format version, and move count.
+3. The Game Server checks the request with CON-7 and verifies the save identity, the device lock, and the move number. It then asks the game rules through CON-5 or CON-6 to apply the move and stores the new state, format version, move count, and remaining action uses.
 4. The Game Server returns the move outcome through CON-1. The Web App clears the pending move, or keeps it and retries after one, two, five, and ten seconds, repeating the ten-second wait until a retry succeeds.
 5. A network or server failure shows the save banner in the Web App and offers no reload. A refusal that needs a fresh state shows the matching notice and either reloads the save or offers the save slots and the dashboard.
 
@@ -337,7 +345,7 @@ Risk: none.
 ### SYS-8: Show broken saves and unreadable scores without hiding the rest
 
 1. The Web App requests the slot list and high scores through CON-1.
-2. The Game Server reads the stored rows and asks the owning game rules through CON-5 or CON-6 to upgrade and check each value. The rules ask the stored value checks through CON-8 or CON-9 whether the fields and numbers are valid.
+2. The Game Server reads the stored rows and asks the owning game rules through CON-5 or CON-6 to upgrade and check each value. The rules ask the stored value checks through CON-8 or CON-9 whether the fields and numbers are valid. A Number Game save from before Reshuffle existed upgrades to one Reshuffle use and stays readable.
 3. A save that cannot be read is returned as a broken slot with its save identifier and no summary. A high score that cannot be read is left out before the limit is applied. Readable records keep their summaries and score order.
 4. The Game Server returns the slot list and high scores through CON-1, and the Web App shows the broken slot so it can still be deleted.
 5. Opening or moving a broken save returns the broken-save error and changes nothing. Deleting it removes the slot.
@@ -388,15 +396,15 @@ Risk: none.
 ### SYS-15: Clear Number Game stages and finish a game
 
 1. The Web App asks the Number Game Rules through CON-2 to apply a match or Add Numbers.
-2. When the board becomes empty, the Number Game Rules add the stage bonus, advance the stage, fill a new board, and restore the preset's uses and hints. When no pair is left and Add Numbers is used up, they report game over with the final score and stage.
-3. The Web App shows the new stage or the game over panel, then sends the move to the Game Server through CON-1.
+2. When the board becomes empty, the Number Game Rules add the stage bonus, advance the stage, fill a new board, and restore the preset's Add Numbers uses and hints while leaving Reshuffle spent. When no pair is left and both Add Numbers and Reshuffle are used up, they report game over with the final score and stage.
+3. The Web App shows the new stage or the game over panel and, when no pair is left, suggests the remaining actions: Add Numbers, Reshuffle, or both. It then sends the move to the Game Server through CON-1.
 4. The Game Server applies the same move through CON-5. On game over it records exactly one result with the player and summary, frees the slot, and returns the result through CON-1.
 5. The Web App shows the final score and stage with the new game and dashboard choices. A game left in progress stays in its slot.
 
 ### SYS-16: Show Number Game feedback and sounds
 
 1. The Web App receives the move outcome from the Number Game Rules through CON-2 and keeps the score, stage, and cleared cells in its display state.
-2. The Web App chooses the matching sound, cheer words, burst, or floating points from its own game module and shared sound player, and plays or shows them only when the device has sound on.
+2. The Web App chooses the matching sound, cheer words, burst, or floating points for every Number Game event, including a Reshuffle, from its own game module and shared sound player, and plays or shows them only when the device has sound on.
 3. A mute choice stops the sound and the cheer words without changing the board, score, or saved state.
 
 ### SYS-17: Play the Block Game board and hands
@@ -454,6 +462,14 @@ Risk: none.
 2. Moving effects are removed or reduced, while cleared cells keep a static highlight and points and cheer words stay visible for the same time.
 3. A refused move keeps colour, a static mark, and a message, so the refusal remains clear without motion.
 
+### SYS-41: Rearrange the board with Reshuffle
+
+1. The Web App reads the Reshuffle control and its remaining use for the round from the Number Game state through CON-2 and shows the control with the other Number Game actions.
+2. The player selects Reshuffle. The Web App asks the Number Game Rules through CON-2 to apply the reshuffle move. The rules spend the one use, keep every digit count, arrange the remaining digits in reading order from the first cell, and draw the arrangement from the seeded generator through CON-10 so the rules' required number of non-overlapping pairs has line of sight. The stage, score, and every digit are unchanged.
+3. The Web App shows the rearranged board and the spent use, plays the Reshuffle feedback from its own sound player, and sends the reshuffle move to the Game Server through CON-1 after checking it with CON-4.
+4. The Game Server checks the request with CON-7 and asks the Number Game Rules through CON-5 to apply the same move to the canonical state. It stores the new board and spent use in the save.
+5. A later stage clear restores only Add Numbers uses and hints, so Reshuffle stays spent. Any device that opens the save reads the same state through CON-1 and CON-2 and shows no uses left. A second Reshuffle is refused with no-uses-left and changes nothing.
+
 ### SYS-25: Browser pages and routes
 
 1. The browser requests a page address from the Game Server through CON-1.
@@ -486,7 +502,7 @@ Risk: none.
 
 1. The Web App applies the move locally through CON-2 or CON-3 and sends the numbered move through CON-1 after checking it with CON-4.
 2. The Game Server checks the request with CON-7 and confirms the game, slot, and save identity before the lock check. It then checks the device lock and the move number: the next number applies, a repeat of the last applied move returns its outcome without applying it again, and any other number is out of order.
-3. The Game Server asks the game rules through CON-5 or CON-6 to apply the move. A malformed move shape is a request error, a well-formed rule break returns a refusal reason, and a stored state that cannot be read returns broken-save.
+3. The Game Server asks the game rules through CON-5 or CON-6 to apply the move, including an action move such as Add Numbers, a hint, or Reshuffle. A malformed move shape is a request error, a well-formed rule break returns a refusal reason, and a stored state that cannot be read returns broken-save.
 4. On an accepted move, the Game Server stores the new state, format version, move count, and last played time in one save. When the move ends the game, it records exactly one result with one player and frees the slot in the same change.
 5. The Game Server returns the game over flag and the result when present through CON-1. The Web App clears the pending move, retries a failed send, or shows the matching save notice.
 
@@ -567,12 +583,12 @@ Risk: none.
 
 Responsibility: Presents every page and play screen, runs the browser copy of a game for immediate feedback, and manages saving, sound, and device-local preferences.
 
-Implements: SYS-1, SYS-2, SYS-3, SYS-4, SYS-5, SYS-6, SYS-7, SYS-8, SYS-9, SYS-10, SYS-11, SYS-12, SYS-13, SYS-14, SYS-15, SYS-16, SYS-17, SYS-18, SYS-19, SYS-20, SYS-21, SYS-22, SYS-23, SYS-24, SYS-25, SYS-26, SYS-36, SYS-39
+Implements: SYS-1, SYS-2, SYS-3, SYS-4, SYS-5, SYS-6, SYS-7, SYS-8, SYS-9, SYS-10, SYS-11, SYS-12, SYS-13, SYS-14, SYS-15, SYS-16, SYS-17, SYS-18, SYS-19, SYS-20, SYS-21, SYS-22, SYS-23, SYS-24, SYS-25, SYS-26, SYS-36, SYS-39, SYS-41
 
 Owns:
 
 - Data: the browser working copy of the open game, the pending move queue, the device identity, the device mute choice, page and selection state, the browser game registry, and the display labels for each game's high score categories.
-- Decisions: which page to show, how to present errors and feedback, when to retry a failed save, how to turn input into a move, which sound or effect to play, and whether motion is reduced.
+- Decisions: which page to show, how to present errors and feedback, when to retry a failed save, how to turn input into a move, which game action to offer or suggest when a board has no pair, how each Number Game action's reset scope is presented, which sound or effect to play, and whether motion is reduced.
 
 Connections: CON-1, CON-2, CON-3, CON-4, CON-13
 
@@ -597,12 +613,12 @@ Module design: [MODULES/game-server.md](MODULES/game-server.md)
 
 Responsibility: Owns every Number Game rule and stored format that the browser and the server must agree on.
 
-Implements: SYS-3, SYS-4, SYS-5, SYS-8, SYS-9, SYS-10, SYS-11, SYS-12, SYS-13, SYS-14, SYS-15, SYS-28, SYS-29, SYS-30
+Implements: SYS-3, SYS-4, SYS-5, SYS-8, SYS-9, SYS-10, SYS-11, SYS-12, SYS-13, SYS-14, SYS-15, SYS-28, SYS-29, SYS-30, SYS-41
 
 Owns:
 
-- Data: the Number Game state, board and digits, score, stage, difficulty, remaining Add Numbers uses and hints, the random generator state, and the high score category identifiers in their order.
-- Decisions: legal matches and line of sight, row removal and scoring, the Add Numbers count and digits, hint availability, stage clear and game over, the summary and detail fields, which stored versions upgrade to which values, and whether a stored value is readable.
+- Data: the Number Game state, board and digits, score, stage, difficulty, remaining Add Numbers uses, hints, and the one Reshuffle use for the round, the random generator state, and the high score category identifiers in their order.
+- Decisions: legal matches and line of sight, row removal and scoring, the Add Numbers count and digits, hint availability, Reshuffle availability and arrangement, stage clear, which action uses reset on a new stage, game over, the summary and detail fields, which stored versions upgrade to which values, and whether a stored value is readable.
 
 Connections: CON-2, CON-5, CON-8, CON-10
 
@@ -657,7 +673,7 @@ Module design: [MODULES/stored-value-checks.md](MODULES/stored-value-checks.md)
 
 Responsibility: Owns the deterministic random sequence that both the browser and the server draw from.
 
-Implements: SYS-4, SYS-10, SYS-13, SYS-14, SYS-15, SYS-17, SYS-19, SYS-21
+Implements: SYS-4, SYS-10, SYS-13, SYS-14, SYS-15, SYS-17, SYS-19, SYS-21, SYS-41
 
 Owns:
 

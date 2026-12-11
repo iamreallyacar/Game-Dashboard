@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- Current phase: Phase 2 (System design) approved for the Reshuffle feature; Phase 3 (Architecture) not started
+- Current phase: Phase 3 (Architecture) approved for the Reshuffle feature; Phase 4 (Milestones) not started
 - Active milestone: None
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
@@ -33,6 +33,7 @@
   - Phase 7 (Implementation, M7): 2026-12-10
   - Phase 1 (Requirements, Reshuffle feature): 2026-12-11
   - Phase 2 (System design, Reshuffle feature): 2026-12-11
+  - Phase 3 (Architecture, Reshuffle feature): 2026-12-11
 
 ## MILESTONES
 
@@ -87,8 +88,8 @@
 
 ## HANDOVER
 
-- Stopped at: Phase 2 (System design) approved on 2026-12-11 for the post-completion Reshuffle feature. All milestones M1 to M7 remain complete. REQUIREMENTS.md adds REQ-22 and REQ-11.8 and updates REQ-5.1, REQ-14.5, REQ-14.6, REQ-14.11, REQ-14.12, and REQ-15.4. SYSTEM.md adds SYS-41 and updates SYS-4, SYS-5, SYS-8, SYS-11, SYS-15, SYS-16, and SYS-29 for Reshuffle, the stuck and game-over rules, cross-device persistence, legacy save compatibility, the sound event, and the action notes. A fresh second-round system-design-reviewer returned PASS.
-- Next step: Start Phase 3 (Architecture) for the Reshuffle feature by updating ARCHITECTURE.md for the new Number Game action and its data flow, then run a fresh architecture-reviewer and stop at the Phase 3 approval gate. The M7 hygiene follow-up to remove the undocumented `data-preview-handler` and `data-choose-handler` debug attributes in `apps/web/src/games/block-game/BlockGameBoard.svelte` remains outside this change.
+- Stopped at: Phase 3 (Architecture) approved on 2026-12-11 for the post-completion Reshuffle feature. All milestones M1 to M7 remain complete. ARCHITECTURE.md adds SYS-41 across connections, decisions, data flows, and components, and updates SYS-4, SYS-5, SYS-8, SYS-15, SYS-16, and SYS-29 for legacy save upgrade, action move saving, broken-save compatibility, game over, sound feedback, and the move route. It records the one-use round scope, the Number Game Rules ownership of the Reshuffle use and arrangement, and the unchanged SYS-11 line-of-sight ownership. A fresh architecture-reviewer returned PASS on the first round with no findings.
+- Next step: Start Phase 4 (Milestones) for the Reshuffle feature by appending a follow-up milestone in TASKS.md, then run a fresh milestones-reviewer and stop at the Phase 4 approval gate. The M7 hygiene follow-up to remove the undocumented `data-preview-handler` and `data-choose-handler` debug attributes in `apps/web/src/games/block-game/BlockGameBoard.svelte` remains outside this change.
 
 ## TASK LIST
 
