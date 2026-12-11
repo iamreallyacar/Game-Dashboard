@@ -2,8 +2,8 @@
 
 ## STATUS
 
-- Current phase: Phase 3 (Architecture) approved for the Reshuffle feature; Phase 4 (Milestones) not started
-- Active milestone: None
+- Current phase: Phase 5 (Module design)
+- Active milestone: M8
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
   - Phase 1 (Requirements): 2026-12-03
@@ -34,6 +34,7 @@
   - Phase 1 (Requirements, Reshuffle feature): 2026-12-11
   - Phase 2 (System design, Reshuffle feature): 2026-12-11
   - Phase 3 (Architecture, Reshuffle feature): 2026-12-11
+  - Phase 4 (Milestones, Reshuffle feature): 2026-12-11
 
 ## MILESTONES
 
@@ -86,10 +87,17 @@
 - Components: Web App, Game Server, Release Package
 - Done when: A wobbly pointer tap on a Block Game slot selects it once without deselecting and dropping a drag off-board cancels cleanly (covered in unit and real-browser Playwright tests); retrying a locally known game-over move after a transient error treats 410 save-gone as saved without locking GameOverPanel while a first-attempt 410 save-gone still reports save-gone; rapid PlayPage reloads ignore stale responses; high-score listing joins player rows and stops once limit readable rows are collected; muting silences in-flight clips and bell tones; server shutdown handles rejections cleanly; BlockGameSlots has no debug data-select-handler attribute or duplicate aria-label; release-check scans .env file contents and CRLF Dockerfiles; all 7 legacy package README.md files are retired and retired legacy spec-ID comments are cleaned up; and `npm run check` and Playwright tests pass.
 
+### M8: Round-scoped Number Game Reshuffle
+
+- Goal: Complete the one-use Reshuffle for a whole game end to end, so a stuck board can be rearranged without adding, removing, or clearing numbers, and the spent use survives saves, stages, reloads, and device changes.
+- Delivers: SYS-41, SYS-4 (a reopened save shows its remaining or spent Reshuffle use), SYS-5 (a Reshuffle move saves without a save action), SYS-8 (a save written before Reshuffle existed opens normally with one use), SYS-11 (the rearranged digits keep the unchanged pairing and line-of-sight rules), SYS-15 (game over only when no pair remains and both Add Numbers and Reshuffle are spent, with the remaining-action message naming Reshuffle), SYS-16 (Reshuffle feedback and sound), SYS-29 (the Reshuffle move is accepted, or refused with `no-uses-left` once spent)
+- Components: Number Game Rules, Seeded Random, Game Server, Web App
+- Done when: On Easy, Normal, and Hard a new Number Game shows 1 Reshuffle use alongside Add Numbers in the action bar with the `(once per round)` note, while Add Numbers and shown hints carry their `(resets each stage)` note and Hard shows no Hint control or note; using Reshuffle rearranges the remaining digits in reading order from row 1 column 1 with no empty cells between them, keeps every digit count, score, stage, and pair clearing unchanged, and puts at least the smaller of 3 and the largest number of non-overlapping pairs the remaining digits can form into line of sight; the same save state and seed give the same rearranged board on the browser and the server; a second use shows no uses left and changes nothing, including after a stage clear; the use stays spent across saves, reloads, and reopening on another device while Add Numbers uses and hints return on a new stage; a save written before Reshuffle existed opens normally with 1 use; the Reshuffle move saves automatically without a save action and the move route accepts `{"type":"reshuffle"}` and refuses a spent one with `no-uses-left`; Reshuffle shows its feedback and sound and shows no cheer words while muted; a game ends only when no pair has line of sight and Add Numbers and Reshuffle are both spent, with the remaining-action message naming whichever action is left; and all test levels pass.
+
 ## HANDOVER
 
-- Stopped at: Phase 3 (Architecture) approved on 2026-12-11 for the post-completion Reshuffle feature. All milestones M1 to M7 remain complete. ARCHITECTURE.md adds SYS-41 across connections, decisions, data flows, and components, and updates SYS-4, SYS-5, SYS-8, SYS-15, SYS-16, and SYS-29 for legacy save upgrade, action move saving, broken-save compatibility, game over, sound feedback, and the move route. It records the one-use round scope, the Number Game Rules ownership of the Reshuffle use and arrangement, and the unchanged SYS-11 line-of-sight ownership. A fresh architecture-reviewer returned PASS on the first round with no findings.
-- Next step: Start Phase 4 (Milestones) for the Reshuffle feature by appending a follow-up milestone in TASKS.md, then run a fresh milestones-reviewer and stop at the Phase 4 approval gate. The M7 hygiene follow-up to remove the undocumented `data-preview-handler` and `data-choose-handler` debug attributes in `apps/web/src/games/block-game/BlockGameBoard.svelte` remains outside this change.
+- Stopped at: Phase 4 (Milestones) approved on 2026-12-11 for the post-completion Reshuffle feature. M1 to M7 remain complete and the TASK LIST is unchanged. TASKS.md appends M8, which delivers SYS-41 in full plus the Reshuffle slices of SYS-4, SYS-5, SYS-8, SYS-11, SYS-15, SYS-16, and SYS-29 across the Number Game Rules, Seeded Random, Game Server, and Web App.
+- Next step: Start Phase 5 (Module design) for M8 by loading the module-design skill, updating the Number Game Rules, Seeded Random, Game Server, and Web App module designs, and populating the M8 task list, then run a fresh module-design-reviewer for each component and stop at the approval gate. The M7 hygiene follow-up to remove the undocumented `data-preview-handler` and `data-choose-handler` debug attributes in `apps/web/src/games/block-game/BlockGameBoard.svelte` remains outstanding.
 
 ## TASK LIST
 
