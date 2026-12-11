@@ -168,6 +168,7 @@ export function seedNumberSave(
     readonly savedId?: string;
     readonly lastPlayedAt?: string;
     readonly lockedDeviceId?: string;
+    readonly stateVersion?: number;
   } = {},
 ): string {
   return withDatabase((database) =>
@@ -178,6 +179,7 @@ export function seedNumberSave(
       saveId: options.savedId ?? SAVE_ID,
       lastPlayedAt: options.lastPlayedAt ?? OLD_PLAYED_AT,
       lockedDeviceId: options.lockedDeviceId ?? SEED_DEVICE['x-device-id'],
+      ...(options.stateVersion === undefined ? {} : { stateVersion: options.stateVersion }),
       state: numberGameState({
         score: options.score ?? 0,
         stage: options.stage ?? 1,

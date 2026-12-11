@@ -31,6 +31,7 @@ const moveSchema = Type.Union([
   ),
   Type.Object({ type: Type.Literal('add-numbers') }, { additionalProperties: false }),
   Type.Object({ type: Type.Literal('hint') }, { additionalProperties: false }),
+  Type.Object({ type: Type.Literal('reshuffle') }, { additionalProperties: false }),
 ]);
 
 // The schema checks moves at run time and the rules package owns the move type.

@@ -21,6 +21,7 @@ const GAME_STATE_KEYS: readonly (keyof GameState)[] = [
   'difficulty',
   'addNumbersLeft',
   'hintsLeft',
+  'reshuffleLeft',
   'randomState',
 ];
 

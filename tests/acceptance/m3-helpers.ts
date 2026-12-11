@@ -95,6 +95,7 @@ export async function openSeededNumberGame(
     readonly difficulty?: 'easy' | 'normal' | 'hard';
     readonly addNumbersLeft?: number;
     readonly saveId?: string;
+    readonly stateVersion?: number;
   },
 ): Promise<void> {
   const slotNumber = options.slotNumber ?? 1;
@@ -105,6 +106,7 @@ export async function openSeededNumberGame(
     ...(options.difficulty === undefined ? {} : { difficulty: options.difficulty }),
     ...(options.addNumbersLeft === undefined ? {} : { addNumbersLeft: options.addNumbersLeft }),
     ...(options.saveId === undefined ? {} : { savedId: options.saveId }),
+    ...(options.stateVersion === undefined ? {} : { stateVersion: options.stateVersion }),
   });
   await page.goto(`/games/number-game/slots/${String(slotNumber)}/saves/${saveId}`);
   await expect(page.locator('.board')).toBeVisible();

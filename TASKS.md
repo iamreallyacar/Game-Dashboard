@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- Current phase: Phase 6 (Tests)
+- Current phase: Phase 7 (Implementation)
 - Active milestone: M8
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
@@ -36,6 +36,7 @@
   - Phase 3 (Architecture, Reshuffle feature): 2026-12-11
   - Phase 4 (Milestones, Reshuffle feature): 2026-12-11
   - Phase 5 (Module design, M8): 2026-12-11
+  - Phase 6 (Tests, M8): 2026-12-11
 
 ## MILESTONES
 
@@ -97,8 +98,8 @@
 
 ## HANDOVER
 
-- Stopped at: Phase 5 (Module design) for M8 is approved on 2026-12-11. The approved `MODULES/number-game-rules.md`, `MODULES/seeded-random.md`, `MODULES/game-server.md`, and `MODULES/web-app.md` designs and the M8 tasks T-69 to T-76 are committed. No Phase 6 test work has started.
-- Next step: Start Phase 6 (Tests) for M8 in a fresh session by loading the testing skill, updating `TESTING.md`, and writing failing tests for tasks T-69 to T-76 across Seeded Random, Number Game Rules, Game Server, and Web App, then run a fresh testing-reviewer and stop at the approval gate. The M7 hygiene follow-up to remove the undocumented `data-preview-handler` and `data-choose-handler` debug attributes in `apps/web/src/games/block-game/BlockGameBoard.svelte` remains outstanding.
+- Stopped at: Phase 6 (Tests) for M8 is approved on 2026-12-11. The M8 tests, Phase 6 stubs, and `TESTING.md` updates are committed. The last `testing-reviewer` returned PASS. The expected-red set is 37 Vitest tests and 14 Playwright cases; all other Vitest and Playwright tests pass.
+- Next step: Start Phase 7 (Implementation) for M8 in a fresh session by loading the implementation skill and completing tasks T-69 to T-76 across Seeded Random, Number Game Rules, Game Server, and Web App. The user approved the fixture-only transitions listed in `TESTING.md` under PASS AND FAIL EXPECTATIONS: make `reshuffleLeft` required and add it to the earlier state fixtures, bump the Number Game state version from 2 to 3 in the listed version and upgrade assertions, and add `reshuffle` to the sound name list in `tests/unit/web-app/number-game-sounds.test.ts`. Do not weaken any assertion. The M7 hygiene follow-up to remove the undocumented `data-preview-handler` and `data-choose-handler` debug attributes in `apps/web/src/games/block-game/BlockGameBoard.svelte` remains outstanding.
 
 ## TASK LIST
 

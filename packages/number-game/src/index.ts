@@ -16,5 +16,6 @@ export { applyHint } from './hint.js';
 export { parseGameState } from './parse-game-state.js';
 export { NUMBER_GAME_ID } from './game-id.js';
 export { applyMove, type NumberGameMove } from './move.js';
+export { applyReshuffle, type ReshuffleResult } from './reshuffle.js';
 export { parseSummaryDetails, summarizeGame } from './summary.js';
 export { GAME_STATE_UPGRADES, SUMMARY_DETAILS_UPGRADES } from './stored-format-upgrades.js';
