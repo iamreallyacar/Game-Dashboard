@@ -468,7 +468,7 @@
   - Component: Game Server
   - Unit tests: games/number-game: declares `reshuffle` with the other Number Game moves and accepts a Reshuffle through the server adapter; routes/move-routes: applies a Reshuffle once, stores the spent use, and refuses a later Reshuffle with `422 move-refused` and reason `no-uses-left` without changing the save; routes/save-slot-routes: reopening a save after a Reshuffle returns the rearranged board and no Reshuffle uses left
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-74: Show Reshuffle and the reset notes in the Number Game action bar
+- [x] T-74: Show Reshuffle and the reset notes in the Number Game action bar
   - Milestone: M8
   - Component: Web App
   - Unit tests: NumberGameActionBar.svelte: shows Reshuffle with 1 left and the `(once per round)` note, calls `onReshuffle`, and disables it with 0 left once spent; NumberGameActionBar.svelte: shows Add Numbers uses and disables it at zero, shows `(resets each stage)` under Add Numbers and under Hint on Easy and Normal, hides Hint and its note on Hard, and disables Hint while shown or at zero
