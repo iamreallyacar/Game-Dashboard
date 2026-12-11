@@ -2,8 +2,8 @@
 
 ## STATUS
 
-- Current phase: Phase 7 (Implementation)
-- Active milestone: M8
+- Current phase: Complete (M1 to M8 finished)
+- Active milestone: None
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
   - Phase 1 (Requirements): 2026-12-03
@@ -37,6 +37,7 @@
   - Phase 4 (Milestones, Reshuffle feature): 2026-12-11
   - Phase 5 (Module design, M8): 2026-12-11
   - Phase 6 (Tests, M8): 2026-12-11
+  - Phase 7 (Implementation, M8): 2026-12-11
 
 ## MILESTONES
 
@@ -98,8 +99,9 @@
 
 ## HANDOVER
 
-- Stopped at: Phase 6 (Tests) for M8 is approved on 2026-12-11. The M8 tests, Phase 6 stubs, and `TESTING.md` updates are committed. The last `testing-reviewer` returned PASS. The expected-red set is 37 Vitest tests and 14 Playwright cases; all other Vitest and Playwright tests pass.
-- Next step: Start Phase 7 (Implementation) for M8 in a fresh session by loading the implementation skill and completing tasks T-69 to T-76 across Seeded Random, Number Game Rules, Game Server, and Web App. The user approved the fixture-only transitions listed in `TESTING.md` under PASS AND FAIL EXPECTATIONS: make `reshuffleLeft` required and add it to the earlier state fixtures, bump the Number Game state version from 2 to 3 in the listed version and upgrade assertions, and add `reshuffle` to the sound name list in `tests/unit/web-app/number-game-sounds.test.ts`. Do not weaken any assertion. The M7 hygiene follow-up to remove the undocumented `data-preview-handler` and `data-choose-handler` debug attributes in `apps/web/src/games/block-game/BlockGameBoard.svelte` remains outstanding.
+- Stopped at: Phase 7 (Implementation) for M8 is approved on 2026-12-11. All milestones M1 to M8 are complete. M8 added the one-use round-scoped Reshuffle across Seeded Random, Number Game Rules, Game Server, and Web App, and tasks T-69 to T-76 are committed. `npm run check` passes with 1095 Vitest tests across 226 files, `npx playwright test` passes all 254 cases, and the `implementation-reviewer` returned PASS. The approved fixture-only transitions were applied, including `reshuffleLeft: 0` in `tests/components/App-m2.test.ts`, `tests/components/App-m5.test.ts`, `tests/components/PlayPage-m7.test.ts`, and `tests/components/PlayPage.test.ts`.
+- Next step: None. Every planned milestone is finished, so any later work starts a new version at the highest layer whose truth changes.
+- Outstanding follow-up: The M7 hygiene item to remove the undocumented `data-preview-handler` and `data-choose-handler` debug attributes in `apps/web/src/games/block-game/BlockGameBoard.svelte` remains outstanding.
 
 ## TASK LIST
 
