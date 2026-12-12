@@ -29,6 +29,8 @@
 
   const REFUSED_TILE_SHOW_MS = 400;
   const BIG_POP_MIN_TILES = 5;
+  // About three board rows: enough to show the final pop while the result panel stays readable.
+  const GAME_OVER_BOARD_REVEAL_PX = 120;
 
   const { storedState, saveMove, newGamePath, dashboardPath }: PlayScreenProps = $props();
 
@@ -44,6 +46,7 @@
   const feedback = createTimedValue<string>(FEEDBACK_SHOW_MS);
   const popEffects = createTimedList<PopEffect>(POP_UP_LONGEST_MS);
 
+  let boardArea: HTMLElement | undefined = $state();
   const soundPlayer = getSoundPlayer();
   soundPlayer.preload(COLOUR_GAME_PRELOADED_SOUNDS);
   const reducedMotion = createReducedMotionPreference();
@@ -84,6 +87,23 @@
     refusedIndex.dispose();
     feedback.dispose();
     popEffects.dispose();
+  });
+
+  // The result panel pushes the board below a phone screen, so scroll just enough to keep the
+  // final pop, its clear bonus, and its cheer words in view beside the result.
+  $effect(() => {
+    if (!gameOver || boardArea === undefined) {
+      return;
+    }
+    const boardBounds = boardArea.getBoundingClientRect();
+    if (boardBounds.height === 0) {
+      return;
+    }
+    const reveal = Math.min(boardBounds.height, GAME_OVER_BOARD_REVEAL_PX);
+    const hiddenBelow = boardBounds.top + reveal - window.innerHeight;
+    if (hiddenBelow > 0) {
+      window.scrollBy(0, hiddenBelow);
+    }
   });
 
   function positionOf(index: CellIndex): BoardPosition {
@@ -212,15 +232,17 @@
     <ColourGameLegend colours={coloursInPlay} />
   </section>
 
-  <ColourGameBoard
-    cells={gameState.cells}
-    {selectedGroup}
-    refusedIndex={refusedIndex.current}
-    popEffects={popEffects.items}
-    reducedMotion={reducedMotion.reduced}
-    {gameOver}
-    onSelect={handleSelect}
-  />
+  <div bind:this={boardArea}>
+    <ColourGameBoard
+      cells={gameState.cells}
+      {selectedGroup}
+      refusedIndex={refusedIndex.current}
+      popEffects={popEffects.items}
+      reducedMotion={reducedMotion.reduced}
+      {gameOver}
+      onSelect={handleSelect}
+    />
+  </div>
 </div>
 
 <style>
