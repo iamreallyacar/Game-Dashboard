@@ -629,7 +629,7 @@
   - Component: Web App
   - Unit tests: pop-effect: carries the effect's clear bonus and the Chinese cheer words, or null words when no cheer plays; PointsPopUp.svelte: shows the clear bonus beside the points only when it is above zero, and keeps the points, clear bonus, and cheer words visible under reduced motion; ColourGameBoard.svelte: passes each pop effect's cheer words and clear bonus to the points pop-up
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-99: Pick the Colour Game pop sound and capture its words in the play screen
+- [x] T-99: Pick the Colour Game pop sound and capture its words in the play screen
   - Milestone: M11
   - Component: Web App
   - Unit tests: ColourGamePlayScreen.svelte: a pop of 5 or more tiles plays the big pop and shows its Chinese words beside the points, while a pop of 2 to 4 plays the pop sound with no words; ColourGamePlayScreen.svelte: a game-ending clear-bonus pop plays the clear-bonus pop with its words and no groan, and keeps the clear bonus visible; ColourGamePlayScreen.svelte: a game-ending pop without a clear bonus plays the shared groan alone with no pop sound and no cheer words; ColourGamePlayScreen.svelte: a muted big pop shows no cheer words while the points stay visible, and the next big pop after unmuting shows its words again; ColourGamePlayScreen.svelte: under reduced motion a game-ending clear-bonus pop keeps the static highlight, points, clear bonus, and cheer words visible for the same time

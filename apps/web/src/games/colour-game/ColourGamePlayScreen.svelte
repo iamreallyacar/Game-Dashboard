@@ -12,7 +12,7 @@
     type GameState,
   } from '@local/colour-game';
   import { onDestroy } from 'svelte';
-  import { getSoundPlayer } from '../../audio/sound-player.js';
+  import { getSoundPlayer, type Sound } from '../../audio/sound-player.js';
   import GameOverPanel from '../../components/GameOverPanel.svelte';
   import { POP_UP_LONGEST_MS } from '../../components/pop-up-timing.js';
   import StatusBar from '../../components/StatusBar.svelte';
@@ -28,6 +28,7 @@
   import type { PopEffect } from './pop-effect.js';
 
   const REFUSED_TILE_SHOW_MS = 400;
+  const BIG_POP_MIN_TILES = 5;
 
   const { storedState, saveMove, newGamePath, dashboardPath }: PlayScreenProps = $props();
 
@@ -105,6 +106,7 @@
     poppedIndexes: readonly CellIndex[],
     pointsEarned: number,
     clearBonusPoints: number,
+    cheerWords: string | null,
   ): void {
     popEffects.add((id) => ({
       id,
@@ -112,8 +114,22 @@
       pointsAt: pointsAboveGroup(poppedIndexes),
       pointsEarned,
       clearBonus: clearBonusPoints,
-      cheerWords: null,
+      cheerWords,
     }));
+  }
+
+  function choosePopSound(
+    poppedTileCount: number,
+    clearBonusPoints: number,
+    endsGame: boolean,
+  ): Sound {
+    if (endsGame) {
+      // A cleared board celebrates over bells, while an ordinary ending gets the shared groan alone.
+      return clearBonusPoints > 0
+        ? COLOUR_GAME_SOUNDS.clearBonusPop
+        : COLOUR_GAME_SOUNDS.gameOver;
+    }
+    return poppedTileCount >= BIG_POP_MIN_TILES ? COLOUR_GAME_SOUNDS.bigPop : COLOUR_GAME_SOUNDS.pop;
   }
 
   function clearSelection(): void {
@@ -147,10 +163,21 @@
           // selectTile and applyPop share the same group rule, so this cannot happen.
           throw new Error(`The selection was accepted but the pop was refused: ${result.reason}`);
         }
-        showPopEffect(result.poppedIndexes, result.pointsEarned, result.clearBonus);
+        const popSound = choosePopSound(
+          result.poppedIndexes.length,
+          result.clearBonus,
+          result.gameOver,
+        );
+        // The player returns the chosen cheer's words, or null when muted or no cheer plays.
+        const cheerWords = soundPlayer.play(popSound);
+        showPopEffect(
+          result.poppedIndexes,
+          result.pointsEarned,
+          result.clearBonus,
+          cheerWords,
+        );
         gameState = result.state;
         clearSelection();
-        soundPlayer.play(COLOUR_GAME_SOUNDS.pop);
         if (result.gameOver) {
           saveMove(outcome.move, { endsGame: true });
         } else {
