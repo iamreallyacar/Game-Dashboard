@@ -1,46 +1,37 @@
 import {
   COLOUR_GAME_ID,
+  createGame,
   DIFFICULTY_IDS,
   GAME_STATE_UPGRADES,
+  parseGameState,
+  parseSummaryDetails,
+  summarizeGame,
   SUMMARY_DETAILS_UPGRADES,
 } from '@local/colour-game';
-import { Type, type Static } from 'typebox';
-import { expectSameType } from './expect-same-type.js';
+import { Type } from 'typebox';
 import { defineServerGame } from './game-registry.js';
 
 const newGameOptionsSchema = Type.Object(
-  { difficulty: Type.String() },
   {
-    additionalProperties: false,
+    difficulty: Type.Union(DIFFICULTY_IDS.map((difficulty) => Type.Literal(difficulty))),
   },
+  { additionalProperties: false },
 );
 
-// The Colour Game has no move in M9, so this schema accepts no value.
+// The Colour Game has no move in M9, so this schema accepts no value and every move is refused.
 const moveSchema = Type.Never();
 
-expectSameType<Static<typeof moveSchema>, never>(true);
-
-function notImplemented(): never {
-  throw new Error('The Colour Game server module is not implemented yet');
-}
-
-// Phase 6 declares the adapter without joining the registry, so the M9 registry and route tests
-// fail on the missing registration instead of a compile error.
-export const colourGameServerModule = defineServerGame<
-  unknown,
-  typeof newGameOptionsSchema,
-  typeof moveSchema
->({
+export const colourGameServerModule = defineServerGame({
   id: COLOUR_GAME_ID,
   categories: DIFFICULTY_IDS,
   newGameOptionsSchema,
   moveSchema,
-  createGame: () => notImplemented(),
+  createGame: (options, seed) => createGame({ ...options, seed }),
   stateUpgrades: GAME_STATE_UPGRADES,
-  parseState: () => notImplemented(),
-  applyMove: () => notImplemented(),
-  isGameOver: () => notImplemented(),
-  summarize: () => notImplemented(),
+  parseState: parseGameState,
+  applyMove: () => ({ accepted: false, reason: 'The Colour Game has no move yet' }),
+  isGameOver: () => false,
+  summarize: summarizeGame,
   summaryDetailsUpgrades: SUMMARY_DETAILS_UPGRADES,
-  parseSummaryDetails: () => notImplemented(),
+  parseSummaryDetails,
 });

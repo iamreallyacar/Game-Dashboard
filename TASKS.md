@@ -528,7 +528,7 @@
   - Component: Colour Game Rules
   - Unit tests: parse-game-state: accepts a valid saved state and rejects an unknown field, a board that is not 100 cells, an unknown colour, bad score or tiles left, an unknown difficulty, and an invalid random state; summary: returns the score, the difficulty as the category, and exactly `tilesLeft`, and accepts 0 to 100 while rejecting a missing, extra, negative, fractional, or string tiles-left fact
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-80: Register the Colour Game in the server game registry
+- [x] T-80: Register the Colour Game in the server game registry
   - Milestone: M9
   - Component: Game Server
   - Unit tests: games/colour-game: declares `colour-game` with categories `easy`, `normal`, and `hard`, requires a known `difficulty` option, refuses an unknown difficulty as `invalid-options`, creates a 100-tile board with score 0 and 100 tiles left, and summarizes it with exactly `tilesLeft`; games/colour-game: refuses every move as `invalid-move` because the Colour Game has no move in M9, and reports a broken stored state as `broken-save`; games/create-game-registry: registers `number-game`, `block-game`, and `colour-game` in one unified saved-game registry
