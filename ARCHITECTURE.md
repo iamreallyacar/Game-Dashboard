@@ -8,6 +8,7 @@ flowchart LR
   Server[Game Server]
   Number[Number Game Rules]
   Block[Block Game Rules]
+  Colour[Colour Game Rules]
   Contract[API Contract]
   Stored[Stored Value Checks]
   Random[Seeded Random]
@@ -16,19 +17,23 @@ flowchart LR
   Web -->|CON-1| Server
   Web -->|CON-2| Number
   Web -->|CON-3| Block
+  Web -->|CON-14| Colour
   Web -->|CON-4| Contract
   Server -->|CON-5| Number
   Server -->|CON-6| Block
+  Server -->|CON-15| Colour
   Server -->|CON-7| Contract
   Number -->|CON-8| Stored
   Block -->|CON-9| Stored
+  Colour -->|CON-16| Stored
   Number -->|CON-10| Random
   Block -->|CON-11| Random
+  Colour -->|CON-17| Random
   Release -->|CON-12| Server
   Release -->|CON-13| Web
 ```
 
-The diagram shows the eight components and the thirteen connections between them. The seven existing npm workspaces stay in place: the seeded random library, the stored value checks, the shared API contract, the two game rule packages, the server, and the browser app. The release package is a set of build and deployment artifacts, not a workspace, and it adds no code to the running system.
+The diagram shows the nine components and the seventeen connections between them. The eight npm workspaces are the seeded random library, the stored value checks, the shared API contract, the three game rule packages, the server, and the browser app. The release package is a set of build and deployment artifacts, not a workspace, and it adds no code to the running system.
 
 Dependencies point one way. The web app uses the server, the game rules, and the API contract. The server uses the game rules and the API contract. Each game rule package uses the stored value checks and the seeded random library. The release package builds both apps and starts the server.
 
@@ -38,9 +43,9 @@ The server serves the built web app from the same address that carries the API. 
 
 ### CON-1: Web App to Game Server
 
-Used by: SYS-1, SYS-2, SYS-3, SYS-4, SYS-5, SYS-6, SYS-7, SYS-8, SYS-9, SYS-25, SYS-26, SYS-27, SYS-28, SYS-29, SYS-30, SYS-31, SYS-36, SYS-41
+Used by: SYS-1, SYS-2, SYS-3, SYS-4, SYS-5, SYS-6, SYS-7, SYS-8, SYS-9, SYS-25, SYS-26, SYS-27, SYS-28, SYS-29, SYS-30, SYS-31, SYS-36, SYS-41, SYS-42, SYS-43, SYS-44, SYS-45
 
-Sends: one same-origin HTTP exchange. An API request carries the page action, game, slot, save identifier, player, game options, move (including an action move such as Add Numbers, a hint, or Reshuffle), move number, device identity, or query filter that the action needs. A page request carries only the page address.
+Sends: one same-origin HTTP exchange. An API request carries the page action, game, slot, save identifier, player, game options, move (including an action move such as Add Numbers, a hint, or Reshuffle, or a Colour Game pop), move number, device identity, or query filter that the action needs. A page request carries only the page address.
 
 Returns: for an API request, the JSON answer for that action, including players, slots, an opened save, a move outcome, a result, or a ranked list. For a page request, the browser app entry page.
 
@@ -68,7 +73,7 @@ Error: a placement that breaks the rules returns a refusal with a reason and lea
 
 ### CON-4: Web App to API Contract
 
-Used by: SYS-2, SYS-25, SYS-26, SYS-27, SYS-28, SYS-29, SYS-30, SYS-41
+Used by: SYS-2, SYS-25, SYS-26, SYS-27, SYS-28, SYS-29, SYS-30, SYS-41, SYS-42, SYS-43, SYS-44, SYS-45
 
 Sends: an outgoing request value, an incoming answer value, an error body, or a route identifier.
 
@@ -98,7 +103,7 @@ Error: a stored format that is too new or fails the game check is reported as br
 
 ### CON-7: Game Server to API Contract
 
-Used by: SYS-2, SYS-3, SYS-5, SYS-6, SYS-7, SYS-8, SYS-9, SYS-26, SYS-27, SYS-28, SYS-29, SYS-30, SYS-41
+Used by: SYS-2, SYS-3, SYS-5, SYS-6, SYS-7, SYS-8, SYS-9, SYS-26, SYS-27, SYS-28, SYS-29, SYS-30, SYS-41, SYS-42, SYS-43, SYS-44, SYS-45
 
 Sends: an incoming request or an outgoing answer value.
 
@@ -166,15 +171,63 @@ Returns: the built browser assets that enter the same release image as the serve
 
 Error: a failed build stops the release before an image is produced.
 
+### CON-14: Web App to Colour Game Rules
+
+Used by: SYS-3, SYS-4, SYS-5, SYS-8, SYS-9, SYS-42, SYS-43, SYS-44, SYS-45
+
+Sends: a Colour Game state, a chosen difficulty, a selected tile or group, or a move.
+
+Returns: a new state and the move outcome, the highlighted group and its points preview or a refusal reason, the game over state, the game's high score category identifiers, or the summary details for display.
+
+Error: a move that breaks the rules returns a refusal with a reason and leaves the state unchanged. An impossible call, such as asking for a summary of a malformed state, is an error rather than a silent result.
+
+### CON-15: Game Server to Colour Game Rules
+
+Used by: SYS-3, SYS-4, SYS-5, SYS-8, SYS-9, SYS-28, SYS-29, SYS-30, SYS-42, SYS-43, SYS-44, SYS-45
+
+Sends: new game options and a seed, a stored Colour Game state and its format version, a move and its move number, or stored summary details and their format version.
+
+Returns: a new state and its format version, the applied or refused move outcome, the game over result, the summary for a slot or score, the game's high score category identifiers, or a verdict that the stored value is readable or broken.
+
+Error: a stored format that is too new or fails the game check is reported as broken. A well-formed move that breaks the rules returns a refusal with a reason.
+
+### CON-16: Colour Game Rules to Stored Value Checks
+
+Used by: SYS-8, SYS-9, SYS-28, SYS-29, SYS-30
+
+Sends: a stored object, the fields the Colour Game expects, and the whole-number limits for those fields.
+
+Returns: which expected fields are present, which are missing, which values are not whole numbers, and whether the object has an unknown field.
+
+Error: none. A bad stored value is reported as a result and never thrown.
+
+### CON-17: Colour Game Rules to Seeded Random
+
+Used by: SYS-4, SYS-42
+
+Sends: a generator state and a draw request, such as a starting board colour choice.
+
+Returns: the drawn value and the next generator state.
+
+Error: an invalid seed, range, or empty list is an error rather than a silent value.
+
 ## DESIGN
 
 ### Workspace and component boundaries
 
-Choice: Keep all seven existing npm workspaces and map them to eight components: the browser app, the server, the two game rule packages, the API contract, the stored value checks, the seeded random library, and the release package. No workspace is added, removed, or merged.
+Choice: Keep all seven existing npm workspaces, add one Colour Game Rules workspace, and map them to nine components: the browser app, the server, the three game rule packages, the API contract, the stored value checks, the seeded random library, and the release package. No existing workspace is removed or merged.
 
-Reason: This is a brownfield migration. Keeping the workspace boundaries preserves the existing build order, dependency direction, package contracts, and database code instead of forcing a structural rewrite.
+Reason: This is a brownfield migration. Keeping the existing workspace boundaries preserves the existing build order, dependency direction, package contracts, and database code instead of forcing a structural rewrite, and the new rules workspace follows the same boundary as the other two.
 
-Risk: none. The workspace split already builds and is unchanged by this architecture.
+Risk: none. The existing workspace split already builds, and the new rules workspace adds no new build or dependency direction.
+
+### Symmetric shared pure-rules package for the Colour Game
+
+Choice: The Colour Game rules live in their own workspace with the same shape as the Number and Block rule packages: pure game state and move rules shared by the browser and the server, with no storage, HTTP, or rendering. The browser uses them for immediate feedback; the server uses them as the authority.
+
+Reason: All three games need one rule source that both sides run identically, and matching the existing package boundary keeps the build order, the saved-game registration, and the stored-format checks the same for every game.
+
+Risk: none. The new package copies an established boundary and introduces no new dependency direction.
 
 ### Server-authoritative saved games
 
@@ -222,21 +275,21 @@ Choice: Each game owns the format version of its stored game states and high sco
 
 Reason: Old saves and old results keep working after a format change, including a save written before a new action existed, while a damaged or too-new record is isolated instead of crashing a page.
 
-Risk: none. Both game packages already own their upgrade lists and stored value checks.
+Risk: none. All three game packages already own their upgrade lists and stored value checks.
 
 ### Unified saved-game registration
 
 Choice: Both the server and the browser register the same saved games through one saved-game contract. Every game is played by one player in one save slot, one move at a time, through the same slot, move, and result paths. There is no separate room-game registry, room transport, or room result path.
 
-Reason: The Survivor Game moved to its own project. Both remaining games are saved single-player games, so a second game model would add code and decisions that nothing uses.
+Reason: The Survivor Game moved to its own project. All three games are saved single-player games, so a second game model would add code and decisions that nothing uses.
 
-Risk: none. The current registry already serves both games.
+Risk: none. The current registry already serves all three games.
 
 ### Single-player result shape
 
 Choice: At the application boundary, one high score result names exactly one player. A legacy stored result that names several players is still read, using its first stored player, and is never rewritten or deleted.
 
-Reason: Both current games finish with one player, and old stored results must remain readable without a database change.
+Reason: All three current games finish with one player, and old stored results must remain readable without a database change.
 
 Risk: none. Legacy multi-player records stay in place, and the server applies the first-player reading rule described in SYS-30.
 
@@ -244,7 +297,7 @@ Risk: none. Legacy multi-player records stay in place, and the server applies th
 
 Choice: Each game carries its seeded generator state inside its game state. The server picks the seed when a game starts, and both the browser and the server draw from the same library with the same state.
 
-Reason: The browser and server produce the same board or hand for the same state, a save continues with the same upcoming values on another device, and the rules package has no hidden randomness.
+Reason: The browser and server produce the same board, hand, or colour board for the same state, a save continues with the same upcoming values on another device, and the rules package has no hidden randomness.
 
 Risk: none.
 
@@ -308,30 +361,30 @@ Risk: none.
 ### SYS-3: Game page, save slots, and starting a game
 
 1. The Web App requests the slot list and the leaderboard from the Game Server through CON-1.
-2. The Game Server asks the game rules through CON-5 or CON-6 to read each stored save and build its summary, then returns every slot in slot order through CON-1.
+2. The Game Server asks the game rules through CON-5, CON-6, or CON-15 to read each stored save and build its summary, then returns every slot in slot order through CON-1.
 3. The player selects an empty slot, a player identity, and any game options. The Web App checks the start request with CON-4 and sends it through CON-1.
-4. The Game Server checks the request with CON-7, confirms the slot is empty and the player exists, asks the game rules through CON-5 or CON-6 to validate the options and create the new state, chooses the seed, and stores the save with this device as its holder.
-5. The Game Server returns the opened save through CON-1. The Web App asks the game rules through CON-2 or CON-3 to read the state and opens the play screen.
+4. The Game Server checks the request with CON-7, confirms the slot is empty and the player exists, asks the game rules through CON-5, CON-6, or CON-15 to validate the options and create the new state, chooses the seed, and stores the save with this device as its holder.
+5. The Game Server returns the opened save through CON-1. The Web App asks the game rules through CON-2, CON-3, or CON-14 to read the state and opens the play screen.
 
 ### SYS-4: Continue a saved game on any device
 
 1. The Web App sends an open request with the slot, save identifier, and device identity through CON-1.
 2. The Game Server checks the request with CON-7 and confirms the slot still holds that save.
-3. The Game Server asks the game rules through CON-5 or CON-6 to upgrade and check the stored state. A Number Game save written before Reshuffle existed upgrades to one Reshuffle use while its board, score, stage, Add Numbers uses, and hints stay unchanged. On a readable state the server moves the device lock to this device and returns the full state through CON-1. A broken state returns the broken-save error and leaves the lock where it was.
-4. The Web App asks the game rules through CON-2 or CON-3 to read the state and renders the same board, score, stage, hand, and remaining action uses, such as a spent Reshuffle, that were saved, whoever the player is.
+3. The Game Server asks the game rules through CON-5, CON-6, or CON-15 to upgrade and check the stored state. A Number Game save written before Reshuffle existed upgrades to one Reshuffle use while its board, score, stage, Add Numbers uses, and hints stay unchanged. On a readable state the server moves the device lock to this device and returns the full state through CON-1. A broken state returns the broken-save error and leaves the lock where it was.
+4. The Web App asks the game rules through CON-2, CON-3, or CON-14 to read the state and renders the same board, score, stage, hand, and remaining action uses, such as a spent Reshuffle, that were saved, whoever the player is.
 
 ### SYS-5: Save automatically and report failures
 
-1. The Web App applies the player's move, including a match, Add Numbers, Reshuffle, a hint, or a Block Game placement, with the game rules through CON-2 or CON-3, updates the screen at once, and places the move in its own pending queue.
+1. The Web App applies the player's move, including a match, Add Numbers, Reshuffle, a hint, a Block Game placement, or a Colour Game pop, with the game rules through CON-2, CON-3, or CON-14, updates the screen at once, and places the move in its own pending queue.
 2. The Web App sends the numbered move to the Game Server through CON-1.
-3. The Game Server checks the request with CON-7 and verifies the save identity, the device lock, and the move number. It then asks the game rules through CON-5 or CON-6 to apply the move and stores the new state, format version, move count, and remaining action uses.
+3. The Game Server checks the request with CON-7 and verifies the save identity, the device lock, and the move number. It then asks the game rules through CON-5, CON-6, or CON-15 to apply the move and stores the new state, format version, move count, and remaining action uses.
 4. The Game Server returns the move outcome through CON-1. The Web App clears the pending move, or keeps it and retries after one, two, five, and ten seconds, repeating the ten-second wait until a retry succeeds.
 5. A network or server failure shows the save banner in the Web App and offers no reload. A refusal that needs a fresh state shows the matching notice and either reloads the save or offers the save slots and the dashboard.
 
 ### SYS-6: Hand a save to the device that opened it most recently
 
 1. The Web App opens a save with its device identity through CON-1.
-2. The Game Server checks the save and asks the game rules through CON-5 or CON-6 to read it. On success it records this device as the save holder and returns the state through CON-1. A slot list request never changes the holder.
+2. The Game Server checks the save and asks the game rules through CON-5, CON-6, or CON-15 to read it. On success it records this device as the save holder and returns the state through CON-1. A slot list request never changes the holder.
 3. When an earlier device next submits a move through CON-1, the Game Server compares the device identity before asking the rules to apply anything and returns the opened-elsewhere error without changing the save.
 4. The Web App stops saving that game and shows the opened-elsewhere notice. The device that opened the save later keeps it until another device opens it.
 
@@ -339,13 +392,13 @@ Risk: none.
 
 1. The Web App sends a delete or open request with the slot and save identifier through CON-1.
 2. The Game Server checks the request with CON-7 and compares the named save identifier with the save currently in that slot. An empty slot or a different save returns the save-gone error before any lock or rules work.
-3. For a delete, the Game Server removes only the matching save and returns an empty answer. For an open, it asks the game rules through CON-5 or CON-6 to read the state before returning it.
+3. For a delete, the Game Server removes only the matching save and returns an empty answer. For an open, it asks the game rules through CON-5, CON-6, or CON-15 to read the state before returning it.
 4. The Web App shows the updated slot list, the play page, or the outdated link page with the save slots and dashboard links and no reload control.
 
 ### SYS-8: Show broken saves and unreadable scores without hiding the rest
 
 1. The Web App requests the slot list and high scores through CON-1.
-2. The Game Server reads the stored rows and asks the owning game rules through CON-5 or CON-6 to upgrade and check each value. The rules ask the stored value checks through CON-8 or CON-9 whether the fields and numbers are valid. A Number Game save from before Reshuffle existed upgrades to one Reshuffle use and stays readable.
+2. The Game Server reads the stored rows and asks the owning game rules through CON-5, CON-6, or CON-15 to upgrade and check each value. The rules ask the stored value checks through CON-8, CON-9, or CON-16 whether the fields and numbers are valid. A Number Game save from before Reshuffle existed upgrades to one Reshuffle use and stays readable.
 3. A save that cannot be read is returned as a broken slot with its save identifier and no summary. A high score that cannot be read is left out before the limit is applied. Readable records keep their summaries and score order.
 4. The Game Server returns the slot list and high scores through CON-1, and the Web App shows the broken slot so it can still be deleted.
 5. Opening or moving a broken save returns the broken-save error and changes nothing. Deleting it removes the slot.
@@ -353,7 +406,7 @@ Risk: none.
 ### SYS-9: Compare results on leaderboards and personal bests
 
 1. The Web App requests high scores or personal bests with the game, category, and limit through CON-1 and checks the request shape with CON-4.
-2. The Game Server checks the request with CON-7, confirms the game and reads its category identifiers from the game rules, reads the stored results, and asks the rules through CON-5 or CON-6 to check each stored summary. The stored value checks through CON-8 or CON-9 report unreadable details.
+2. The Game Server checks the request with CON-7, confirms the game and reads its category identifiers from the game rules, reads the stored results, and asks the rules through CON-5, CON-6, or CON-15 to check each stored summary. The stored value checks through CON-8, CON-9, or CON-16 report unreadable details.
 3. The Game Server omits unreadable results before applying the limit, sorts by score with the earlier finish first on a tie, and returns the ranked list or each player's best readable result per category through CON-1.
 4. The Web App formats each result with its browser game module, using its own category labels for the identifiers the rules return, and shows the leaderboard and personal bests. A finished game writes its one result during the move flow in SYS-29.
 
@@ -470,6 +523,42 @@ Risk: none.
 4. The Game Server checks the request with CON-7 and asks the Number Game Rules through CON-5 to apply the same move to the canonical state. It stores the new board and spent use in the save.
 5. A later stage clear restores only Add Numbers uses and hints, so Reshuffle stays spent. Any device that opens the save reads the same state through CON-1 and CON-2 and shows no uses left. A second Reshuffle is refused with no-uses-left and changes nothing.
 
+### SYS-42: Play the Colour Game board and choose a difficulty
+
+1. The Web App sends the chosen difficulty with the start request to the Game Server through CON-1 and checks the request with CON-4.
+2. The Game Server checks the request with CON-7, chooses the seed, and asks the Colour Game Rules through CON-15 to validate the preset and create the state. It stores the save with this device as its holder.
+3. The Colour Game Rules draw a starting board with the preset's colour set through CON-17, check that at least one group of 2 or more tiles touches on a side, and return the state.
+4. The Game Server returns the opened save through CON-1. The Web App asks the Colour Game Rules through CON-14 to read the state and renders the board, the colour legend, and the tile symbols and accessible names.
+
+### SYS-43: Select and pop connected groups with two selections
+
+1. The player selects a tile. The Web App asks the Colour Game Rules through CON-14 for the group that touches on a side and receives the highlighted group and its tile count and points preview, or the isolated-tile refusal.
+2. A second selection of a tile in the highlighted group asks the Colour Game Rules through CON-14 to pop the group and returns the new state and the popped cells. A selection in another valid group moves the highlight, and an empty cell clears the highlight.
+3. The Web App shows the pop and sends the accepted pop move to the Game Server through CON-1 and CON-4.
+4. The Game Server checks the request with CON-7 and asks the Colour Game Rules through CON-15 to apply the same pop to the canonical state, then stores the board, score, tiles left, and difficulty.
+5. The Game Server returns the outcome through CON-1. A first selection that pops nothing is never saved.
+
+### SYS-44: Let tiles fall and close empty columns
+
+1. The Web App asks the Colour Game Rules through CON-14 to apply a pop.
+2. The Colour Game Rules remove the popped group, let the remaining tiles in each column fall to the bottom without changing their top-to-bottom order, then close every fully empty column and move the columns to its right left.
+3. The Web App shows the fallen and shifted board and sends the move to the Game Server through CON-1.
+4. The Game Server applies the same move through CON-15, stores the resulting board, and returns the outcome through CON-1.
+
+### SYS-45: Score Colour Game pops and finish a game
+
+1. The Web App asks the Colour Game Rules through CON-14 to apply a pop.
+2. The Colour Game Rules add the group points for the popped tile count and return the new score and tiles left.
+3. When 0 tiles remain or no two tiles of the same colour touch on a side, the rules end the game. With fewer than 10 tiles left they add the clear bonus for the tiles left; with 10 or more tiles left they add none.
+4. The Web App shows the game over panel and sends the move to the Game Server through CON-1. The Game Server applies the same move through CON-15, records exactly one result under the difficulty category, frees the slot, and returns the result through CON-1.
+5. The Web App shows the final score and the tiles left or board cleared, with the new game and dashboard choices. A game left in progress stays in its slot.
+
+### SYS-46: Show Colour Game feedback and sounds
+
+1. The Web App keeps the popped cells, points, and tiles left from the applied move in its display state.
+2. The Web App chooses the matching selection tone, pop sound, cheer, wrong-match sound, game over cheer with bells, or groan for every Colour Game event from its own game module and shared sound player, and plays or shows them only when the device has sound on.
+3. A mute choice stops the sound and the cheer words without changing the board, score, or saved state.
+
 ### SYS-25: Browser pages and routes
 
 1. The browser requests a page address from the Game Server through CON-1.
@@ -495,14 +584,14 @@ Risk: none.
 
 1. The Web App sends a list, start, open, or delete request through CON-1 with the needed game, slot, save identifier, player, options, and device identity, after checking it with CON-4.
 2. The Game Server checks the request with CON-7 and confirms the game, the slot range, the player, and the save identity. A slot above the configured count, an unknown game, an unknown player, a used slot, or a different save returns its own error before any state change.
-3. For a start, the Game Server asks the game rules through CON-5 or CON-6 to validate the options and create the state, chooses the seed, and stores the save with this device as holder. For an open, it asks the rules to read the state and moves the lock only after a readable answer. For a delete, it removes only the matching save.
+3. For a start, the Game Server asks the game rules through CON-5, CON-6, or CON-15 to validate the options and create the state, chooses the seed, and stores the save with this device as holder. For an open, it asks the rules to read the state and moves the lock only after a readable answer. For a delete, it removes only the matching save.
 4. The Game Server returns the slot list, the opened save, or the empty delete answer through CON-1. Listing slots never changes a device lock, and opening does not change the last played time.
 
 ### SYS-29: Move route
 
-1. The Web App applies the move locally through CON-2 or CON-3 and sends the numbered move through CON-1 after checking it with CON-4.
+1. The Web App applies the move locally through CON-2, CON-3, or CON-14 and sends the numbered move through CON-1 after checking it with CON-4.
 2. The Game Server checks the request with CON-7 and confirms the game, slot, and save identity before the lock check. It then checks the device lock and the move number: the next number applies, a repeat of the last applied move returns its outcome without applying it again, and any other number is out of order.
-3. The Game Server asks the game rules through CON-5 or CON-6 to apply the move, including an action move such as Add Numbers, a hint, or Reshuffle. A malformed move shape is a request error, a well-formed rule break returns a refusal reason, and a stored state that cannot be read returns broken-save.
+3. The Game Server asks the game rules through CON-5, CON-6, or CON-15 to apply the move, including an action move such as Add Numbers, a hint, or Reshuffle, or a Colour Game pop. A malformed move shape is a request error, a well-formed rule break returns a refusal reason, and a stored state that cannot be read returns broken-save.
 4. On an accepted move, the Game Server stores the new state, format version, move count, and last played time in one save. When the move ends the game, it records exactly one result with one player and frees the slot in the same change.
 5. The Game Server returns the game over flag and the result when present through CON-1. The Web App clears the pending move, retries a failed send, or shows the matching save notice.
 
@@ -510,7 +599,7 @@ Risk: none.
 
 1. The Web App requests high scores or personal bests with the game, optional category, and limit through CON-1, after checking the request with CON-4.
 2. The Game Server checks the request with CON-7, confirms the game and its categories, checks that a personal-best player exists, and reads the stored results.
-3. The Game Server asks the game rules through CON-5 or CON-6 to upgrade and check each stored summary, with the stored value checks through CON-8 or CON-9 reporting bad details. A legacy result that names several players is read with its first stored player.
+3. The Game Server asks the game rules through CON-5, CON-6, or CON-15 to upgrade and check each stored summary, with the stored value checks through CON-8, CON-9, or CON-16 reporting bad details. A legacy result that names several players is read with its first stored player.
 4. Unreadable results are omitted before the limit, readable results are ordered by score with the earlier finish first on a tie, and personal bests keep the best readable result per category in category order.
 5. The Game Server returns the ranked list or personal bests through CON-1, and the Web App shows them on the game page.
 
@@ -583,14 +672,14 @@ Risk: none.
 
 Responsibility: Presents every page and play screen, runs the browser copy of a game for immediate feedback, and manages saving, sound, and device-local preferences.
 
-Implements: SYS-1, SYS-2, SYS-3, SYS-4, SYS-5, SYS-6, SYS-7, SYS-8, SYS-9, SYS-10, SYS-11, SYS-12, SYS-13, SYS-14, SYS-15, SYS-16, SYS-17, SYS-18, SYS-19, SYS-20, SYS-21, SYS-22, SYS-23, SYS-24, SYS-25, SYS-26, SYS-36, SYS-39, SYS-41
+Implements: SYS-1, SYS-2, SYS-3, SYS-4, SYS-5, SYS-6, SYS-7, SYS-8, SYS-9, SYS-10, SYS-11, SYS-12, SYS-13, SYS-14, SYS-15, SYS-16, SYS-17, SYS-18, SYS-19, SYS-20, SYS-21, SYS-22, SYS-23, SYS-24, SYS-25, SYS-26, SYS-36, SYS-39, SYS-41, SYS-42, SYS-43, SYS-44, SYS-45, SYS-46
 
 Owns:
 
 - Data: the browser working copy of the open game, the pending move queue, the device identity, the device mute choice, page and selection state, the browser game registry, and the display labels for each game's high score categories.
-- Decisions: which page to show, how to present errors and feedback, when to retry a failed save, how to turn input into a move, which game action to offer or suggest when a board has no pair, how each Number Game action's reset scope is presented, which sound or effect to play, and whether motion is reduced.
+- Decisions: which page to show, how to present errors and feedback, when to retry a failed save, how to turn input into a move, which game action to offer or suggest when a board has no pair, how each Number Game action's reset scope is presented, how a Colour Game group highlight and points preview are presented, which sound or effect to play, and whether motion is reduced.
 
-Connections: CON-1, CON-2, CON-3, CON-4, CON-13
+Connections: CON-1, CON-2, CON-3, CON-14, CON-4, CON-13
 
 Module design: [MODULES/web-app.md](MODULES/web-app.md)
 
@@ -598,14 +687,14 @@ Module design: [MODULES/web-app.md](MODULES/web-app.md)
 
 Responsibility: Owns the shared players, saves, and results, applies every accepted move authoritatively, and serves both the API and the browser app.
 
-Implements: SYS-2, SYS-3, SYS-4, SYS-5, SYS-6, SYS-7, SYS-8, SYS-9, SYS-15, SYS-22, SYS-26, SYS-27, SYS-28, SYS-29, SYS-30, SYS-31, SYS-32, SYS-33, SYS-34, SYS-35
+Implements: SYS-2, SYS-3, SYS-4, SYS-5, SYS-6, SYS-7, SYS-8, SYS-9, SYS-15, SYS-22, SYS-26, SYS-27, SYS-28, SYS-29, SYS-30, SYS-31, SYS-32, SYS-33, SYS-34, SYS-35, SYS-45
 
 Owns:
 
 - Data: canonical players, saves, high scores, device locks, save identifiers, move counts, last played times, schema version, runtime settings, and the server game registry.
 - Decisions: whether a player ID is taken, which game and rules handle a request, whether a request is valid, how to respond when the game rules report a save or result as unreadable, whether a move is next, repeated, or out of order, which device holds a save, when to record the result and free the slot after the game rules report game over, which seed starts a game, which status and error code to return, and whether a page request gets the app or a JSON error.
 
-Connections: CON-1, CON-5, CON-6, CON-7, CON-12
+Connections: CON-1, CON-5, CON-6, CON-15, CON-7, CON-12
 
 Module design: [MODULES/game-server.md](MODULES/game-server.md)
 
@@ -639,6 +728,21 @@ Connections: CON-3, CON-6, CON-9, CON-11
 
 Module design: [MODULES/block-game-rules.md](MODULES/block-game-rules.md)
 
+### Colour Game Rules
+
+Responsibility: Owns every Colour Game rule and stored format that the browser and the server must agree on.
+
+Implements: SYS-3, SYS-4, SYS-5, SYS-8, SYS-9, SYS-28, SYS-29, SYS-30, SYS-42, SYS-43, SYS-44, SYS-45
+
+Owns:
+
+- Data: the Colour Game state, board and coloured tiles, score, tiles left, difficulty, the colour set and symbols, the random generator state, and the high score category identifiers in their order.
+- Decisions: the board size and starting groups, which tiles touch on a side, valid group selection, group pop, tile fall and empty-column close, group and clear-bonus scoring, game over, the summary and detail fields, which stored versions upgrade to which values, and whether a stored value is readable.
+
+Connections: CON-14, CON-15, CON-16, CON-17
+
+Module design: [MODULES/colour-game-rules.md](MODULES/colour-game-rules.md)
+
 ### API Contract
 
 Responsibility: Owns the shared written shape of every HTTP request, success answer, error body, and route identifier.
@@ -647,7 +751,7 @@ Implements: SYS-2, SYS-25, SYS-26, SYS-27, SYS-28, SYS-29, SYS-30
 
 Owns:
 
-- Data: the request, answer, error, and route identifier shapes, including the player ID syntax.
+- Data: the request, answer, error, and route identifier shapes, including the player ID syntax and the Colour Game options, move, and result shapes.
 - Decisions: whether a value matches the shared HTTP contract.
 
 Connections: CON-4, CON-7
@@ -665,7 +769,7 @@ Owns:
 - Data: no persistent data and no game-specific fields. It holds only the shared shape of a stored format upgrade.
 - Decisions: whether a stored object has exactly the expected fields, whether the numbers are whole, and whether an unknown field is present.
 
-Connections: CON-8, CON-9
+Connections: CON-8, CON-9, CON-16
 
 Module design: [MODULES/stored-value-checks.md](MODULES/stored-value-checks.md)
 
@@ -673,14 +777,14 @@ Module design: [MODULES/stored-value-checks.md](MODULES/stored-value-checks.md)
 
 Responsibility: Owns the deterministic random sequence that both the browser and the server draw from.
 
-Implements: SYS-4, SYS-10, SYS-13, SYS-14, SYS-15, SYS-17, SYS-19, SYS-21, SYS-41
+Implements: SYS-4, SYS-10, SYS-13, SYS-14, SYS-15, SYS-17, SYS-19, SYS-21, SYS-41, SYS-42
 
 Owns:
 
 - Data: no persistent data. The generator state inside each game state belongs to that game's rule package.
 - Decisions: which value a given generator state produces next.
 
-Connections: CON-10, CON-11
+Connections: CON-10, CON-11, CON-17
 
 Module design: [MODULES/seeded-random.md](MODULES/seeded-random.md)
 
