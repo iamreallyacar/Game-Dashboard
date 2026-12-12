@@ -109,7 +109,7 @@ test('REQ_4_5_SYS_4_SYS_36_opens_the_same_colour_board_score_tiles_left_and_diff
   await expect(page.locator('.status-bar dd').nth(1)).toHaveText('100');
   await expect(page.locator('.status-bar dd').nth(2)).toHaveText('Normal');
   await expect(
-    page.getByRole('button', { name: 'Red filled circle, row 1 column 1' }),
+    page.getByRole('button', { name: 'Red filled circle, row 1 column 1', exact: true }),
   ).toBeVisible();
   const labels = await tileLabels(page);
   expect(labels).toHaveLength(100);

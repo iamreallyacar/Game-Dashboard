@@ -75,6 +75,8 @@ The approved M1 to M2 test transitions are:
 
 - Approved M6 release-test harness notes (2026-12-06): the Docker daemon is not running in this environment, so no test opens a Docker socket. Container behavior is checked deterministically in two ways: the shipped `Dockerfile`, `compose.yaml`, `GUIDE.md`, `package.json`, `LICENSE`, and `.env.example` are checked as release artifacts through `release-check`, and the built server is started directly on Node.js 24 with container-like `HOST=0.0.0.0`, a test port, and a temporary `DATA_DIR` to check `GET /api/health` and persistence across a restart. The CLI tests build a temporary git fixture from the shipped release files, so they do not depend on the repository's own tracked-file list. The production browser build test writes to a temporary `--outDir`, so it never clears the shared `apps/web/dist` while another test reads it.
 
+- Approved M9 Phase 6 test-authoring fix (2026-12-12): the `REQ_4_5` tile locator in `tests/acceptance/M9_colour_start.spec.ts` uses `exact: true` for `Red filled circle, row 1 column 1` so Playwright strict mode does not match `Red filled circle, row 1 column 10` on the all-red seeded board. No assertion was weakened.
+
 ## PASS AND FAIL EXPECTATIONS
 
 The M9 test run is a brownfield split, not a greenfield all-red run.
