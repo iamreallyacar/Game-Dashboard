@@ -29,7 +29,7 @@ Component: Web App in `ARCHITECTURE.md`
 - `games/reduced-motion-preference.svelte.ts`: Reads the device reduced-motion preference and reports changes. Private.
 - `games/timed-state.svelte.ts`: Shows a value or a list of effects for a fixed time and clears them on dispose. Private.
 - `games/board-position.ts`: Defines a zero-based board row and column used to place effects. Private.
-- `components/PointsPopUp.svelte`: Shows the floating points and cheer words over a board cell. Private.
+- `components/PointsPopUp.svelte`: Shows the floating points, an optional clear bonus, and cheer words over a board cell. Private.
 - `components/GameOverPanel.svelte`: Shows why a game ended, the final result, and the new-game and dashboard choices. Private.
 - `components/StatusBar.svelte`: Shows the labelled values a game keeps on screen, such as score, stage, and difficulty. Private.
 - `components/pop-up-timing.ts`: Holds the time a points pop-up stays on screen. Private.
@@ -56,14 +56,14 @@ Component: Web App in `ARCHITECTURE.md`
 - `games/block-game/placement-preview`: Builds the landing and line-clear preview for one drop or destination. Private.
 - `games/block-game/placement-refusal-messages`: Holds the readable message for each Block Game placement refusal. Private.
 - `games/colour-game/colour-game-module`: Exports the Colour Game registration metadata, difficulty category labels, detail formatter, and lazy loaders. Private.
-- `games/colour-game/describe-colour-game-details`: Formats a Colour Game summary's tiles left and difficulty for a slot or result. Private.
+- `games/colour-game/describe-colour-game-details`: Formats a Colour Game summary's tiles left or `board cleared` and its difficulty for a slot or result. Private.
 - `games/colour-game/colour-difficulty-labels`: Holds the display label for each Colour Game difficulty. Private.
 - `games/colour-game/ColourGameOptionsForm.svelte`: Collects the difficulty for a new Colour Game and submits it to the new-game setup. Public.
-- `games/colour-game/ColourGamePlayScreen.svelte`: Runs one Colour Game board, selects and pops side-connected groups, sends every pop to the save queue, and shows previews, falling tiles, points, sound, reduced motion, and the game over panel. Public.
-- `games/colour-game/ColourGameBoard.svelte`: Draws the fixed 10 by 10 tile board with grid lines, symbols, colour-name tooltips, row-and-column accessible names, the selected group, the refused tile, and the pop effects. Private.
+- `games/colour-game/ColourGamePlayScreen.svelte`: Runs one Colour Game board, selects and pops side-connected groups, sends every pop to the save queue, and shows previews, falling tiles, points, clear bonus, cheer words, sound, reduced motion, and the game over panel. Public.
+- `games/colour-game/ColourGameBoard.svelte`: Draws the fixed 10 by 10 tile board with grid lines, symbols, colour-name tooltips, row-and-column accessible names, the selected group, the refused tile, and the pop effects with their points, clear bonus, and cheer words. Private.
 - `games/colour-game/ColourGameLegend.svelte`: Lists each colour in play with its symbol and colour name. Private.
 - `games/colour-game/colour-game-selection`: Turns a tile selection into a group highlight, a pop move, a cleared preview, or a refusal. Private.
-- `games/colour-game/colour-game-sounds`: Maps each M10 Colour Game event to its sound and lists every sound to preload. Private.
+- `games/colour-game/colour-game-sounds`: Maps each Colour Game event, including a big pop, a game-ending clear bonus, and game over, to its sound and lists every sound to preload. Private.
 - `games/colour-game/pop-effect`: Defines one popped-group effect and its board positions. Private.
 - `App.svelte`: Renders the site header with the dashboard title link and the mute control, resolves the active page from the router and registry, and wraps page rendering in an error boundary. Public.
 - `pages/DashboardPage.svelte`: Renders the list of registered games with each game's name, description, and link to its game page. Public.
@@ -95,6 +95,8 @@ M8 changes `NumberGamePlayScreen.svelte`, `NumberGameActionBar.svelte`, and `num
 M9 adds the `games/colour-game` modules and registers the Colour Game in `create-browser-game-registry`. It also passes each save or result category to `describeDetails` so a Colour Game slot can show its difficulty without storing a second detail field. The Colour Game screen offers no undo, shuffle, helper, or move control in this milestone.
 
 M10 changes `ColourGamePlayScreen.svelte` and `ColourGameBoard.svelte`; `colour-game-selection`, `colour-game-sounds`, and `pop-effect` are new. The board becomes interactive, a first selection highlights a group and previews its points without saving, and a second selection pops it and sends `{ type: 'pop', index }` through the shared save queue. Small pops of 2 to 4 tiles play the pop sound with no cheer words. The cheer for larger pops and the game-ending cheer or groan are not part of M10.
+
+M11 changes `ColourGamePlayScreen.svelte`, `ColourGameBoard.svelte`, `colour-game-sounds`, `pop-effect`, `PointsPopUp.svelte`, and `describe-colour-game-details`. A pop of 5 or more tiles plays a big pop with a Chinese cheer and shows its words, a game-ending clear-bonus pop plays a cheer over bells, and a game-ending pop without a clear bonus plays the shared groan alone. The leaderboard formatter shows `board cleared` when no tiles remain. The Colour Game leaderboard, personal bests, broken saves, and reopened saves use the existing shared pages and routes and gain only the tests listed below.
 
 ## PUBLIC INTERFACE
 
@@ -1182,6 +1184,23 @@ Errors:
 
 - None
 
+### describeColourGameDetails
+
+Signature: `describeColourGameDetails(details: SummaryDetails, category?: string): readonly DetailField[]`
+Serves: SYS-3, SYS-8, SYS-9, SYS-30
+Uses: CON-14 (`parseSummaryDetails`, `isDifficultyId`), `colour-difficulty-labels`
+Does: Formats a Colour Game summary into its tiles-left and difficulty fields for a save slot, leaderboard row, or personal best.
+Edge cases:
+
+- Tiles left above 0 -> shows `Tiles left` with that number and `Difficulty` with the category label
+- Tiles left 0 -> shows `Tiles left` as `board cleared` and `Difficulty` with the category label
+- Extra or missing detail fields or a wrong type -> `parseSummaryDetails` throws before any row is shown
+
+Errors:
+
+- Category is not `easy`, `normal`, or `hard` -> throws an `Error` naming the category
+- Details fail the Colour Game summary check -> the error from `parseSummaryDetails` propagates
+
 ### ColourGameOptionsForm
 
 Signature: `Component<NewGameOptionsFormProps>` (Svelte component `ColourGameOptionsForm.svelte`)
@@ -1203,7 +1222,7 @@ Errors:
 Signature: `Component<PlayScreenProps>` (Svelte component `ColourGamePlayScreen.svelte`)
 Serves: SYS-1, SYS-4, SYS-5, SYS-24, SYS-29, SYS-36, SYS-42, SYS-43, SYS-44, SYS-45, SYS-46
 Uses: CON-14 (`parseGameState`, `applyPop`, `isGameOver`, `BOARD_WIDTH`, `rowOf`, `columnOf`, `DIFFICULTY_PRESETS`), `StatusBar`, `ColourGameBoard`, `ColourGameLegend`, `GameOverPanel`, `getSoundPlayer`, `createReducedMotionPreference`, `createTimedValue`, `createTimedList`, `selectTile`, `COLOUR_GAME_SOUNDS`, `COLOUR_GAME_PRELOADED_SOUNDS`
-Does: Reads the opened Colour Game state, runs the two-selection group pop on the board, saves every accepted pop through the shared move queue, and shows the score, tiles left, difficulty, legend, group preview, falling board, points, sound, reduced-motion feedback, and game over panel.
+Does: Reads the opened Colour Game state, runs the two-selection group pop on the board, saves every accepted pop through the shared move queue, chooses the pop or game-ending sound, and shows the score, tiles left, difficulty, legend, group preview, falling board, points, clear bonus, cheer words, reduced-motion feedback, and game over panel.
 Edge cases:
 
 - Valid opened state -> shows the saved board, score, tiles left, and difficulty without changing them
@@ -1213,10 +1232,14 @@ Edge cases:
 - Isolated tile or a tile with only diagonal same-colour neighbours -> clears the highlight, marks the tile, shows its message, plays the shared wrong-match sound, and saves nothing
 - Empty cell -> clears the highlight and points preview and saves nothing
 - A pop of 2 to 4 tiles -> plays the pop sound and shows no cheer words
+- A pop of 5 or more tiles -> plays the big pop with a Chinese cheer and shows the cheer's Chinese words beside the points for about two seconds
+- Pop that ends the game with a clear bonus -> plays the clear-bonus pop, a Chinese cheer over a run of bells, instead of the pop sound, shows the cheer's words, and keeps the clear bonus visible
+- Pop that ends the game without a clear bonus -> plays the shared game-over groan alone, with no pop sound, no cheer, and no cheer words
+- Sound muted -> starts no sound and shows no cheer words while the points and any clear bonus stay visible, and the next unmuted big pop plays and shows its words again
 - After a pop -> remaining tiles fall in their columns and fully empty columns close before the screen shows the board
-- Pop that ends the game -> adds the clear bonus to the score, shows the final score with the tiles left or board cleared and the clear bonus, sends the pop with `endsGame: true`, and shows the new-game and dashboard choices
+- Pop that ends the game -> adds the clear bonus to the score, shows the final score with the tiles left or board cleared and the clear bonus, sends the pop with `endsGame: true`, plays the clear-bonus pop or the groan by the clear-bonus rule, and shows the new-game and dashboard choices
 - Game left in progress -> stays in its slot and reopens with the same board, score, tiles left, difficulty, and generator state
-- Reduced motion -> the popped tiles keep a static highlight and the points stay visible, with the shake and burst removed or reduced
+- Reduced motion -> the popped tiles keep a static highlight and the points, clear bonus, and cheer words stay visible for the same time, with the shake and burst removed or reduced
 - No undo, shuffle, or helper control -> none is offered at any point
 - Phone portrait (360 by 640) and laptop (1280 by 800) viewports -> the board fits the viewport width without sideways scrolling
 
@@ -1238,7 +1261,7 @@ Edge cases:
 - Empty cell left by a pop -> a button named `Empty, row 3 column 2` that reports its index when selected and shows no colour symbol or tooltip
 - All 100 cells -> focusable buttons in reading order, whether filled or empty
 - Selected group -> every tile in the group carries the highlight
-- Pop effect -> `+points` appears above the middle of the popped group, and the popped cells keep a static highlight under reduced motion
+- Pop effect -> `+points` appears above the middle of the popped group with any clear bonus and Chinese cheer words, and the popped cells keep a static highlight under reduced motion
 - Refused tile -> a shake under normal motion and a static error mark under reduced motion
 - Game over -> every cell button is disabled
 - Hovered or focused filled tile -> its colour name is shown
@@ -1287,18 +1310,21 @@ Errors:
 
 Signature: `COLOUR_GAME_SOUNDS: Readonly<Record<ColourGameSoundName, Sound>>` and `COLOUR_GAME_PRELOADED_SOUNDS: readonly Sound[]`
 Serves: SYS-46
-Uses: `audio/sound-player`, `audio/clip-sounds` (`WOOD_KNOCK_SOUND`, `WRONG_MATCH_SOUND`)
-Does: Maps each M10 Colour Game event to its tone or clip and lists every sound for preloading.
+Uses: `audio/sound-player` (`layeredSound`, `toneSound`), `audio/clip-sounds` (`CHEER_SOUND`, `GAME_OVER_SOUND`, `WOOD_KNOCK_SOUND`, `WRONG_MATCH_SOUND`), `audio/bell-tones`
+Does: Maps each Colour Game event to its tone, clip, or layered sound and lists every sound for preloading.
 Edge cases:
 
 - Select -> one short tone
 - Pop of 2 to 4 tiles -> the existing `WOOD_KNOCK_SOUND` clip with no cheer and no cheer words
+- Pop of 5 or more tiles -> `WOOD_KNOCK_SOUND` layered under the shared `CHEER_SOUND`, so the pop is heard with a Chinese cheer and its words
+- Game-ending pop with a clear bonus -> a run of bells layered under the shared `CHEER_SOUND`, in place of the pop sound
+- Game-ending pop without a clear bonus -> the shared `GAME_OVER_SOUND` groan alone
 - Wrong match -> the shared Mandarin `fan shu` clip
 - Preload list -> contains every recorded clip used by these sounds and no unneeded clip
 
 Fields:
 
-- `ColourGameSoundName`: `'select' | 'pop' | 'wrongMatch'` - one sound per M10 Colour Game event
+- `ColourGameSoundName`: `'select' | 'pop' | 'bigPop' | 'clearBonusPop' | 'wrongMatch' | 'gameOver'` - one sound per Colour Game event
 
 Errors:
 
@@ -1312,6 +1338,8 @@ Fields:
 - `poppedCells`: `readonly BoardPosition[]` - the board positions of the popped tiles
 - `pointsAt`: `BoardPosition` - the cell above which the points appear
 - `pointsEarned`: `number` - the group points shown by the effect
+- `clearBonus`: `number` - the clear bonus shown with the effect, or 0 when the pop ends no game
+- `cheerWords`: `string | null` - the Chinese words of the cheer that played, or null when no cheer plays
 
 ### SelectionOutcome
 
@@ -1525,15 +1553,17 @@ Errors:
 
 ### PointsPopUp
 
-Signature: `Component<{ readonly pointsEarned: number; readonly cheerWords: string | null; readonly textCellShare: number; readonly riseCells: number }>` (Svelte component `PointsPopUp.svelte`)
-Serves: SYS-16, SYS-24
+Signature: `Component<{ readonly pointsEarned: number; readonly cheerWords: string | null; readonly clearBonus?: number; readonly textCellShare: number; readonly riseCells: number }>` (Svelte component `PointsPopUp.svelte`)
+Serves: SYS-16, SYS-24, SYS-46
 Uses: `pop-up-timing`
-Does: Shows `+points` over a board cell and the cheer words beside them, floating up and fading without changing the game.
+Does: Shows `+points` over a board cell, an optional clear bonus, and the cheer words beside them, floating up and fading without changing the game.
 Edge cases:
 
 - Cheer words present -> shown larger than the points and kept for about two seconds
 - No cheer words -> only the points are shown
-- Reduced motion -> points and words fade in and out in place instead of rising
+- Clear bonus above 0 -> shown beside the points, such as `Clear bonus +600`
+- Clear bonus 0 or omitted -> no clear-bonus text, so the Number and Block Games keep their current points pop-up
+- Reduced motion -> points, clear bonus, and words fade in and out in place instead of rising
 - Hidden from assistive technology -> `aria-hidden` so the same result is not announced twice
 
 Errors:
@@ -2126,3 +2156,17 @@ Holds the game state parsed from the opened save and the player's transient sele
 - PlayPage.svelte: ignores an earlier open that finishes after a newer Reload or Try again so its save and save status never replace the newest request
 - sound-player: `setMuted(true)` stops every started clip and every scheduled tone, logs a stop failure and still stops the rest, and `setMuted(false)` lets the next sound play without resuming a stopped one
 - sound-player: forgets a source that ends on its own so a later mute stops only sounds still playing
+- colour-game-sounds: maps a selection, a small pop, a big pop, a game-ending clear bonus, a refusal, and game over to their sounds, preloads every sound, and keeps the small pop free of cheer words
+- colour-game-sounds: layers the pop clip under the shared cheer for a big pop, layers bell tones under the shared cheer for a game-ending clear bonus, and uses the shared groan pool alone for a game-ending pop without a clear bonus
+- pop-effect: carries the effect's clear bonus and the Chinese cheer words, or null words when no cheer plays
+- PointsPopUp.svelte: shows the clear bonus beside the points only when it is above zero, and keeps the points, clear bonus, and cheer words visible under reduced motion
+- ColourGameBoard.svelte: passes each pop effect's cheer words and clear bonus to the points pop-up
+- ColourGamePlayScreen.svelte: a pop of 5 or more tiles plays the big pop and shows its Chinese words beside the points, while a pop of 2 to 4 plays the pop sound with no words
+- ColourGamePlayScreen.svelte: a game-ending clear-bonus pop plays the clear-bonus pop with its words and no groan, and keeps the clear bonus visible
+- ColourGamePlayScreen.svelte: a game-ending pop without a clear bonus plays the shared groan alone with no pop sound and no cheer words
+- ColourGamePlayScreen.svelte: a muted big pop shows no cheer words while the points stay visible, and the next big pop after unmuting shows its words again
+- ColourGamePlayScreen.svelte: under reduced motion a game-ending clear-bonus pop keeps the static highlight, points, clear bonus, and cheer words visible for the same time
+- describe-colour-game-details: shows `board cleared` for 0 tiles left and the number otherwise, and rejects a category that is not a Colour Game difficulty
+- components/GameLeaderboard.svelte: offers All, Easy, Normal, and Hard for the Colour Game, reloads the table when a preset is picked, and loads a picked player's Colour Game personal bests
+- components/TopResultsTable.svelte: renders Colour Game results best first with player, score, tiles left or `board cleared`, difficulty, and date
+- components/PersonalBestsList.svelte: renders Sam's best Colour Game result for Easy, Normal, and Hard in that order with the matching details and dates

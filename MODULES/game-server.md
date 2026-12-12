@@ -43,6 +43,8 @@ M9 adds `games/colour-game` and registers it in `createGameRegistry`. The Colour
 
 M10 changes `games/colour-game` only. Its move schema accepts the Colour Game pop move and delegates the rules to the game package, so the existing move and slot routes carry a pop, its refusal, and a game-ending result without new route code. The Colour Game state can hold empty cells after a pop, and every stored state check is unchanged because the game package owns it.
 
+M11 changes no Game Server module internals. The shared high score, personal best, slot, and move routes already distinguish the Colour Game's `easy`, `normal`, and `hard` categories, omit unreadable summary details, list and delete broken saves, return `500 broken-save` on open or move, and move the device lock on a readable open. M11 adds the Colour Game route tests listed below.
+
 ## PUBLIC INTERFACE
 
 ### readConfig
@@ -418,7 +420,7 @@ Errors:
 
 Signature: `defineServerGame<State, NewGameOptionsSchema extends TSchema, MoveSchema extends TSchema>(definition: ServerGameDefinition<State, NewGameOptionsSchema, MoveSchema>): RegisteredGame`
 Serves: SYS-3, SYS-4, SYS-5, SYS-8, SYS-9, SYS-28, SYS-29, SYS-30
-Uses: CON-5 or CON-6 (game rules, including their stored value checks), CON-7 (`GameSummary`, `SummaryDetails`)
+Uses: CON-5, CON-6, or CON-15 (game rules, including their stored value checks), CON-7 (`GameSummary`, `SummaryDetails`)
 Does: Wraps one game definition so the server can validate its options and moves, create a game with a server seed, read and store its state and format version, apply a move, summarize a state, and read result details without knowing the game's types.
 Edge cases:
 
@@ -547,7 +549,7 @@ Errors:
 
 Signature: `registerSaveSlotRoutes(app: TypedFastify, dependencies: SaveSlotRouteDependencies): void`
 Serves: CON-1, SYS-3, SYS-4, SYS-7, SYS-8, SYS-26, SYS-28, SYS-32
-Uses: CON-7 (slot and save schemas), CON-5 or CON-6 (create, read, and summarize a game)
+Uses: CON-7 (slot and save schemas), CON-5, CON-6, or CON-15 (create, read, and summarize a game)
 Does: Registers the slot list, start game, open save, and delete save routes; lists every configured slot in slot order, marks an unreadable save as broken, starts a game in an empty slot, opens a save and takes its device lock with a lock-only update, and deletes the named save.
 Edge cases:
 
@@ -576,7 +578,7 @@ Errors:
 ### registerMoveRoutes
 
 Signature: `registerMoveRoutes(app: TypedFastify, dependencies: MoveRouteDependencies): void`
-Serves: CON-1, SYS-5, SYS-6, SYS-7, SYS-9, SYS-21, SYS-22, SYS-26, SYS-29, SYS-41, SYS-43, SYS-44, SYS-45
+Serves: CON-1, SYS-5, SYS-6, SYS-7, SYS-8, SYS-9, SYS-21, SYS-22, SYS-26, SYS-29, SYS-41, SYS-43, SYS-44, SYS-45
 Uses: CON-7 (`moveRequestSchema`, `moveResponseSchema`), CON-5, CON-6, or CON-15 (apply the move)
 Does: Registers `POST /api/games/:gameId/slots/:slotNumber/saves/:saveId/moves`, requires the device header, verifies the save identity before the lock, refuses a move from another device, applies the next move or answers a repeat, stores the new state and move count, and records exactly one result and frees the slot when the move ends the game. A Number Game Reshuffle and a Colour Game pop are applied through the same path.
 Edge cases:
@@ -610,7 +612,7 @@ Errors:
 
 Signature: `registerHighScoreRoutes(app: TypedFastify, dependencies: HighScoreRouteDependencies): void`
 Serves: CON-1, SYS-8, SYS-9, SYS-26, SYS-30
-Uses: CON-7 (`highScoresQuerySchema`, `personalBestsParamsSchema`, high score and personal best answer schemas), CON-5 or CON-6 (read stored summary details)
+Uses: CON-7 (`highScoresQuerySchema`, `personalBestsParamsSchema`, high score and personal best answer schemas), CON-5, CON-6, or CON-15 (read stored summary details)
 Does: Registers the high score and personal best routes with a query schema for optional `category` and `limit`, checks the category and player, streams stored leaderboard results joined to their first player, upgrades and checks each result's details, catches `BrokenStoredValueError` and omits that result, stops reading once the limit holds readable results, and names one player per result. Personal bests keep reading every stored result for the player.
 Edge cases:
 
@@ -978,3 +980,9 @@ Holds the single unified map of registered saved games (`number-game`, `block-ga
 - start-game-server: `createShutdownHandler` logs the signal, closes the server once, and exits 0 after a clean close
 - start-game-server: `createShutdownHandler` logs the close error and exits 1 when closing rejects, without an unhandled rejection
 - start-game-server: `createShutdownHandler` ignores a second signal while the first shutdown is still running
+- routes/high-score-routes: lists Colour Game results best first with earlier finish first, filters to Easy, Normal, or Hard, and rejects a category the Colour Game does not have
+- routes/high-score-routes: omits a Colour Game result with an extra field, a wrong detail type, or a newer details version before the limit while readable Colour Game results keep their score order
+- routes/high-score-routes: after a Colour Game ends, returns its one result in that preset's leaderboard and as Sam's personal best for that preset, sorted Easy, Normal, Hard
+- routes/save-slot-routes: lists a broken Colour Game save as broken with its player and last played time while readable slots keep their summaries, and deletes only that broken save
+- routes/save-slot-routes: opening a broken Colour Game save returns `500 broken-save` without moving the lock, and reopening a Colour Game save after a pop on another device keeps its board, score, tiles left, and difficulty while the later device holds the lock
+- routes/move-routes: moving a broken Colour Game save returns `500 broken-save` and leaves the save unchanged

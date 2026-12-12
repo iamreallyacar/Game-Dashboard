@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- Current phase: Phase 5 (Module design)
+- Current phase: Phase 6 (Tests)
 - Active milestone: M11
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
@@ -49,6 +49,7 @@
   - Phase 5 (Module design, M10): 2026-12-12
   - Phase 6 (Tests, M10): 2026-12-12
   - Phase 7 (Implementation, M10): 2026-12-12
+  - Phase 5 (Module design, M11): 2026-12-12
 
 ## MILESTONES
 
@@ -131,8 +132,8 @@
 
 ## HANDOVER
 
-- Stopped at: Phase 7 (Implementation) for M10 was approved on 2026-12-12. Tasks T-87 to T-96 are complete, and the implementation-reviewer passed on round 2. Build, typecheck, lint, format:check, all 1,185 Vitest tests, and all 312 Playwright runs pass. M1 to M9 and tasks T-1 to T-86 remain complete.
-- Next step: Phase 5 (Module design) for M11. Load the module-design skill, design the modules for M11, run the module-design-reviewer, and stop for approval.
+- Stopped at: Phase 5 (Module design) for M11 was approved on 2026-12-12. `MODULES/web-app.md` and `MODULES/game-server.md` are updated for M11, while `MODULES/colour-game-rules.md`, `MODULES/api-contract.md`, and `MODULES/stored-value-checks.md` stay unchanged because their designs already cover M11. The module-design-reviewer passed both updated components on round 2. Tasks T-97 to T-103 are ready for test design, and all M1 to M10 work remains complete.
+- Next step: Phase 6 (Tests) for M11. Load the testing skill, write the failing tests for tasks T-97 to T-103, run the testing-reviewer, and stop for approval.
 - Outstanding follow-up: The M7 hygiene item to remove the undocumented `data-preview-handler` and `data-choose-handler` debug attributes in `apps/web/src/games/block-game/BlockGameBoard.svelte` remains outstanding.
 
 ## TASK LIST
@@ -616,4 +617,39 @@
   - Milestone: M10
   - Component: Web App
   - Unit tests: ColourGamePlayScreen.svelte: after a pop the remaining tiles fall and fully empty columns close, and a game-ending pop adds the clear bonus, saves with `endsGame: true`, and shows the final score with the tiles left or board cleared; ColourGamePlayScreen.svelte: a Colour Game left in progress stays in its slot and reopens with the same board, score, tiles left, and difficulty; ColourGamePlayScreen.svelte: under reduced motion the popped tiles keep a static highlight and the points stay visible, and the board fits phone and laptop viewports without sideways scrolling
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-97: Add Colour Game pop, clear-bonus, and game-over sounds
+  - Milestone: M11
+  - Component: Web App
+  - Unit tests: colour-game-sounds: maps a selection, a small pop, a big pop, a game-ending clear bonus, a refusal, and game over to their sounds, preloads every sound, and keeps the small pop free of cheer words; colour-game-sounds: layers the pop clip under the shared cheer for a big pop, layers bell tones under the shared cheer for a game-ending clear bonus, and uses the shared groan pool alone for a game-ending pop without a clear bonus
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-98: Show Colour Game cheer words and clear bonus in the pop effect
+  - Milestone: M11
+  - Component: Web App
+  - Unit tests: pop-effect: carries the effect's clear bonus and the Chinese cheer words, or null words when no cheer plays; PointsPopUp.svelte: shows the clear bonus beside the points only when it is above zero, and keeps the points, clear bonus, and cheer words visible under reduced motion; ColourGameBoard.svelte: passes each pop effect's cheer words and clear bonus to the points pop-up
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-99: Pick the Colour Game pop sound and capture its words in the play screen
+  - Milestone: M11
+  - Component: Web App
+  - Unit tests: ColourGamePlayScreen.svelte: a pop of 5 or more tiles plays the big pop and shows its Chinese words beside the points, while a pop of 2 to 4 plays the pop sound with no words; ColourGamePlayScreen.svelte: a game-ending clear-bonus pop plays the clear-bonus pop with its words and no groan, and keeps the clear bonus visible; ColourGamePlayScreen.svelte: a game-ending pop without a clear bonus plays the shared groan alone with no pop sound and no cheer words; ColourGamePlayScreen.svelte: a muted big pop shows no cheer words while the points stay visible, and the next big pop after unmuting shows its words again; ColourGamePlayScreen.svelte: under reduced motion a game-ending clear-bonus pop keeps the static highlight, points, clear bonus, and cheer words visible for the same time
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-100: Show board cleared in Colour Game result details
+  - Milestone: M11
+  - Component: Web App
+  - Unit tests: describe-colour-game-details: shows `board cleared` for 0 tiles left and the number otherwise, and rejects a category that is not a Colour Game difficulty
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-101: Verify the Colour Game leaderboard and personal bests
+  - Milestone: M11
+  - Component: Web App
+  - Unit tests: components/GameLeaderboard.svelte: offers All, Easy, Normal, and Hard for the Colour Game, reloads the table when a preset is picked, and loads a picked player's Colour Game personal bests; components/TopResultsTable.svelte: renders Colour Game results best first with player, score, tiles left or `board cleared`, difficulty, and date; components/PersonalBestsList.svelte: renders Sam's best Colour Game result for Easy, Normal, and Hard in that order with the matching details and dates
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-102: Verify the Colour Game leaderboard and personal best routes
+  - Milestone: M11
+  - Component: Game Server
+  - Unit tests: routes/high-score-routes: lists Colour Game results best first with earlier finish first, filters to Easy, Normal, or Hard, and rejects a category the Colour Game does not have; routes/high-score-routes: omits a Colour Game result with an extra field, a wrong detail type, or a newer details version before the limit while readable Colour Game results keep their score order; routes/high-score-routes: after a Colour Game ends, returns its one result in that preset's leaderboard and as Sam's personal best for that preset, sorted Easy, Normal, Hard
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-103: Verify broken and reopened Colour Game saves
+  - Milestone: M11
+  - Component: Game Server
+  - Unit tests: routes/save-slot-routes: lists a broken Colour Game save as broken with its player and last played time while readable slots keep their summaries, and deletes only that broken save; routes/save-slot-routes: opening a broken Colour Game save returns `500 broken-save` without moving the lock, and reopening a Colour Game save after a pop on another device keeps its board, score, tiles left, and difficulty while the later device holds the lock; routes/move-routes: moving a broken Colour Game save returns `500 broken-save` and leaves the save unchanged
   - Done when: listed unit tests pass and all previously passing tests still pass
