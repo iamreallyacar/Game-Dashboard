@@ -1,5 +1,11 @@
 <script lang="ts">
-  import type { ColourId } from '@local/colour-game';
+  import {
+    BOARD_WIDTH,
+    COLOUR_DEFINITIONS,
+    columnOf,
+    rowOf,
+    type ColourId,
+  } from '@local/colour-game';
 
   interface Props {
     readonly cells: readonly ColourId[];
@@ -8,5 +14,72 @@
   const { cells }: Props = $props();
 </script>
 
-<!-- Phase 6 placeholder: the 10 by 10 tile grid arrives with the Phase 7 implementation. -->
-<div class="board" role="img" aria-label="Colour Game board" data-tile-count={cells.length}></div>
+<div class="board" role="grid" aria-label="Colour Game board">
+  {#each cells as colourId, index (index)}
+    {@const colour = COLOUR_DEFINITIONS[colourId]}
+    {@const row = rowOf(index, BOARD_WIDTH) + 1}
+    {@const column = columnOf(index, BOARD_WIDTH) + 1}
+    <button
+      type="button"
+      class="tile colour-{colourId}"
+      title={colour.name}
+      aria-label="{colour.name} {colour.symbolLabel}, row {row} column {column}"
+    >
+      <span aria-hidden="true">{colour.symbol}</span>
+    </button>
+  {/each}
+</div>
+
+<style>
+  .board {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: var(--grid-line, 1px);
+    width: 100%;
+    max-width: 32rem;
+    margin: 0 auto;
+    padding: var(--grid-line, 1px);
+    border: 1px solid var(--color-border);
+    background: var(--color-border);
+  }
+
+  .tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: 0;
+    aspect-ratio: 1;
+    border: 0;
+    font-size: clamp(0.75rem, 4vw, 1.5rem);
+    line-height: 1;
+    color: #ffffff;
+    text-shadow: 0 1px 1px rgb(0 0 0 / 45%);
+    cursor: default;
+  }
+
+  .tile:focus-visible {
+    outline: 2px solid var(--color-text);
+    outline-offset: -3px;
+  }
+
+  .colour-red {
+    background: #b23a2f;
+  }
+
+  .colour-blue {
+    background: #2f5fa8;
+  }
+
+  .colour-green {
+    background: #2f7a45;
+  }
+
+  .colour-yellow {
+    background: #c9a01a;
+  }
+
+  .colour-purple {
+    background: #77459b;
+  }
+</style>

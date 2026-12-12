@@ -548,7 +548,7 @@
   - Component: Web App
   - Unit tests: ColourGameOptionsForm.svelte: offers Easy, Normal, and Hard with 3, 4, and 5 colours, chooses Normal first, and submits the chosen difficulty; ColourGameOptionsForm.svelte: shows the colours of the chosen preset by name and submits that preset
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-84: Draw the Colour Game board and colour legend
+- [x] T-84: Draw the Colour Game board and colour legend
   - Milestone: M9
   - Component: Web App
   - Unit tests: ColourGameBoard.svelte: draws 100 tiles in a 10 by 10 grid with grid lines, each showing its colour symbol and a colour-name tooltip on hover or focus; ColourGameBoard.svelte: gives each tile an accessible name naming its colour, symbol, row, and column, such as `Red filled circle, row 3 column 2`; ColourGameLegend.svelte: lists exactly the colours in play with their symbols and names for Easy, Normal, and Hard
