@@ -166,6 +166,17 @@
     {shownMessage ?? ''}
   </p>
 
+  {#if gameOver}
+    <!-- Shown above the board when no two matching colours touch on a side, so the result fits on
+         a phone without scrolling. -->
+    <GameOverPanel
+      reason="No two matching colours touch on a side."
+      {finalResult}
+      {newGamePath}
+      {dashboardPath}
+    />
+  {/if}
+
   <section class="stack">
     <h2>Colours in play</h2>
     <ColourGameLegend colours={coloursInPlay} />
@@ -180,16 +191,6 @@
     {gameOver}
     onSelect={handleSelect}
   />
-
-  {#if gameOver}
-    <!-- Shown when no two matching colours touch on a side. -->
-    <GameOverPanel
-      reason="No two matching colours touch on a side."
-      {finalResult}
-      {newGamePath}
-      {dashboardPath}
-    />
-  {/if}
 </div>
 
 <style>
