@@ -566,7 +566,7 @@
   - Component: Web App
   - Unit tests: games/create-browser-game-registry: registers `number-game`, `block-game`, and `colour-game` with their names, descriptions, categories, and detail formatters; colour-game-module: names the Colour Game with Easy, Normal, and Hard categories, formats `tilesLeft` and the difficulty label, and loads the options form and play screen; App.svelte: renders the persistent `Game Dashboard` header link, routes between dashboard, the three game pages (including compatibility URLs), play pages, outdated play links, and not-found page for unknown paths, save IDs, or game IDs, with no sign-in UI; pages/DashboardPage.svelte: renders all three registered games with their names, descriptions, and links to `/games/number-game`, `/games/block-game`, and `/games/colour-game`; pages/GamePage.svelte: starts a Colour Game in an empty slot after a player and a difficulty are chosen and navigates to its play path
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-87: Find Colour Game side-connected groups
+- [x] T-87: Find Colour Game side-connected groups
   - Milestone: M10
   - Component: Colour Game Rules
   - Unit tests: group: finds a side-connected same-colour group in every direction, includes every tile reachable through further side neighbours, and lists the indexes in reading order; group: stops at different colours and diagonals, reports a tile with no same-colour side neighbour as a one-tile group, and returns null for an empty cell; group: throws for an index outside 0 to 99
