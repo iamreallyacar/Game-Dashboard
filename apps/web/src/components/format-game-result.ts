@@ -4,7 +4,7 @@ import type { BrowserGame } from '../games/browser-game.js';
 /** The game's own labels for the details of a finished game, such as "Stage 3, Difficulty Easy". */
 export function describeResultDetails(game: BrowserGame, result: GameResult): string {
   return game
-    .describeDetails(result.details)
+    .describeDetails(result.details, result.category)
     .map((field) => `${field.label} ${field.value}`)
     .join(', ');
 }

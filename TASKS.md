@@ -538,7 +538,7 @@
   - Component: Game Server
   - Unit tests: routes/save-slot-routes: starts a Colour Game in an empty slot for a shared player on Easy, Normal, or Hard with this device as holder and returns a 100-tile board with score 0 and 100 tiles left; routes/save-slot-routes: lists a readable Colour Game slot with player, score, exactly `tilesLeft`, the difficulty category, and last played time, opens the same save on another device with the same board, score, tiles left, and difficulty while moving the lock, and deletes only that save
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-82: Show the difficulty in Colour Game slot details
+- [x] T-82: Show the difficulty in Colour Game slot details
   - Milestone: M9
   - Component: Web App
   - Unit tests: describe-colour-game-details: returns Tiles left and the difficulty label from a Colour Game summary and rejects a category that is not a Colour Game difficulty; components/SaveSlotList.svelte: shows a readable Colour Game slot with player, score, tiles left, the difficulty label, and last played time by passing the summary category to the detail formatter; components/format-game-result: passes each result category to the game detail formatter
