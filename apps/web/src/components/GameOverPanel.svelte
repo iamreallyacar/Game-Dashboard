@@ -32,6 +32,13 @@
 </section>
 
 <style>
+  /* The panel already spaces its lines with the stack gap, so default heading and paragraph
+     margins would only push the board below a phone screen. */
+  h2,
+  p {
+    margin: 0;
+  }
+
   .final-result {
     font-size: 1.25rem;
     font-weight: 700;
