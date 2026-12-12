@@ -22,12 +22,7 @@ const CLEAR_BONUS_BELLS = toneSound([
 ]);
 
 export type ColourGameSoundName =
-  | 'select'
-  | 'pop'
-  | 'bigPop'
-  | 'clearBonusPop'
-  | 'wrongMatch'
-  | 'gameOver';
+  'select' | 'pop' | 'bigPop' | 'clearBonusPop' | 'wrongMatch' | 'gameOver';
 
 /** The Colour Game sound for each event. */
 export const COLOUR_GAME_SOUNDS: Readonly<Record<ColourGameSoundName, Sound>> = {

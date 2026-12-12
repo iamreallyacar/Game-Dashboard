@@ -125,11 +125,11 @@
   ): Sound {
     if (endsGame) {
       // A cleared board celebrates over bells, while an ordinary ending gets the shared groan alone.
-      return clearBonusPoints > 0
-        ? COLOUR_GAME_SOUNDS.clearBonusPop
-        : COLOUR_GAME_SOUNDS.gameOver;
+      return clearBonusPoints > 0 ? COLOUR_GAME_SOUNDS.clearBonusPop : COLOUR_GAME_SOUNDS.gameOver;
     }
-    return poppedTileCount >= BIG_POP_MIN_TILES ? COLOUR_GAME_SOUNDS.bigPop : COLOUR_GAME_SOUNDS.pop;
+    return poppedTileCount >= BIG_POP_MIN_TILES
+      ? COLOUR_GAME_SOUNDS.bigPop
+      : COLOUR_GAME_SOUNDS.pop;
   }
 
   function clearSelection(): void {
@@ -170,12 +170,7 @@
         );
         // The player returns the chosen cheer's words, or null when muted or no cheer plays.
         const cheerWords = soundPlayer.play(popSound);
-        showPopEffect(
-          result.poppedIndexes,
-          result.pointsEarned,
-          result.clearBonus,
-          cheerWords,
-        );
+        showPopEffect(result.poppedIndexes, result.pointsEarned, result.clearBonus, cheerWords);
         gameState = result.state;
         clearSelection();
         if (result.gameOver) {
