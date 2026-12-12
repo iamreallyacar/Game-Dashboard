@@ -543,7 +543,7 @@
   - Component: Web App
   - Unit tests: describe-colour-game-details: returns Tiles left and the difficulty label from a Colour Game summary and rejects a category that is not a Colour Game difficulty; components/SaveSlotList.svelte: shows a readable Colour Game slot with player, score, tiles left, the difficulty label, and last played time by passing the summary category to the detail formatter; components/format-game-result: passes each result category to the game detail formatter
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-83: Offer the Colour Game difficulty choices
+- [x] T-83: Offer the Colour Game difficulty choices
   - Milestone: M9
   - Component: Web App
   - Unit tests: ColourGameOptionsForm.svelte: offers Easy, Normal, and Hard with 3, 4, and 5 colours, chooses Normal first, and submits the chosen difficulty; ColourGameOptionsForm.svelte: shows the colours of the chosen preset by name and submits that preset
