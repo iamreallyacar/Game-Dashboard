@@ -634,7 +634,7 @@
   - Component: Web App
   - Unit tests: ColourGamePlayScreen.svelte: a pop of 5 or more tiles plays the big pop and shows its Chinese words beside the points, while a pop of 2 to 4 plays the pop sound with no words; ColourGamePlayScreen.svelte: a game-ending clear-bonus pop plays the clear-bonus pop with its words and no groan, and keeps the clear bonus visible; ColourGamePlayScreen.svelte: a game-ending pop without a clear bonus plays the shared groan alone with no pop sound and no cheer words; ColourGamePlayScreen.svelte: a muted big pop shows no cheer words while the points stay visible, and the next big pop after unmuting shows its words again; ColourGamePlayScreen.svelte: under reduced motion a game-ending clear-bonus pop keeps the static highlight, points, clear bonus, and cheer words visible for the same time
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-100: Show board cleared in Colour Game result details
+- [x] T-100: Show board cleared in Colour Game result details
   - Milestone: M11
   - Component: Web App
   - Unit tests: describe-colour-game-details: shows `board cleared` for 0 tiles left and the number otherwise, and rejects a category that is not a Colour Game difficulty

@@ -13,7 +13,7 @@ export function describeColourGameDetails(
   }
   const { tilesLeft } = parseSummaryDetails(details);
   return [
-    { label: 'Tiles left', value: String(tilesLeft) },
+    { label: 'Tiles left', value: tilesLeft === 0 ? 'board cleared' : String(tilesLeft) },
     { label: 'Difficulty', value: COLOUR_DIFFICULTY_LABELS[category] },
   ];
 }

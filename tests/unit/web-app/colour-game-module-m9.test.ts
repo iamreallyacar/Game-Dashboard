@@ -13,7 +13,7 @@ describe('describe-colour-game-details', () => {
       { label: 'Difficulty', value: 'Normal' },
     ]);
     expect(describeColourGameDetails({ tilesLeft: 0 }, 'hard')).toEqual([
-      { label: 'Tiles left', value: '0' },
+      { label: 'Tiles left', value: 'board cleared' },
       { label: 'Difficulty', value: 'Hard' },
     ]);
     expect(() => describeColourGameDetails({ tilesLeft: 37 }, 'extreme')).toThrow();
