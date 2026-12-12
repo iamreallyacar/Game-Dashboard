@@ -5,12 +5,16 @@
     readonly pointsEarned: number;
     /** The Chinese words of the cheer that plays with the points, or null when no cheer plays. */
     readonly cheerWords: string | null;
+    /** The clear bonus shown beside the points, or 0 when the pop ends no game. */
+    readonly clearBonus?: number;
     /** The height of the points text, as a share of one board cell. */
     readonly textCellShare: number;
     /** How many board cells the text floats up before it fades. */
     readonly riseCells: number;
   }
 
+  // The Phase 6 stub declares the approved clear-bonus prop without rendering it yet.
+  // eslint-disable-next-line svelte/no-unused-props
   const { pointsEarned, cheerWords, textCellShare, riseCells }: Props = $props();
 </script>
 

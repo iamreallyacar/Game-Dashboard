@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- Current phase: Phase 6 (Tests)
+- Current phase: Phase 7 (Implementation)
 - Active milestone: M11
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
@@ -50,6 +50,7 @@
   - Phase 6 (Tests, M10): 2026-12-12
   - Phase 7 (Implementation, M10): 2026-12-12
   - Phase 5 (Module design, M11): 2026-12-12
+  - Phase 6 (Tests, M11): 2026-12-12
 
 ## MILESTONES
 
@@ -132,8 +133,8 @@
 
 ## HANDOVER
 
-- Stopped at: Phase 5 (Module design) for M11 was approved on 2026-12-12. `MODULES/web-app.md` and `MODULES/game-server.md` are updated for M11, while `MODULES/colour-game-rules.md`, `MODULES/api-contract.md`, and `MODULES/stored-value-checks.md` stay unchanged because their designs already cover M11. The module-design-reviewer passed both updated components on round 2. Tasks T-97 to T-103 are ready for test design, and all M1 to M10 work remains complete.
-- Next step: Phase 6 (Tests) for M11. Load the testing skill, write the failing tests for tasks T-97 to T-103, run the testing-reviewer, and stop for approval.
+- Stopped at: Phase 6 (Tests) for M11 was approved on 2026-12-12. The M11 tests and TESTING.md are committed, and the testing-reviewer passed on round 2. The Vitest run reports 1223 tests: 1208 passed and 15 expected-red. The Playwright run reports 334 runs: 322 passed and 12 expected-red. All 1185 earlier Vitest tests and 312 earlier Playwright runs pass untouched. The only Phase 6 production changes are the documented optional `PopEffect` clear-bonus and cheer-word fields and the optional `PointsPopUp` clear-bonus prop, with no M11 behavior implemented.
+- Next step: Phase 7 (Implementation) for M11. Load the implementation skill, implement T-97 to T-103 until the expected-red tests pass, apply only the documented test transitions for the M10 sound keys, the M10 `POP_EFFECT` literal, and the M9 zero-tiles detail label, keep every earlier test passing, run build, typecheck, lint, format check, all Vitest tests, and Playwright, then run the implementation-reviewer and stop for approval.
 - Outstanding follow-up: The M7 hygiene item to remove the undocumented `data-preview-handler` and `data-choose-handler` debug attributes in `apps/web/src/games/block-game/BlockGameBoard.svelte` remains outstanding.
 
 ## TASK LIST
