@@ -518,7 +518,7 @@
   - Component: Colour Game Rules
   - Unit tests: board: reports a fixed 10 by 10 board of 100 reading-order cells and converts index 0, 9, 10, and 99 to the expected row and column; colour-set: defines the five colours with unique names, symbols, and symbol descriptions, and reports a known and an unknown colour ID; difficulty: lists Easy, Normal, and Hard in order with 3, 4, and 5 fixed colours, and reports a known and an unknown difficulty; stored-format-upgrades: keeps a version 1 state and version 1 details unchanged and reports both current format versions as 1
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-78: Create a Colour Game starting board with a side-touching group
+- [x] T-78: Create a Colour Game starting board with a side-touching group
   - Milestone: M9
   - Component: Colour Game Rules
   - Unit tests: new-game: creates a 10 by 10 board with every cell filled from the preset's colours, score 0, 100 tiles left, the chosen difficulty, and the generator state that follows the board; new-game: gives the same board, tiles left, and generator state for the same seed and difficulty on the browser and the server; new-game: keeps at least one side-touching group of 2 or more same-colour tiles on every starting board across many seeds on each preset

@@ -1,5 +1,8 @@
-import type { DifficultyId } from './difficulty.js';
+import { createRandomState } from '@local/seeded-random';
+import { DIFFICULTY_PRESETS, type DifficultyId } from './difficulty.js';
 import type { GameState } from './game-state.js';
+import { BOARD_CELL_COUNT } from './board.js';
+import { fillStartingBoard } from './starting-board.js';
 
 export interface NewGameOptions {
   readonly difficulty: DifficultyId;
@@ -7,7 +10,15 @@ export interface NewGameOptions {
 }
 
 export function createGame(options: NewGameOptions): GameState {
-  throw new Error(
-    `The Colour Game starting board is not implemented yet for ${options.difficulty} seed ${String(options.seed)}`,
+  const board = fillStartingBoard(
+    DIFFICULTY_PRESETS[options.difficulty].colours,
+    createRandomState(options.seed),
   );
+  return {
+    cells: board.cells,
+    score: 0,
+    tilesLeft: BOARD_CELL_COUNT,
+    difficulty: options.difficulty,
+    randomState: board.randomState,
+  };
 }
