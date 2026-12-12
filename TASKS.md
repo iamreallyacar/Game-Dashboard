@@ -611,7 +611,7 @@
   - Component: Web App
   - Unit tests: ColourGamePlayScreen.svelte: reads a saved state and shows its score, tiles left, difficulty, board, and legend without changing or saving it; ColourGamePlayScreen.svelte: a first selection highlights the group and shows `2 tiles worth 10 points` without saving, and a second selection pops the group, updates the board, score, and tiles left, saves `{ type: 'pop', index }`, and plays the selection and pop sounds; ColourGamePlayScreen.svelte: selecting another group moves the highlight, while an isolated or diagonal-only tile or an empty cell clears the preview, plays the wrong-match sound on a refusal, and saves nothing
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-96: Finish Colour Game pops with falling tiles, game over, and reduced motion
+- [x] T-96: Finish Colour Game pops with falling tiles, game over, and reduced motion
   - Milestone: M10
   - Component: Web App
   - Unit tests: ColourGamePlayScreen.svelte: after a pop the remaining tiles fall and fully empty columns close, and a game-ending pop adds the clear bonus, saves with `endsGame: true`, and shows the final score with the tiles left or board cleared; ColourGamePlayScreen.svelte: a Colour Game left in progress stays in its slot and reopens with the same board, score, tiles left, and difficulty; ColourGamePlayScreen.svelte: under reduced motion the popped tiles keep a static highlight and the points stay visible, and the board fits phone and laptop viewports without sideways scrolling

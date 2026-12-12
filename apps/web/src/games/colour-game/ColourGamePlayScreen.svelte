@@ -1,25 +1,35 @@
 <script lang="ts">
   import {
     applyPop,
+    BOARD_WIDTH,
+    clearBonus,
+    columnOf,
     DIFFICULTY_PRESETS,
+    isGameOver,
     parseGameState,
+    rowOf,
     type CellIndex,
     type GameState,
   } from '@local/colour-game';
   import { onDestroy } from 'svelte';
   import { getSoundPlayer } from '../../audio/sound-player.js';
+  import GameOverPanel from '../../components/GameOverPanel.svelte';
+  import { POP_UP_LONGEST_MS } from '../../components/pop-up-timing.js';
   import StatusBar from '../../components/StatusBar.svelte';
+  import type { BoardPosition } from '../board-position.js';
   import type { DetailField, PlayScreenProps } from '../browser-game.js';
-  import { createTimedValue, FEEDBACK_SHOW_MS } from '../timed-state.svelte.js';
+  import { createReducedMotionPreference } from '../reduced-motion-preference.svelte.js';
+  import { createTimedList, createTimedValue, FEEDBACK_SHOW_MS } from '../timed-state.svelte.js';
   import { COLOUR_DIFFICULTY_LABELS } from './colour-difficulty-labels.js';
   import ColourGameBoard from './ColourGameBoard.svelte';
   import ColourGameLegend from './ColourGameLegend.svelte';
   import { selectTile } from './colour-game-selection.js';
   import { COLOUR_GAME_PRELOADED_SOUNDS, COLOUR_GAME_SOUNDS } from './colour-game-sounds.js';
+  import type { PopEffect } from './pop-effect.js';
 
   const REFUSED_TILE_SHOW_MS = 400;
 
-  const { storedState, saveMove }: PlayScreenProps = $props();
+  const { storedState, saveMove, newGamePath, dashboardPath }: PlayScreenProps = $props();
 
   // The shared play page builds a new screen for every load, so the saved state is read once.
   function readStoredState(): GameState {
@@ -31,10 +41,13 @@
   let previewPoints: number | null = $state(null);
   const refusedIndex = createTimedValue<CellIndex>(REFUSED_TILE_SHOW_MS);
   const feedback = createTimedValue<string>(FEEDBACK_SHOW_MS);
+  const popEffects = createTimedList<PopEffect>(POP_UP_LONGEST_MS);
 
   const soundPlayer = getSoundPlayer();
   soundPlayer.preload(COLOUR_GAME_PRELOADED_SOUNDS);
+  const reducedMotion = createReducedMotionPreference();
 
+  const gameOver = $derived(isGameOver(gameState));
   // Score, tiles left, and difficulty stay on screen during play.
   const statusFields: readonly DetailField[] = $derived([
     { label: 'Score', value: String(gameState.score) },
@@ -48,11 +61,52 @@
       : `${String(selectedGroup.length)} tiles worth ${String(previewPoints)} points`,
   );
   const shownMessage = $derived(previewText ?? feedback.current);
+  const finalResult = $derived.by(() => {
+    const score = String(gameState.score);
+    const tilesLeft = gameState.tilesLeft;
+    if (!gameOver) {
+      return `Final score ${score}`;
+    }
+    if (tilesLeft === 0) {
+      return `Final score ${score} with the board cleared and a clear bonus of ${String(
+        clearBonus(tilesLeft),
+      )}`;
+    }
+    const bonus = clearBonus(tilesLeft);
+    return bonus > 0
+      ? `Final score ${score} with ${String(tilesLeft)} tiles left and a clear bonus of ${String(bonus)}`
+      : `Final score ${score} with ${String(tilesLeft)} tiles left`;
+  });
 
   onDestroy(() => {
+    reducedMotion.dispose();
     refusedIndex.dispose();
     feedback.dispose();
+    popEffects.dispose();
   });
+
+  function positionOf(index: CellIndex): BoardPosition {
+    return { row: rowOf(index, BOARD_WIDTH), column: columnOf(index, BOARD_WIDTH) };
+  }
+
+  function middleOf(indexes: readonly CellIndex[]): BoardPosition {
+    const positions = indexes.map(positionOf);
+    const average = (values: readonly number[]): number =>
+      Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);
+    return {
+      row: average(positions.map((position) => position.row)),
+      column: average(positions.map((position) => position.column)),
+    };
+  }
+
+  function showPopEffect(poppedIndexes: readonly CellIndex[], pointsEarned: number): void {
+    popEffects.add((id) => ({
+      id,
+      poppedCells: poppedIndexes.map(positionOf),
+      pointsAt: middleOf(poppedIndexes),
+      pointsEarned,
+    }));
+  }
 
   function clearSelection(): void {
     selectedGroup = [];
@@ -60,6 +114,9 @@
   }
 
   function handleSelect(index: CellIndex): void {
+    if (gameOver) {
+      return;
+    }
     const outcome = selectTile(gameState, selectedGroup, index);
     switch (outcome.kind) {
       case 'cleared':
@@ -82,10 +139,15 @@
           // selectTile and applyPop share the same group rule, so this cannot happen.
           throw new Error(`The selection was accepted but the pop was refused: ${result.reason}`);
         }
+        showPopEffect(result.poppedIndexes, result.pointsEarned);
         gameState = result.state;
         clearSelection();
         soundPlayer.play(COLOUR_GAME_SOUNDS.pop);
-        saveMove(outcome.move);
+        if (result.gameOver) {
+          saveMove(outcome.move, { endsGame: true });
+        } else {
+          saveMove(outcome.move);
+        }
         return;
       }
     }
@@ -113,8 +175,21 @@
     cells={gameState.cells}
     {selectedGroup}
     refusedIndex={refusedIndex.current}
+    popEffects={popEffects.items}
+    reducedMotion={reducedMotion.reduced}
+    {gameOver}
     onSelect={handleSelect}
   />
+
+  {#if gameOver}
+    <!-- Shown when no two matching colours touch on a side. -->
+    <GameOverPanel
+      reason="No two matching colours touch on a side."
+      {finalResult}
+      {newGamePath}
+      {dashboardPath}
+    />
+  {/if}
 </div>
 
 <style>
