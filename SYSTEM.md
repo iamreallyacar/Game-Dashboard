@@ -6,28 +6,28 @@
 
 Serves: REQ-1, REQ-1.1, REQ-1.2, REQ-1.3, REQ-1.4
 
-The dashboard lists the Number Game and the Block Game with a name and a short description, and every page links back to the dashboard through the site title.
+The dashboard lists the Number Game, the Block Game, and the Colour Game with a name and a short description, and every page links back to the dashboard through the site title.
 
 Check:
 
 - Input: open `/` in a 360 by 640 CSS-pixel phone portrait viewport.
-- Expected: the page lists `Number Game` and `Block Game`, each with a name and a short description; selecting `Number Game` opens `/games/number-game`; selecting the site title returns to `/`; the page needs no sideways scrolling and every control is reachable.
-- Input: open `/games/number-game` and `/games/block-game` in a 360 by 640 CSS-pixel phone portrait viewport.
-- Expected: both pages load, a finger selects cells in the Number Game and drags or selects shapes in the Block Game, every control is reachable, and neither page needs sideways scrolling.
-- Input: open `/games/number-game` and `/games/block-game` in a 1280 by 800 laptop viewport.
-- Expected: both pages load, a mouse selects cells and shapes, and neither page needs sideways scrolling.
+- Expected: the page lists `Number Game`, `Block Game`, and `Colour Game`, each with a name and a short description; selecting each game opens `/games/number-game`, `/games/block-game`, or `/games/colour-game`; selecting the site title returns to `/`; the page needs no sideways scrolling and every control is reachable.
+- Input: open `/games/number-game`, `/games/block-game`, and `/games/colour-game` in a 360 by 640 CSS-pixel phone portrait viewport.
+- Expected: all three pages load, a finger selects cells in the Number Game, drags or selects shapes in the Block Game, and selects tiles in the Colour Game, every control is reachable, and no page needs sideways scrolling.
+- Input: open `/games/number-game`, `/games/block-game`, and `/games/colour-game` in a 1280 by 800 laptop viewport.
+- Expected: all three pages load, a mouse selects cells, shapes, and tiles, and no page needs sideways scrolling.
 - Error: open `/games/unknown-game` -> the not-found page appears with a link to the dashboard.
 
 ### SYS-2: Player IDs without passwords
 
 Serves: REQ-2, REQ-2.1, REQ-2.2, REQ-2.3, REQ-2.4
 
-A player creates an identity by typing a name, and that identity is shared by both games and visible from every device without a password. A player ID is 1 to 24 characters: letters or digits in any language, `_`, `.`, or `-`, with single spaces between words and no leading or trailing space. Letter case does not make an ID different.
+A player creates an identity by typing a name, and that identity is shared by all three games and visible from every device without a password. A player ID is 1 to 24 characters: letters or digits in any language, `_`, `.`, or `-`, with single spaces between words and no leading or trailing space. Letter case does not make an ID different.
 
 Check:
 
 - Input: type `Sam` and confirm on device A, then open the player list on device B.
-- Expected: `Sam` is created, appears in both game pages, and can be picked on device B without a password.
+- Expected: `Sam` is created, appears in all three game pages, and can be picked on device B without a password.
 - Input: with `Sam` stored, try to create `sam`.
 - Expected: the name is refused and no second player ID is created.
 - Input: with `Élodie` stored, try to create `élodie`.
@@ -36,7 +36,7 @@ Check:
 
 ### SYS-3: Game page, save slots, and starting a game
 
-Serves: REQ-3, REQ-3.1, REQ-3.2, REQ-3.3, REQ-3.4, REQ-3.5, REQ-3.6, REQ-3.7
+Serves: REQ-3, REQ-3.1, REQ-3.2, REQ-3.3, REQ-3.4, REQ-3.5, REQ-3.6, REQ-3.7, REQ-3.8, REQ-3.9
 
 A game page shows its leaderboard and its save slots together, and selecting an empty slot starts a new game after the player picks an identity and any game options.
 
@@ -50,13 +50,17 @@ Check:
 - Expected: Alex is created and picked for the new game.
 - Input: select an empty Block Game slot and pick Sam.
 - Expected: a new Block Game starts in that slot for Sam with no extra game options.
-- Input: open either game page on a new installation.
+- Input: open the Colour Game page when slot 1 holds Sam at 1450 points with 37 tiles left on Normal and slot 2 is empty.
+- Expected: slot 1 shows Sam, 1450 points, 37 tiles left, Normal, and the last played time; slot 2 shows Empty and a New Game control.
+- Input: select an empty Colour Game slot, pick Sam, pick Hard, and confirm.
+- Expected: a new Colour Game starts in that slot for Sam on Hard.
+- Input: open any game page on a new installation.
 - Expected: exactly 10 save slots are listed.
 - Error: select a slot that another request filled first -> the page says the slot is already in use and no game is replaced.
 
 ### SYS-4: Continue a saved game on any device
 
-Serves: REQ-4, REQ-4.1, REQ-4.2, REQ-4.3, REQ-4.4, REQ-22.5
+Serves: REQ-4, REQ-4.1, REQ-4.2, REQ-4.3, REQ-4.4, REQ-4.5, REQ-22.5
 
 Any device can open a used save slot and continue the exact game that was left there, whoever started it.
 
@@ -72,11 +76,13 @@ Check:
 - Expected: the game continues at stage 3 with 1200 points and Reshuffle shows no uses left.
 - Input: a used Block Game slot shows Sam, 420 points, and 17 lines cleared.
 - Expected: the slot shows Sam, 420 points, 17 lines cleared, and the last played time; opening it continues the same board, score, hand, and streak.
+- Input: slot 1 holds a Colour Game for Sam on Normal with 1450 points, 37 tiles left, and a red tile at row 1 column 1; open slot 1 on a laptop.
+- Expected: the game continues with the red tile at row 1 column 1, 1450 points, 37 tiles left, and Normal.
 - Error: open a play link whose save id is no longer the save in that slot -> no game opens and the game over notice offers the save slots and the dashboard.
 
 ### SYS-5: Save automatically and report failures
 
-Serves: REQ-5, REQ-5.1, REQ-5.2, REQ-5.3, REQ-5.4
+Serves: REQ-5, REQ-5.1, REQ-5.2, REQ-5.3, REQ-5.4, REQ-5.5
 
 Every move is saved without a save button, and a failed save is reported and retried without losing the open game.
 
@@ -86,6 +92,8 @@ Check:
 - Expected: the new board, score, stage, and remaining action uses are saved without any save action.
 - Input: place a Block Game shape.
 - Expected: the board, score, hand, streak, and lines cleared are saved without any save action.
+- Input: pop a group of 3 tiles in a Colour Game.
+- Expected: the board after the pop, the score, the tiles left, and the difficulty preset are saved without any save action; a first selection that pops nothing is not saved.
 - Input: make a move while the shared saves are unreachable, then restore the connection.
 - Expected: the game stays open, says the move could not be saved, retries after 1 second, then 2, 5, and 10 seconds, and repeats the 10-second wait until a retry succeeds; after success the failure message disappears.
 - Error: a network or server failure shows the banner `Your last move could not be saved: <message>` and `Trying again. Keep this page open so no moves are lost.`, and no reload is offered.
@@ -151,15 +159,15 @@ Check:
 - Expected: the older format is upgraded and shown normally; a format newer than the running version is treated as unreadable.
 - Input: open an in-progress Number Game save written before Reshuffle existed.
 - Expected: the save opens normally and is not marked broken; its board, score, stage, Add Numbers uses, and hints are unchanged, and Reshuffle shows 1 use available.
-- Input: Number Game summary details contain stage 6 and difficulty Normal, or Block Game details contain 17 lines cleared.
-- Expected: the details are readable. A Number Game summary must contain exactly `stage` (a whole number of 1 or more) and `difficulty` (`easy`, `normal`, or `hard`); a Block Game summary must contain exactly `linesCleared` (a whole number of 0 or more). An extra field makes a stored high score unreadable. A saved game is broken when its stored game state cannot be read or is newer than the server knows.
+- Input: Number Game summary details contain stage 6 and difficulty Normal, Block Game details contain 17 lines cleared, or Colour Game details contain 4 tiles left.
+- Expected: the details are readable. A Number Game summary must contain exactly `stage` (a whole number of 1 or more) and `difficulty` (`easy`, `normal`, or `hard`); a Block Game summary must contain exactly `linesCleared` (a whole number of 0 or more); a Colour Game summary must contain exactly `tilesLeft` (a whole number of 0 or more). An extra field makes a stored high score unreadable. A saved game is broken when its stored game state cannot be read or is newer than the server knows.
 - Error: opening or moving a broken save -> 500 `broken-save`; deleting the same save -> 204 and the slot becomes empty.
 
 ### SYS-9: Compare results on leaderboards and personal bests
 
-Serves: REQ-9, REQ-9.1, REQ-9.2, REQ-9.3, REQ-9.4, REQ-9.5, REQ-9.6
+Serves: REQ-9, REQ-9.1, REQ-9.2, REQ-9.3, REQ-9.4, REQ-9.5, REQ-9.6, REQ-9.7, REQ-9.8, REQ-9.9, REQ-9.10, REQ-9.11
 
-Each game page shows its best results and each player's best result per category, and finishing a game records exactly one result. The Number Game category IDs are `easy`, `normal`, and `hard`, labelled Easy, Normal, and Hard; the Block Game category ID is `standard`, labelled All games.
+Each game page shows its best results and each player's best result per category, and finishing a game records exactly one result. The Number Game category IDs are `easy`, `normal`, and `hard`, labelled Easy, Normal, and Hard; the Block Game category ID is `standard`, labelled All games; the Colour Game category IDs are `easy`, `normal`, and `hard`, labelled Easy, Normal, and Hard.
 
 Check:
 
@@ -171,6 +179,12 @@ Check:
 - Expected: exactly one result lists Sam, 840 points, stage 6, Normal, and the finish date.
 - Input: Sam finishes a Block Game with 420 points and 17 lines cleared.
 - Expected: exactly one result lists Sam, 420 points, 17 lines cleared, and the finish date.
+- Input: the Colour Game leaderboard holds Easy, Normal, and Hard results.
+- Expected: results appear from highest score to lowest with player, score, tiles left or `board cleared`, difficulty, and date; filtering to Hard leaves only Hard results, highest first; picking Sam shows Sam's best score for Easy, Normal, and Hard.
+- Input: Sam finishes a Colour Game with 2860 points, 4 tiles left, on Normal.
+- Expected: exactly one result lists Sam, 2860 points, 4 tiles left, Normal, and the finish date.
+- Input: a Colour Game result ends with 0 tiles left.
+- Expected: its leaderboard row says `board cleared` in place of a tiles-left number.
 - Error: request a category that the game does not have -> 400 `unknown-category`, and no results are returned.
 
 ### SYS-10: Play the Number Game board and make matches
@@ -513,14 +527,14 @@ Check:
 
 ### SYS-24: Respect the device motion setting
 
-Serves: REQ-20.7
+Serves: REQ-20.7, REQ-27.2
 
 When the device asks for reduced motion, moving effects are turned off or reduced and every result stays visible.
 
 Check:
 
-- Input: set the device to reduce motion; clear a Number Game pair and a Block Game line.
-- Expected: shakes, bursts, and floating movement are removed or reduced; the cleared cells still show a static highlight, and the points and cheer words remain visible for the same time.
+- Input: set the device to reduce motion; clear a Number Game pair, a Block Game line, and a Colour Game group.
+- Expected: shakes, bursts, and floating movement are removed or reduced; the cleared cells and popped Colour Game tiles still show a static highlight, the points and cheer words remain visible for the same time, and the game remains playable.
 - Input: with reduced motion set, make a refused Number Game match and a refused Block Game placement.
 - Expected: the refusal is still clear through colour, a static mark, and a message, and the game remains playable.
 - Error: None.
@@ -553,6 +567,140 @@ Check:
 - Expected: below Add Numbers the text `(resets each stage)` appears; below Reshuffle the text `(once per round)` appears; below Hint on Easy and Normal the text `(resets each stage)` appears; Hard shows no Hint control and no Hint note.
 - Error: use Reshuffle after its one use is spent -> the control shows no uses left and the board does not change.
 
+### SYS-42: Play the Colour Game board and choose a difficulty
+
+Serves: REQ-23, REQ-23.1, REQ-23.2, REQ-23.3, REQ-23.4, REQ-23.5
+
+The Colour Game is a fixed 10 by 10 board where every cell holds one coloured tile, and the Easy, Normal, and Hard presets use 3, 4, and 5 colours. Every starting board holds at least one group of 2 or more tiles of the same colour that touch on a side, and no undo, shuffle, or helper action is offered.
+
+Each colour has one fixed symbol and one fixed colour name:
+
+- Red: filled circle `●`
+- Blue: filled triangle `▲`
+- Green: filled square `■`
+- Yellow: filled star `★`
+- Purple: filled diamond `◆`
+
+Easy uses Red, Blue, and Green; Normal adds Yellow; Hard uses all five. Every tile shows the symbol of its colour, and each tile's colour name is shown through its tooltip on hover or focus, its accessible name, and the legend; the accessible name also states the tile's row and column, and the legend lists the colours in play with their symbols and colour names.
+
+Check:
+
+- Input: start a new Colour Game on Easy, Normal, or Hard.
+- Expected: the board has 10 columns and 10 rows, every cell holds one tile, grid lines separate every row and column, and the board keeps that size for the whole game.
+- Input: open the difficulty choices for a new Colour Game.
+- Expected: Easy, Normal, and Hard are offered and use 3, 4, and 5 colours.
+- Input: start 100 new Colour Games on each preset.
+- Expected: every starting board holds at least one group of 2 or more tiles of the same colour that touch on a side.
+- Input: inspect the tiles and the legend on each preset.
+- Expected: Easy shows only Red, Blue, and Green; Normal adds Yellow; Hard shows all five; every tile of the same colour shows the same symbol, shows the same colour name in its tooltip, and has an accessible name that names its colour and symbol and its row and column, for example `Red filled circle, row 3 column 2`; no two colours share a symbol or a colour name.
+- Input: look for an undo, shuffle, or helper action during a game.
+- Expected: no such action is offered.
+- Error: start a Colour Game with a difficulty other than `easy`, `normal`, or `hard` -> 400 `invalid-options`, and no game starts.
+
+### SYS-43: Select and pop connected groups with two selections
+
+Serves: REQ-24, REQ-24.1, REQ-24.2, REQ-24.3, REQ-24.4, REQ-24.5, REQ-24.6, REQ-24.7
+
+Tiles connect only when they touch on a side, so diagonal tiles never form a group. A first selection of a tile in a group of 2 or more highlights the whole group and previews its tile count and points without popping or saving. A second selection of any tile in the highlighted group pops it. Selecting a tile in a different valid group moves the highlight to that group without popping, selecting an isolated tile clears the highlight and is refused, and selecting an empty cell clears the highlight and preview.
+
+Check:
+
+- Input: row 3 columns 2 and 3 hold red tiles and no other red tile touches either on a side; select row 3 column 2.
+- Expected: both red tiles are highlighted, the group is shown as 2 tiles worth 10 points, no tile pops, and the score and save do not change.
+- Input: the same group is highlighted; select row 3 column 3.
+- Expected: both tiles pop and the score rises by 10.
+- Input: row 1 columns 1 to 4 hold blue tiles highlighted as a group worth 60 points and row 7 columns 1 to 3 hold green tiles; select row 7 column 2.
+- Expected: the blue highlight clears, the green group is highlighted as 3 tiles worth 30 points, and no tile pops.
+- Input: row 5 column 5 holds a yellow tile with no yellow tile in the four cells beside it and a green group is highlighted elsewhere; select the yellow tile.
+- Expected: no tile pops, the green highlight clears, and the yellow tile and board flash or shake.
+- Input: a group is highlighted; select an empty cell.
+- Expected: the highlight and points preview clear and no tile pops.
+- Input: row 4 column 4 and row 5 column 5 hold red tiles and no other red tile touches either; select row 4 column 4.
+- Expected: the two diagonal red tiles are not treated as a group, no tile pops, and the tile and board flash or shake.
+- Input: use a finger on a phone, a mouse on a laptop, or assistive technology; select a group of 2 or more tiles and then select it again.
+- Expected: the first selection highlights the group and the second pops it, and each tile has an accessible name that gives its colour, symbol, row, and column.
+- Input: use only the keyboard: Tab to a tile in a group, press Enter, then press Enter again.
+- Expected: the first press highlights the group and the second pops it.
+- Error: select an isolated tile or a tile that only touches a matching tile diagonally -> no tile pops, the highlight clears, the tile and board flash or shake, and the score and save do not change.
+
+### SYS-44: Let tiles fall and close empty columns
+
+Serves: REQ-25, REQ-25.1, REQ-25.2, REQ-25.3
+
+After a pop, the remaining tiles in each column fall to the bottom of that column without changing their top-to-bottom order, then every fully empty column closes and the columns to its right move left to fill the gap.
+
+Check:
+
+- Input: column 2 holds a red tile at row 7, a blue tile at row 8, a blue tile at row 9, and a red tile at row 10, with rows 1 to 6 of column 2 empty; pop the two blue tiles.
+- Expected: the red tile from row 7 comes to rest at row 9, the red tile from row 10 stays at row 10, and rows 1 to 8 of column 2 are empty.
+- Input: column 3 becomes completely empty after a pop and columns 4 to 10 each hold at least one tile.
+- Expected: the tiles from column 4 move to column 3, the tiles from columns 5 to 10 each move one column left, and column 10 is empty.
+- Input: columns 3 and 6 become completely empty in the same pop.
+- Expected: the tiles from columns 4 and 5 move to columns 3 and 4, the tiles from columns 7 to 10 move to columns 5 to 8, and columns 9 and 10 are empty.
+- Error: None.
+
+### SYS-45: Score Colour Game pops and finish a game
+
+Serves: REQ-26, REQ-26.1, REQ-26.2, REQ-26.3, REQ-26.4, REQ-26.5, REQ-26.6, REQ-26.7, REQ-26.8, REQ-26.9, REQ-26.10, REQ-26.11, REQ-26.12
+
+A group of n tiles scores `5 * n * (n - 1)` points. After a pop, the game ends when 0 tiles remain or when no two tiles of the same colour touch on a side. When the game ends with fewer than 10 tiles left, a clear bonus of `100 * (10 - n)` points is added to the score, where n is the tiles left; with 10 or more tiles left no clear bonus is added. The final score includes the clear bonus, one result is recorded under the game's difficulty preset, and the slot becomes empty.
+
+Check:
+
+- Input: a Colour Game is at 0 points; pop a group of 2 tiles.
+- Expected: the score becomes 10.
+- Input: the score is 10; pop a group of 3 tiles.
+- Expected: the score becomes 40.
+- Input: the score is 40; pop a group of 4 tiles.
+- Expected: the score becomes 100.
+- Input: the score is 100; pop a group of 5 tiles.
+- Expected: the score becomes 200.
+- Input: the score is 200; pop a group of 10 tiles.
+- Expected: the score becomes 650.
+- Input: a Colour Game is in progress.
+- Expected: the score, tiles left, and difficulty preset are visible.
+- Input: a pop leaves 0 tiles or leaves a board with no two tiles of the same colour touching on a side.
+- Expected: the game ends.
+- Input: a game ends with 4 tiles left on a score of 500.
+- Expected: 600 is added, the final score is 1100, and the game-over view shows 4 tiles left and a clear bonus of 600.
+- Input: a game ends with 0 tiles left.
+- Expected: 1000 is added, and the game-over view says the board was cleared.
+- Input: a game ends with 12 tiles left on a score of 900.
+- Expected: no clear bonus is added and the final score is 900.
+- Input: a Colour Game ends for Sam on Normal.
+- Expected: the game-over view shows the final score and the tiles left or board cleared, exactly one result is recorded under Normal, the slot becomes empty, and the view offers a new game or the dashboard.
+- Input: leave a Colour Game in progress.
+- Expected: the game stays in its slot and can be continued later.
+- Error: None.
+
+### SYS-46: Show Colour Game feedback and sounds
+
+Serves: REQ-27, REQ-27.1, REQ-27.3, REQ-27.4, REQ-27.5, REQ-27.6, REQ-27.7, REQ-27.8, REQ-27.9
+
+Every accepted pop shows its points above the popped group. When sound is on, selecting a tile in a valid group plays a selection tone, a pop of 2 to 4 tiles plays a pop sound with no cheer, a pop of 5 or more tiles plays the pop sound and a Chinese cheer from the shared recorded cheer pool with its Chinese words beside the points, and a refused selection plays the shared wrong-match sound. The game-ending rules override the pop rules above: a game-ending pop that earns a clear bonus plays a Chinese cheer over a run of bells in place of the pop sound, and a game-ending pop with no clear bonus plays a comic Chinese groan from the shared game-over pool alone, with no pop sound and no cheer.
+
+Check:
+
+- Input: a group of 3 tiles pops for 30 points.
+- Expected: `+30` floats up from the popped group.
+- Input: sound is on; select a tile in a valid group.
+- Expected: a selection tone plays.
+- Input: sound is on; a group of 3 tiles pops.
+- Expected: the pop sound plays and no Chinese cheer and no Chinese words appear.
+- Input: sound is on; a group of 4 tiles pops.
+- Expected: the pop sound plays and no Chinese cheer and no Chinese words appear.
+- Input: sound is on; a group of 5 tiles pops for 100 points.
+- Expected: the pop sound and a Chinese cheer from the shared recorded cheer pool play, and the cheer's Chinese words appear beside `+100` for about 2 seconds.
+- Input: sound is muted; a group of 5 tiles pops for 100 points.
+- Expected: no cheer plays, no Chinese words appear, and `+100` still appears.
+- Input: sound is on; select an isolated tile.
+- Expected: the shared wrong-match sound plays.
+- Input: sound is on; a pop leaves 6 tiles, ends the game, and earns a clear bonus of 400.
+- Expected: a Chinese cheer plays over a run of bells, the clear bonus stays visible, and no groan plays.
+- Input: sound is on; a pop leaves 14 tiles and ends the game.
+- Expected: a comic Chinese groan plays alone, with no pop sound and no cheer.
+- Error: None.
+
 ## EXTERNAL INTERFACES
 
 ### SYS-25: Browser pages and routes
@@ -565,10 +713,10 @@ Check:
 
 - Input: open `/`.
 - Expected: the dashboard page opens.
-- Input: open `/games/number-game` or `/games/block-game`.
+- Input: open `/games/number-game`, `/games/block-game`, or `/games/colour-game`.
 - Expected: the matching game page opens with its leaderboard and save slots.
-- Input: open `/games/number-game/new`, `/games/number-game/load`, or `/games/number-game/high-scores`.
-- Expected: each compatibility address opens the Number Game page.
+- Input: open `/games/number-game/new`, `/games/number-game/load`, or `/games/number-game/high-scores`, or the same three addresses with `block-game` or `colour-game` in place of `number-game`.
+- Expected: each compatibility address opens the matching game page.
 - Input: open `/games/number-game/slots/2/saves/123e4567-e89b-12d3-a456-426614174000`.
 - Expected: the play page for slot 2 and that save opens.
 - Input: open `/games/number-game/slots/2`.
@@ -644,7 +792,7 @@ Check:
 
 ### SYS-28: Slot and save routes
 
-Serves: REQ-3.1, REQ-3.4, REQ-3.6, REQ-4.1, REQ-4.4, REQ-7.1, REQ-7.5, REQ-8.1, REQ-8.2
+Serves: REQ-3.1, REQ-3.4, REQ-3.6, REQ-3.8, REQ-3.9, REQ-4.1, REQ-4.4, REQ-4.5, REQ-7.1, REQ-7.5, REQ-8.1, REQ-8.2, REQ-26.11
 
 The API lists every slot, starts a game in an empty slot, opens a save and takes its device lock, and deletes a named save. The `state` field is an object whose fields are defined by the game; start and open return it, and a move response does not. `lastPlayedAt` is an ISO 8601 timestamp set when a game starts and after every accepted move; opening a save does not change it.
 
@@ -671,6 +819,8 @@ Check:
 
 - Input: list the Block Game slots with a readable save.
 - Expected: the readable summary uses `{"score":420,"category":"standard","details":{"linesCleared":17}}`.
+- Input: list the Colour Game slots with a readable save.
+- Expected: the readable summary uses `{"score":1450,"category":"normal","details":{"tilesLeft":37}}`.
 - Input: the same list with an unreadable save in slot 2.
 - Expected: slot 2 still appears, marked broken, with no summary:
 
@@ -702,6 +852,8 @@ Check:
 
 - Input: `POST /api/games/block-game/slots/3` with header `x-device-id: device-a` and body `{"playerId":"Sam","options":{}}`.
 - Expected: 201 with a new Block Game in slot 3.
+- Input: `POST /api/games/colour-game/slots/2` with header `x-device-id: device-a` and body `{"playerId":"Sam","options":{"difficulty":"hard"}}`.
+- Expected: 201 with a new Colour Game in slot 2 on the Hard preset.
 - Input: `POST /api/games/number-game/slots/1/saves/123e4567-e89b-12d3-a456-426614174000/open` with header `x-device-id: device-b`.
 - Expected: 200 with `saveId`, `slotNumber`, `playerId`, `lastPlayedAt`, `moveCount`, and `state`; the save is now locked to `device-b`.
 - Input: `DELETE /api/games/number-game/slots/1/saves/123e4567-e89b-12d3-a456-426614174000` with no device header.
@@ -710,9 +862,9 @@ Check:
 
 ### SYS-29: Move route
 
-Serves: REQ-5.1, REQ-5.2, REQ-6.1, REQ-6.2, REQ-7.3, REQ-9.5, REQ-9.6, REQ-14.6, REQ-19.1, REQ-22.3
+Serves: REQ-5.1, REQ-5.2, REQ-5.5, REQ-6.1, REQ-6.2, REQ-7.3, REQ-9.5, REQ-9.6, REQ-9.10, REQ-14.6, REQ-19.1, REQ-22.3, REQ-24.1, REQ-24.2, REQ-24.3, REQ-24.4, REQ-24.5, REQ-24.6, REQ-24.7, REQ-26.7, REQ-26.11
 
-The API applies one numbered move to a named save, saves it at once, and returns a game over result when that move ends the game. Number Game refusal reasons are `cell-out-of-range`, `same-cell`, `empty-cell`, `not-a-pair`, `no-line-of-sight`, `no-uses-left`, `no-hints-left`, and `no-pair-available`. A Reshuffle move uses `{"type":"reshuffle"}`; both Add Numbers and Reshuffle are refused with `no-uses-left` when their remaining uses are spent. Block Game refusal reasons are `game-over`, `slot-out-of-range`, `slot-empty`, `out-of-bounds`, and `cell-occupied`.
+The API applies one numbered move to a named save, saves it at once, and returns a game over result when that move ends the game. Number Game refusal reasons are `cell-out-of-range`, `same-cell`, `empty-cell`, `not-a-pair`, `no-line-of-sight`, `no-uses-left`, `no-hints-left`, and `no-pair-available`. A Reshuffle move uses `{"type":"reshuffle"}`; both Add Numbers and Reshuffle are refused with `no-uses-left` when their remaining uses are spent. Block Game refusal reasons are `game-over`, `slot-out-of-range`, `slot-empty`, `out-of-bounds`, and `cell-occupied`. Colour Game refusal reasons are `cell-out-of-range`, `empty-cell`, and `isolated-tile`.
 
 Check:
 
@@ -732,6 +884,10 @@ Check:
 - Expected: 422 `move-refused` with reason `no-uses-left`, and the save does not change.
 - Input: a Block Game move uses `{"type":"place-shape","slotIndex":0,"topRow":2,"leftColumn":3}`.
 - Expected: the shape from slot 0 is placed with the top-left of its bounding box at row 3 column 4 on screen; slot indexes are 0 to 2 and board indexes are 0 to 9.
+- Input: a Colour Game move uses `{"type":"pop","index":27}`.
+- Expected: `index` is a flat cell index in reading order, starting at 0 for row 1 column 1; row 3 column 8 is located, and when it belongs to a group of 2 or more matching tiles that touch on a side, the whole group pops, the score rises by `5 * n * (n - 1)` for n popped tiles, and the tiles left and board after the pop are saved.
+- Input: send a Colour Game pop for an empty cell or a tile with no matching tile beside it.
+- Expected: 422 `move-refused` with reason `empty-cell` or `isolated-tile`, and the save does not change.
 - Input: a Number Game match uses `firstIndex` and `secondIndex` as flat cell indexes in reading order, starting at 0 for row 1 column 1.
 - Expected: the named cells are used.
 - Input: a move ends the game.
@@ -750,6 +906,8 @@ Check:
 }
 ```
 
+- Input: a Colour Game pop leaves 4 tiles and ends the game for Sam on Normal with a final score of 2860.
+- Expected: 200 with `{"gameOver":true,"result":{"playerId":"Sam","score":2860,"category":"normal","details":{"tilesLeft":4},"finishedAt":"2026-12-03T12:00:00.000Z"}}`, the result is recorded once, and the slot becomes empty.
 - Input: send a move whose `moveNumber` equals the save's move count.
 - Expected: it is applied and the count rises by one in the same save.
 - Input: send a move whose `moveNumber` is one less than the save's move count.
@@ -766,7 +924,7 @@ Check:
 
 ### SYS-30: High score and personal best routes
 
-Serves: REQ-8.3, REQ-9.1, REQ-9.2, REQ-9.3, REQ-9.4, REQ-9.5, REQ-9.6
+Serves: REQ-8.3, REQ-9.1, REQ-9.2, REQ-9.3, REQ-9.4, REQ-9.5, REQ-9.6, REQ-9.7, REQ-9.8, REQ-9.9, REQ-9.10, REQ-9.11
 
 The API returns ranked results and each player's best result per category, with one player named on each result. The `limit` query defaults to 20 and accepts 1 to 100. Omitting `category` returns every category.
 
@@ -789,6 +947,8 @@ Check:
 - Expected: only Hard results, at most 5 readable results.
 - Input: `GET /api/games/block-game/high-scores`.
 - Expected: results use category `standard` and details `{"linesCleared":17}`.
+- Input: `GET /api/games/colour-game/high-scores?category=hard&limit=5`.
+- Expected: at most 5 readable results, each with category `hard` and a `details` object whose only field is `tilesLeft`.
 - Input: a fixture data file in `DATA_DIR` (see `SYS-33`) contains a stored Number Game result with details `{"stage":"six","difficulty":"normal"}`.
 - Expected: that result is omitted before the limit is applied, and the readable results stay in score order.
 - Input: a fixture data file in `DATA_DIR` contains an older stored result naming more than one player.
@@ -797,6 +957,8 @@ Check:
 - Expected: 200 with `{"personalBests":[...]}`, the best readable result for Sam in each category, sorted Easy, Normal, Hard.
 - Input: `GET /api/games/block-game/personal-bests/Sam`.
 - Expected: 200 with Sam's best readable `standard` result, if any.
+- Input: `GET /api/games/colour-game/personal-bests/Sam`.
+- Expected: 200 with Sam's best readable result for each Colour Game category, sorted Easy, Normal, Hard.
 - Failures: a category the game does not have -> 400 `unknown-category`; an unknown player -> 404 `unknown-player`; `limit` below 1 or above 100 or not a whole number -> 400 `invalid-request`; unknown game -> 404 `unknown-game`.
 
 ### SYS-31: Serve the browser app from the same address
@@ -895,7 +1057,7 @@ The site works in current mobile and desktop browsers without installing an app,
 Check:
 
 - Input: open the dashboard in a current phone browser and a current laptop browser.
-- Expected: the dashboard, both game pages, and both play pages load without installing anything, and touch or mouse input works.
+- Expected: the dashboard, all three game pages, and all three play pages load without installing anything, and touch or mouse input works.
 - Input: inspect the project for a native mobile app.
 - Expected: none is present.
 
