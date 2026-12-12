@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- Current phase: Phase 6 (Tests)
+- Current phase: Phase 7 (Implementation)
 - Active milestone: M9
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
@@ -44,6 +44,7 @@
   - Phase 3 (Architecture, Colour Game): 2026-12-12
   - Phase 4 (Milestones, Colour Game): 2026-12-12
   - Phase 5 (Module design, M9): 2026-12-12
+  - Phase 6 (Tests, M9): 2026-12-12
 
 ## MILESTONES
 
@@ -126,8 +127,8 @@
 
 ## HANDOVER
 
-- Stopped at: Phase 5 (Module design) for M9 was approved on 2026-12-12. M1 to M8 and tasks T-1 to T-76 are unchanged. M9 to M11 are appended after M8 and cover SYS-42 to SYS-46 plus the updated shared slices of SYS-1, SYS-2, SYS-3, SYS-4, SYS-5, SYS-8, SYS-9, SYS-24, SYS-25, SYS-28, SYS-29, SYS-30, and SYS-36. M9 adds tasks T-77 to T-86 and a new `MODULES/colour-game-rules.md`, and updates `MODULES/game-server.md`, `MODULES/web-app.md`, `MODULES/seeded-random.md`, and `MODULES/stored-value-checks.md`.
-- Next step: Phase 6 (Tests) for M9. Write the failing tests for tasks T-77 to T-86, run the testing reviewer, and stop for approval before implementation.
+- Stopped at: Phase 6 (Tests) for M9 was approved on 2026-12-12. M1 to M8 and tasks T-1 to T-76 are unchanged. M9 adds 38 failing Vitest tests and 11 Playwright acceptance cases across the Colour Game rules, server registration and slot routes, browser module and screens, CON-14 to CON-17, SYS-42, and the shared SYS slices. The workspace builds, typechecks, lints, and formats cleanly. The full run reports 1133 Vitest tests with 1095 existing tests passing and 38 expected-red M9 tests, and 276 Playwright cases with 254 existing cases passing and 22 expected-red M9 cases. TESTING.md records the Phase 6 stubs, the expected-red set, the registry-test transitions, and the M9 100-tile starting-board limit.
+- Next step: Phase 7 (Implementation) for M9. Implement tasks T-77 to T-86, replace the Colour Game stubs and placeholders, register the game in both registries, update the two earlier registry tests that assert exactly two games, run the full checks including Playwright, and run a fresh implementation reviewer.
 - Outstanding follow-up: The M7 hygiene item to remove the undocumented `data-preview-handler` and `data-choose-handler` debug attributes in `apps/web/src/games/block-game/BlockGameBoard.svelte` remains outstanding.
 
 ## TASK LIST

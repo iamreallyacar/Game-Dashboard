@@ -40,7 +40,16 @@ interface BrowserGameBase {
   readonly name: string;
   readonly description: string;
   readonly categories: readonly CategoryOption[];
-  /** Turns the details of a save slot or high score into labelled values. */
+  /**
+   * Turns the details and category of a save slot or high score into labelled values. The
+   * two-argument form is the approved M9 signature. The one-argument overload keeps every
+   * earlier formatter test, and every earlier game formatter that never needed the category,
+   * unchanged.
+   */
+  // Keep the one-argument overload, rather than one optional parameter, so the approved
+  // two-argument signature stays required for new callers.
+  // eslint-disable-next-line @typescript-eslint/unified-signatures
+  describeDetails(details: SummaryDetails, category: string): readonly DetailField[];
   describeDetails(details: SummaryDetails): readonly DetailField[];
 }
 
