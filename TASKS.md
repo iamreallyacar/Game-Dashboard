@@ -571,7 +571,7 @@
   - Component: Colour Game Rules
   - Unit tests: group: finds a side-connected same-colour group in every direction, includes every tile reachable through further side neighbours, and lists the indexes in reading order; group: stops at different colours and diagonals, reports a tile with no same-colour side neighbour as a one-tile group, and returns null for an empty cell; group: throws for an index outside 0 to 99
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-88: Score Colour Game groups and collapse the board
+- [x] T-88: Score Colour Game groups and collapse the board
   - Milestone: M10
   - Component: Colour Game Rules
   - Unit tests: scoring: awards 10, 30, 60, 100, and 450 points for groups of 2, 3, 4, 5, and 10 tiles, and 0 for a group of 0 or 1; scoring: awards 1000, 600, and 100 clear-bonus points when 0, 4, and 9 tiles remain, and no bonus when 10 or more remain; scoring: throws for a negative or fractional group count and a negative, fractional, or above-100 tiles-left value; board: falls remaining tiles in each column to the bottom without changing their top-to-bottom order; board: closes one empty column and several empty columns in the same pop, moves the columns to their right left, pads the right edge, and keeps 100 cells; board: throws for a cell count that is not a whole number of rows and for a width below 1
