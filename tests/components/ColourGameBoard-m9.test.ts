@@ -22,11 +22,20 @@ function cells(): readonly ColourId[] {
   return board;
 }
 
+const BOARD_PROPS = {
+  selectedGroup: [],
+  refusedIndex: null,
+  popEffects: [],
+  reducedMotion: false,
+  gameOver: false,
+  onSelect: () => undefined,
+} as const;
+
 afterEach(cleanup);
 
 describe('games/colour-game/ColourGameBoard.svelte', () => {
   it('ColourGameBoard_draws_100_tiles_with_every_colour_symbol_and_a_tooltip', () => {
-    render(ColourGameBoard, { props: { cells: cells() } });
+    render(ColourGameBoard, { props: { cells: cells(), ...BOARD_PROPS } });
     expect(screen.getAllByRole('button')).toHaveLength(100);
     expect(screen.getAllByText('●').length).toBeGreaterThan(0);
     expect(screen.getAllByText('▲').length).toBeGreaterThan(0);
@@ -35,7 +44,7 @@ describe('games/colour-game/ColourGameBoard.svelte', () => {
   });
 
   it('ColourGameBoard_gives_each_tile_a_colour_symbol_row_and_column_name_and_a_colour_name_tooltip', () => {
-    render(ColourGameBoard, { props: { cells: cells() } });
+    render(ColourGameBoard, { props: { cells: cells(), ...BOARD_PROPS } });
     for (const row of [1, 3, 10]) {
       for (const column of [1, 2, 10]) {
         const index = (row - 1) * 10 + (column - 1);

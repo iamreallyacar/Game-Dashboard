@@ -89,12 +89,14 @@
     return { row: rowOf(index, BOARD_WIDTH), column: columnOf(index, BOARD_WIDTH) };
   }
 
-  function middleOf(indexes: readonly CellIndex[]): BoardPosition {
+  /** The cell above the group's top centre, so the points float up from above the group. */
+  function pointsAboveGroup(indexes: readonly CellIndex[]): BoardPosition {
     const positions = indexes.map(positionOf);
+    const topRow = Math.min(...positions.map((position) => position.row));
     const average = (values: readonly number[]): number =>
       Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);
     return {
-      row: average(positions.map((position) => position.row)),
+      row: Math.max(0, topRow - 1),
       column: average(positions.map((position) => position.column)),
     };
   }
@@ -103,7 +105,7 @@
     popEffects.add((id) => ({
       id,
       poppedCells: poppedIndexes.map(positionOf),
-      pointsAt: middleOf(poppedIndexes),
+      pointsAt: pointsAboveGroup(poppedIndexes),
       pointsEarned,
     }));
   }

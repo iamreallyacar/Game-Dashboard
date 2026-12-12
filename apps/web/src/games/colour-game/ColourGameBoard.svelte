@@ -7,41 +7,33 @@
     type CellIndex,
     type ColourId,
   } from '@local/colour-game';
+  import PointsPopUp from '../../components/PointsPopUp.svelte';
   import type { PopEffect } from './pop-effect.js';
 
   interface Props {
     readonly cells: readonly (ColourId | null)[];
-    readonly selectedGroup?: readonly CellIndex[];
-    readonly refusedIndex?: CellIndex | null;
-    readonly popEffects?: readonly PopEffect[];
-    readonly reducedMotion?: boolean;
-    readonly gameOver?: boolean;
-    readonly onSelect?: (index: CellIndex) => void;
+    readonly selectedGroup: readonly CellIndex[];
+    readonly refusedIndex: CellIndex | null;
+    readonly popEffects: readonly PopEffect[];
+    readonly reducedMotion: boolean;
+    readonly gameOver: boolean;
+    readonly onSelect: (index: CellIndex) => void;
   }
 
   const {
     cells,
-    selectedGroup = [],
-    refusedIndex = null,
-    popEffects = [],
-    reducedMotion = false,
-    gameOver = false,
-    onSelect = () => undefined,
+    selectedGroup,
+    refusedIndex,
+    popEffects,
+    reducedMotion,
+    gameOver,
+    onSelect,
   }: Props = $props();
 
   function describeCell(index: CellIndex): string {
     const row = String(rowOf(index, BOARD_WIDTH) + 1);
     const column = String(columnOf(index, BOARD_WIDTH) + 1);
     return `Empty, row ${row} column ${column}`;
-  }
-
-  function isPopped(index: CellIndex): boolean {
-    if (!reducedMotion) {
-      return false;
-    }
-    return popEffects.some((effect) =>
-      effect.poppedCells.some((cell) => cell.row * BOARD_WIDTH + cell.column === index),
-    );
   }
 
   function handleKeyDown(event: KeyboardEvent, index: CellIndex): void {
@@ -54,7 +46,7 @@
   }
 </script>
 
-<div class="board" role="grid" aria-label="Colour Game board">
+<div class="board" role="grid" aria-label="Colour Game board" style:--board-size={BOARD_WIDTH}>
   {#each cells as colourId, index (index)}
     {@const colour = colourId === null ? null : COLOUR_DEFINITIONS[colourId]}
     {@const row = rowOf(index, BOARD_WIDTH) + 1}
@@ -65,7 +57,6 @@
       class={`tile${colour === null ? ' empty' : ` colour-${colour.id}`}`}
       class:selected
       class:rejected={refusedIndex === index}
-      class:static-highlight={isPopped(index)}
       title={colour === null ? undefined : colour.name}
       data-colour-name={colour === null ? undefined : colour.name}
       aria-pressed={selected ? 'true' : 'false'}
@@ -86,20 +77,37 @@
     </button>
   {/each}
   {#each popEffects as effect (effect.id)}
+    {#each effect.poppedCells as cell (`${String(effect.id)}-${String(cell.row)}-${String(cell.column)}`)}
+      <!-- Under reduced motion the popped cells keep a still highlight instead of a moving burst. -->
+      <span
+        class={`over-cell ${reducedMotion ? 'static-highlight' : 'burst'}`}
+        data-reduced-motion={reducedMotion}
+        style:--row={cell.row}
+        style:--column={cell.column}
+        aria-hidden="true"
+      ></span>
+    {/each}
     <span
-      class="pop-points"
+      class="over-cell"
       style:--row={effect.pointsAt.row}
       style:--column={effect.pointsAt.column}
-      aria-hidden="true">{`+${String(effect.pointsEarned)}`}</span
     >
+      <PointsPopUp
+        pointsEarned={effect.pointsEarned}
+        cheerWords={null}
+        textCellShare={0.5}
+        riseCells={1.5}
+      />
+    </span>
   {/each}
 </div>
 
 <style>
   .board {
     position: relative;
+    container-type: inline-size;
     display: grid;
-    grid-template-columns: repeat(10, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--board-size), minmax(0, 1fr));
     gap: var(--grid-line, 1px);
     width: 100%;
     max-width: 32rem;
@@ -175,23 +183,44 @@
     opacity: 1;
   }
 
-  /* Under reduced motion the popped tiles keep a still highlight instead of a moving flash. */
-  .tile.static-highlight {
-    box-shadow: inset 0 0 0 3px var(--color-hint-border);
+  .over-cell {
+    /* The distance from one cell to the next: the board width plus the grid lines between
+       cells, shared out between the columns. */
+    --cell-pitch: calc((100cqi + var(--grid-line, 1px)) / var(--board-size));
+    position: absolute;
+    left: calc((var(--column) + 0.5) * var(--cell-pitch));
+    top: calc((var(--row) + 0.5) * var(--cell-pitch));
+    translate: -50% -50%;
+    pointer-events: none;
   }
 
-  .pop-points {
-    position: absolute;
-    left: calc((var(--column) + 0.5) * 10%);
-    top: calc((var(--row) + 0.5) * 10%);
-    z-index: 2;
-    color: var(--color-accent);
-    font-weight: 800;
-    text-shadow:
-      0 0 3px var(--color-surface),
-      0 0 6px var(--color-surface);
-    pointer-events: none;
-    translate: -50% -50%;
+  .burst {
+    width: var(--cell-pitch);
+    aspect-ratio: 1;
+    border: 3px solid var(--color-accent);
+    border-radius: 50%;
+    opacity: 0;
+    animation: burst 0.5s ease-out;
+  }
+
+  .static-highlight {
+    width: var(--cell-pitch);
+    aspect-ratio: 1;
+    border: 3px solid var(--color-accent);
+    border-radius: 8%;
+    background: color-mix(in srgb, var(--color-accent) 25%, transparent);
+  }
+
+  @keyframes burst {
+    from {
+      scale: 0.4;
+      opacity: 1;
+    }
+
+    to {
+      scale: 1.6;
+      opacity: 0;
+    }
   }
 
   @keyframes shake {
@@ -212,6 +241,10 @@
   @media (prefers-reduced-motion: reduce) {
     .tile.rejected {
       animation: none;
+    }
+
+    .burst {
+      display: none;
     }
   }
 
