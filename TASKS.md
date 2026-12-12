@@ -619,7 +619,7 @@
   - Component: Web App
   - Unit tests: ColourGamePlayScreen.svelte: after a pop the remaining tiles fall and fully empty columns close, and a game-ending pop adds the clear bonus, saves with `endsGame: true`, and shows the final score with the tiles left or board cleared; ColourGamePlayScreen.svelte: a Colour Game left in progress stays in its slot and reopens with the same board, score, tiles left, and difficulty; ColourGamePlayScreen.svelte: under reduced motion the popped tiles keep a static highlight and the points stay visible, and the board fits phone and laptop viewports without sideways scrolling
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-97: Add Colour Game pop, clear-bonus, and game-over sounds
+- [x] T-97: Add Colour Game pop, clear-bonus, and game-over sounds
   - Milestone: M11
   - Component: Web App
   - Unit tests: colour-game-sounds: maps a selection, a small pop, a big pop, a game-ending clear bonus, a refusal, and game over to their sounds, preloads every sound, and keeps the small pop free of cheer words; colour-game-sounds: layers the pop clip under the shared cheer for a big pop, layers bell tones under the shared cheer for a game-ending clear bonus, and uses the shared groan pool alone for a game-ending pop without a clear bonus

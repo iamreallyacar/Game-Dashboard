@@ -10,7 +10,14 @@ import {
   WRONG_MATCH_SOUND,
 } from '../../../apps/web/src/audio/clip-sounds.js';
 
-const SOUND_NAMES: readonly ColourGameSoundName[] = ['select', 'pop', 'wrongMatch'];
+const SOUND_NAMES: readonly ColourGameSoundName[] = [
+  'select',
+  'pop',
+  'bigPop',
+  'clearBonusPop',
+  'wrongMatch',
+  'gameOver',
+];
 
 describe('colour-game-sounds', () => {
   it('colour-game-sounds_maps_a_selection_a_pop_and_a_refusal_to_their_sounds_and_preloads_every_sound', () => {
