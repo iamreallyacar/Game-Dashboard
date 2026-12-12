@@ -120,7 +120,7 @@ test('REQ_26_8_REQ_26_11_SYS_45_adds_the_clear_bonus_records_one_normal_result_a
   await expect(page.getByText(/4 tiles left/).first()).toBeInViewport();
   await expect(page.getByText(/clear bonus of 600/).first()).toBeVisible();
   await expect(page.getByRole('link', { name: 'New Game' })).toBeInViewport();
-  await expect(page.getByRole('link', { name: 'Dashboard' })).toBeInViewport();
+  await expect(page.getByRole('link', { name: 'Dashboard', exact: true })).toBeInViewport();
 
   const scores = await page.request.get('/api/games/colour-game/high-scores?category=normal');
   expect(scores.status()).toBe(200);
