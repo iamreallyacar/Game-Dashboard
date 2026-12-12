@@ -591,7 +591,7 @@
   - Component: Game Server
   - Unit tests: games/colour-game: declares the `pop` move schema with a whole-number `index`, applies a pop, refuses an empty cell as `empty-cell`, an isolated tile as `isolated-tile`, and an index outside 0 to 99 as `cell-out-of-range`, and reports a broken stored state as `broken-save`; games/colour-game: refuses a move with an unknown field or a non-whole-number index as `invalid-move` before the rules run
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-92: Save and reopen Colour Game pops through the server routes
+- [x] T-92: Save and reopen Colour Game pops through the server routes
   - Milestone: M10
   - Component: Game Server
   - Unit tests: routes/move-routes: applies a Colour Game pop once, stores the fallen board with its new score and tiles left, and answers a game that continues with `gameOver: false`; routes/move-routes: a Colour Game pop that ends the game records exactly one result under the difficulty with the clear bonus, frees the slot, and answers with the result; routes/move-routes: refuses a Colour Game empty cell as `empty-cell`, an isolated tile as `isolated-tile`, and an index outside 0 to 99 as `cell-out-of-range` with the save unchanged, and refuses an unknown move field or a non-whole-number index as `invalid-move`; routes/save-slot-routes: reopening a Colour Game save after a pop returns the fallen board, updated score, updated tiles left, and the same difficulty
