@@ -4,30 +4,50 @@
     COLOUR_DEFINITIONS,
     columnOf,
     rowOf,
+    type CellIndex,
     type ColourId,
   } from '@local/colour-game';
+  import type { PopEffect } from './pop-effect.js';
 
   interface Props {
-    readonly cells: readonly ColourId[];
+    readonly cells: readonly (ColourId | null)[];
+    // Phase 7 reads these props; the Phase 6 stub only declares the approved signature.
+    readonly selectedGroup?: readonly CellIndex[];
+    readonly refusedIndex?: CellIndex | null;
+    readonly popEffects?: readonly PopEffect[];
+    readonly reducedMotion?: boolean;
+    readonly gameOver?: boolean;
+    readonly onSelect?: (index: CellIndex) => void;
   }
 
+  // eslint-disable-next-line svelte/no-unused-props
   const { cells }: Props = $props();
+
+  function describeCell(index: CellIndex): string {
+    const row = String(rowOf(index, BOARD_WIDTH) + 1);
+    const column = String(columnOf(index, BOARD_WIDTH) + 1);
+    return `Empty, row ${row} column ${column}`;
+  }
 </script>
 
 <div class="board" role="grid" aria-label="Colour Game board">
   {#each cells as colourId, index (index)}
-    {@const colour = COLOUR_DEFINITIONS[colourId]}
-    {@const row = rowOf(index, BOARD_WIDTH) + 1}
-    {@const column = columnOf(index, BOARD_WIDTH) + 1}
-    <button
-      type="button"
-      class="tile colour-{colourId}"
-      title={colour.name}
-      data-colour-name={colour.name}
-      aria-label="{colour.name} {colour.symbolLabel}, row {row} column {column}"
-    >
-      <span aria-hidden="true">{colour.symbol}</span>
-    </button>
+    {#if colourId === null}
+      <span class="tile empty" aria-label={describeCell(index)}></span>
+    {:else}
+      {@const colour = COLOUR_DEFINITIONS[colourId]}
+      {@const row = rowOf(index, BOARD_WIDTH) + 1}
+      {@const column = columnOf(index, BOARD_WIDTH) + 1}
+      <button
+        type="button"
+        class="tile colour-{colourId}"
+        title={colour.name}
+        data-colour-name={colour.name}
+        aria-label="{colour.name} {colour.symbolLabel}, row {row} column {column}"
+      >
+        <span aria-hidden="true">{colour.symbol}</span>
+      </button>
+    {/if}
   {/each}
 </div>
 
@@ -58,6 +78,10 @@
     color: #ffffff;
     text-shadow: 0 1px 1px rgb(0 0 0 / 45%);
     cursor: default;
+  }
+
+  .tile.empty {
+    background: var(--color-background);
   }
 
   .tile:focus-visible {
