@@ -72,10 +72,7 @@
             {:else}
               <dt>Score</dt>
               <dd>{slot.save.summary.score}</dd>
-              {#each game.describeDetails(
-                slot.save.summary.details,
-                slot.save.summary.category,
-              ) as field (field.label)}
+              {#each game.describeDetails(slot.save.summary.details, slot.save.summary.category) as field (field.label)}
                 <dt>{field.label}</dt>
                 <dd>{field.value}</dd>
               {/each}

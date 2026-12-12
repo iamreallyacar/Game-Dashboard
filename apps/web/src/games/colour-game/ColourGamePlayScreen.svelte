@@ -1,9 +1,5 @@
 <script lang="ts">
-  import {
-    DIFFICULTY_PRESETS,
-    parseGameState,
-    type GameState,
-  } from '@local/colour-game';
+  import { DIFFICULTY_PRESETS, parseGameState, type GameState } from '@local/colour-game';
   import StatusBar from '../../components/StatusBar.svelte';
   import type { DetailField, PlayScreenProps } from '../browser-game.js';
   import { COLOUR_DIFFICULTY_LABELS } from './colour-difficulty-labels.js';
@@ -13,7 +9,11 @@
   const { storedState }: PlayScreenProps = $props();
 
   // The shared play page builds a new screen for every load, so the saved state is read once.
-  const gameState: GameState = parseGameState(storedState);
+  function readStoredState(): GameState {
+    return parseGameState(storedState);
+  }
+
+  const gameState = readStoredState();
 
   const statusFields: readonly DetailField[] = [
     { label: 'Score', value: String(gameState.score) },
@@ -26,10 +26,10 @@
 <div class="colour-play stack">
   <StatusBar fields={statusFields} />
 
-  <ColourGameBoard cells={gameState.cells} />
-
   <section class="stack">
     <h2>Colours in play</h2>
     <ColourGameLegend colours={coloursInPlay} />
   </section>
+
+  <ColourGameBoard cells={gameState.cells} />
 </div>
