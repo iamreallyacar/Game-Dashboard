@@ -253,7 +253,9 @@ describe('SYS-45 Score Colour Game pops and finish a game', () => {
       });
       expect(scores.statusCode).toBe(200);
       expect(scores.json()).toMatchObject({
-        results: [{ playerId: 'Sam', score: 1100, category: 'normal', details: { tilesLeft: 4 } }],
+        highScores: [
+          { playerId: 'Sam', score: 1100, category: 'normal', details: { tilesLeft: 4 } },
+        ],
       });
     } finally {
       await server.close();

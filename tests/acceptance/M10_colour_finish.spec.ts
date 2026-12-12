@@ -125,14 +125,14 @@ test('REQ_26_8_REQ_26_11_SYS_45_adds_the_clear_bonus_records_one_normal_result_a
   const scores = await page.request.get('/api/games/colour-game/high-scores?category=normal');
   expect(scores.status()).toBe(200);
   const scoreBody = (await scores.json()) as {
-    readonly results: readonly {
+    readonly highScores: readonly {
       readonly playerId: string;
       readonly score: number;
       readonly category: string;
       readonly details: { readonly tilesLeft: number };
     }[];
   };
-  const playerResults = scoreBody.results.filter((result) => result.playerId === playerId);
+  const playerResults = scoreBody.highScores.filter((result) => result.playerId === playerId);
   expect(playerResults).toHaveLength(1);
   expect(playerResults[0]).toMatchObject({
     score: 1100,
