@@ -2,8 +2,9 @@
 
 ## STATUS
 
-- Current phase: Phase 7 (Implementation)
-- Active milestone: M11
+- Current phase: Complete
+- Active milestone: None
+- Completion: all milestones M1 to M11 and tasks T-1 to T-103 are done
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
   - Phase 1 (Requirements): 2026-12-03
@@ -51,6 +52,7 @@
   - Phase 7 (Implementation, M10): 2026-12-12
   - Phase 5 (Module design, M11): 2026-12-12
   - Phase 6 (Tests, M11): 2026-12-12
+  - Phase 7 (Implementation, M11): 2026-12-12
 
 ## MILESTONES
 
@@ -133,8 +135,8 @@
 
 ## HANDOVER
 
-- Stopped at: Phase 6 (Tests) for M11 was approved on 2026-12-12. The M11 tests and TESTING.md are committed, and the testing-reviewer passed on round 2. The Vitest run reports 1223 tests: 1208 passed and 15 expected-red. The Playwright run reports 334 runs: 322 passed and 12 expected-red. All 1185 earlier Vitest tests and 312 earlier Playwright runs pass untouched. The only Phase 6 production changes are the documented optional `PopEffect` clear-bonus and cheer-word fields and the optional `PointsPopUp` clear-bonus prop, with no M11 behavior implemented.
-- Next step: Phase 7 (Implementation) for M11. Load the implementation skill, implement T-97 to T-103 until the expected-red tests pass, apply only the documented test transitions for the M10 sound keys, the M10 `POP_EFFECT` literal, and the M9 zero-tiles detail label, keep every earlier test passing, run build, typecheck, lint, format check, all Vitest tests, and Playwright, then run the implementation-reviewer and stop for approval.
+- Stopped at: Phase 7 (Implementation) for M11 was approved on 2026-12-12. All milestones M1 to M11 and tasks T-1 to T-103 are complete. The implementation-reviewer passed on round 2. The build, typecheck, lint, and format check pass; the Vitest run reports 1223 of 1223 tests across 273 files; and the Playwright run reports 334 of 334 runs.
+- Next step: None. The workflow is complete for all milestones M1 to M11.
 - Outstanding follow-up: The M7 hygiene item to remove the undocumented `data-preview-handler` and `data-choose-handler` debug attributes in `apps/web/src/games/block-game/BlockGameBoard.svelte` remains outstanding.
 
 ## TASK LIST
