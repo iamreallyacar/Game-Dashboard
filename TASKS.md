@@ -523,7 +523,7 @@
   - Component: Colour Game Rules
   - Unit tests: new-game: creates a 10 by 10 board with every cell filled from the preset's colours, score 0, 100 tiles left, the chosen difficulty, and the generator state that follows the board; new-game: gives the same board, tiles left, and generator state for the same seed and difficulty on the browser and the server; new-game: keeps at least one side-touching group of 2 or more same-colour tiles on every starting board across many seeds on each preset
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-79: Check stored Colour Game states and save summaries
+- [x] T-79: Check stored Colour Game states and save summaries
   - Milestone: M9
   - Component: Colour Game Rules
   - Unit tests: parse-game-state: accepts a valid saved state and rejects an unknown field, a board that is not 100 cells, an unknown colour, bad score or tiles left, an unknown difficulty, and an invalid random state; summary: returns the score, the difficulty as the category, and exactly `tilesLeft`, and accepts 0 to 100 while rejecting a missing, extra, negative, fractional, or string tiles-left fact
