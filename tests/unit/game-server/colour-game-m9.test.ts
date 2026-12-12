@@ -52,7 +52,7 @@ describe('games/colour-game', () => {
 
   it('games_colour-game_refuses_every_move_as_invalid-move_and_reports_a_broken_state_as_broken-save', () => {
     const started = colourGameServerModule.startGame({ difficulty: 'easy' }, 1);
-    for (const move of [{ type: 'pop', index: 27 }, { type: 'reshuffle' }, {}]) {
+    for (const move of [{ type: 'reshuffle' }, {}]) {
       expectHttpError(
         () => colourGameServerModule.applyMove(started.storedState, move),
         400,

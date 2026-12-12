@@ -586,7 +586,7 @@
   - Component: Colour Game Rules
   - Unit tests: move: applies a pop move through the pop rule and returns the accepted state or the refusal reason, including `cell-out-of-range`; parse-game-state: accepts a valid saved state and a board with empty cells left by a pop, and rejects an unknown field, a board that is not 100 cells, an unknown colour, a cell that is neither a colour nor empty, bad score or tiles left, a tiles-left count that differs from the filled cells, an unknown difficulty, and an invalid random state
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-91: Register the Colour Game pop move in the server adapter
+- [x] T-91: Register the Colour Game pop move in the server adapter
   - Milestone: M10
   - Component: Game Server
   - Unit tests: games/colour-game: declares the `pop` move schema with a whole-number `index`, applies a pop, refuses an empty cell as `empty-cell`, an isolated tile as `isolated-tile`, and an index outside 0 to 99 as `cell-out-of-range`, and reports a broken stored state as `broken-save`; games/colour-game: refuses a move with an unknown field or a non-whole-number index as `invalid-move` before the rules run
