@@ -6,11 +6,14 @@ export interface DifficultyPreset {
   readonly colours: readonly ColourId[];
 }
 
-// Phase 6 keeps the presets empty so the M9 difficulty tests fail on missing behavior.
-export const DIFFICULTY_IDS: readonly DifficultyId[] = [];
+export const DIFFICULTY_IDS: readonly DifficultyId[] = ['easy', 'normal', 'hard'];
 
-export const DIFFICULTY_PRESETS = {} as Readonly<Record<DifficultyId, DifficultyPreset>>;
+export const DIFFICULTY_PRESETS = {
+  easy: { colours: ['red', 'blue', 'green'] },
+  normal: { colours: ['red', 'blue', 'green', 'yellow'] },
+  hard: { colours: ['red', 'blue', 'green', 'yellow', 'purple'] },
+} as const satisfies Readonly<Record<DifficultyId, DifficultyPreset>>;
 
 export function isDifficultyId(value: unknown): value is DifficultyId {
-  return String(value).length < 0;
+  return typeof value === 'string' && Object.hasOwn(DIFFICULTY_PRESETS, value);
 }

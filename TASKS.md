@@ -513,7 +513,7 @@
   - Component: Web App
   - Unit tests: remaining-action-suggestion: names Add Numbers and Reshuffle when both remain, Add Numbers when only it remains, and Reshuffle when only it remains, and returns null while a pair exists or the game is over; NumberGamePlayScreen.svelte: shows the remaining-action message for a stuck board and only ends the game when no pair remains and both Add Numbers and Reshuffle are spent, with the game over panel naming both
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-77: Create the Colour Game Rules workspace, colour set, difficulties, and board
+- [x] T-77: Create the Colour Game Rules workspace, colour set, difficulties, and board
   - Milestone: M9
   - Component: Colour Game Rules
   - Unit tests: board: reports a fixed 10 by 10 board of 100 reading-order cells and converts index 0, 9, 10, and 99 to the expected row and column; colour-set: defines the five colours with unique names, symbols, and symbol descriptions, and reports a known and an unknown colour ID; difficulty: lists Easy, Normal, and Hard in order with 3, 4, and 5 fixed colours, and reports a known and an unknown difficulty; stored-format-upgrades: keeps a version 1 state and version 1 details unchanged and reports both current format versions as 1
