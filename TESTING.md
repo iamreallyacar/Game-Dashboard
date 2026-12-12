@@ -88,6 +88,7 @@ The approved M1 to M2 test transitions are:
   - T-90 widens `GameState.cells` to `readonly (ColourId | null)[]`, so the local `hasSideTouchingGroup(cells: readonly ColourId[])` helper in `tests/unit/colour-game-rules/colour-game-m9.test.ts` gains `null` in its parameter type. `tests/helpers/m10.ts` then removes its one cast. No assertion changes.
   - T-94 wires the new Board props. If Phase 7 makes them required, the M9 `ColourGameBoard-m9.test.ts` and `ColourGamePlayScreen-m9.test.ts` mounts gain the new props with empty state. Their assertions stay unchanged, and the M9 PlayScreen no-control check still holds because the board adds cells, not an undo, shuffle, or helper control.
   - T-94 replaces the static empty-cell spans with buttons named for their row and column. That is the behavior the M10 Board and PlayScreen tests expect.
+  - T-95 adds the M10 sound-player mock to the M9 Colour Game play-screen component test, because that test clicks a tile and the screen now plays the refused-selection sound while jsdom has no AudioContext. It is an environment mock only; no assertion changes.
 
 ## PASS AND FAIL EXPECTATIONS
 

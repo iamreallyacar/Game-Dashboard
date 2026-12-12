@@ -606,7 +606,7 @@
   - Component: Web App
   - Unit tests: ColourGameBoard.svelte: draws 100 buttons in a 10 by 10 grid with grid lines, filled tiles showing their colour symbol and colour-name tooltip on hover or focus, and empty cells named for their row and column; ColourGameBoard.svelte: gives each filled tile an accessible name naming its colour, symbol, row, and column, such as `Red filled circle, row 3 column 2`, and reports a cell index from a pointer, Enter, or Space activation; ColourGameBoard.svelte: highlights every tile in the selected group, shows `+points` above a popped group, keeps the popped tiles highlighted under reduced motion, shakes or marks a refused tile, and disables every cell at game over
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-95: Save Colour Game pops from the play screen
+- [x] T-95: Save Colour Game pops from the play screen
   - Milestone: M10
   - Component: Web App
   - Unit tests: ColourGamePlayScreen.svelte: reads a saved state and shows its score, tiles left, difficulty, board, and legend without changing or saving it; ColourGamePlayScreen.svelte: a first selection highlights the group and shows `2 tiles worth 10 points` without saving, and a second selection pops the group, updates the board, score, and tiles left, saves `{ type: 'pop', index }`, and plays the selection and pop sounds; ColourGamePlayScreen.svelte: selecting another group moves the highlight, while an isolated or diagonal-only tile or an empty cell clears the preview, plays the wrong-match sound on a refusal, and saves nothing

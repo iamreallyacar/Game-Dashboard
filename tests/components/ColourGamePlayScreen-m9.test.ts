@@ -4,6 +4,25 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ColourId, GameState } from '@local/colour-game';
 import ColourGamePlayScreen from '../../apps/web/src/games/colour-game/ColourGamePlayScreen.svelte';
 
+const soundPlayerMock = vi.hoisted(() => ({
+  play: vi.fn<(sound: unknown) => string | null>(() => null),
+  preload: vi.fn(),
+}));
+
+vi.mock('../../apps/web/src/audio/sound-player.js', () => ({
+  getSoundPlayer: () => soundPlayerMock,
+  toneSound: (tones: unknown) => ({ kind: 'tones', tones }),
+  clipSound: (url: string, gain = 1) => ({ kind: 'clip', url, gain, spokenWords: null }),
+  spokenClipSound: (url: string, spokenWords: string) => ({
+    kind: 'clip',
+    url,
+    gain: 1,
+    spokenWords,
+  }),
+  oneOfSound: (options: unknown) => ({ kind: 'one-of', options }),
+  layeredSound: (layers: unknown) => ({ kind: 'layered', layers }),
+}));
+
 const PRESET: readonly ColourId[] = ['red', 'blue', 'green', 'yellow'];
 
 function colourState(overrides: Partial<GameState> = {}): GameState {
