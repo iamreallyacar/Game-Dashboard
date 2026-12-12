@@ -2,8 +2,8 @@
 
 ## STATUS
 
-- Current phase: Phase 7 (Implementation)
-- Active milestone: M9
+- Current phase: Phase 5 (Module design)
+- Active milestone: M10
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
   - Phase 1 (Requirements): 2026-12-03
@@ -45,6 +45,7 @@
   - Phase 4 (Milestones, Colour Game): 2026-12-12
   - Phase 5 (Module design, M9): 2026-12-12
   - Phase 6 (Tests, M9): 2026-12-12
+  - Phase 7 (Implementation, M9): 2026-12-12
 
 ## MILESTONES
 
@@ -127,8 +128,8 @@
 
 ## HANDOVER
 
-- Stopped at: Phase 6 (Tests) for M9 was approved on 2026-12-12. M1 to M8 and tasks T-1 to T-76 are unchanged. M9 adds 38 failing Vitest tests and 11 Playwright acceptance cases across the Colour Game rules, server registration and slot routes, browser module and screens, CON-14 to CON-17, SYS-42, and the shared SYS slices. The workspace builds, typechecks, lints, and formats cleanly. The full run reports 1133 Vitest tests with 1095 existing tests passing and 38 expected-red M9 tests, and 276 Playwright cases with 254 existing cases passing and 22 expected-red M9 cases. TESTING.md records the Phase 6 stubs, the expected-red set, the registry-test transitions, and the M9 100-tile starting-board limit.
-- Next step: Phase 7 (Implementation) for M9. Implement tasks T-77 to T-86, replace the Colour Game stubs and placeholders, register the game in both registries, update the two earlier registry tests that assert exactly two games, run the full checks including Playwright, and run a fresh implementation reviewer.
+- Stopped at: Phase 7 (Implementation) for M9 was approved on 2026-12-12. M1 to M9 and tasks T-1 to T-86 are complete. The full verification passes: build, typecheck, lint, format:check, all 1133 Vitest tests, and all 276 Playwright cases. The two browser registry tests now include `colour-game`, and TESTING.md records the approved exact-locator fix in `tests/acceptance/M9_colour_start.spec.ts`.
+- Next step: Phase 5 (Module design) for M10 (Colour Game groups, pops, falling tiles, scoring, and game over). Load the module-design skill, update `MODULES/colour-game-rules.md`, `MODULES/game-server.md`, and `MODULES/web-app.md` for the M10 changes, add the M10 task list to TASKS.md, run a fresh module-design reviewer, and stop for approval.
 - Outstanding follow-up: The M7 hygiene item to remove the undocumented `data-preview-handler` and `data-choose-handler` debug attributes in `apps/web/src/games/block-game/BlockGameBoard.svelte` remains outstanding.
 
 ## TASK LIST
