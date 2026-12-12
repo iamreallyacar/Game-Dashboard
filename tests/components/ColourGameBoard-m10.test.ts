@@ -27,6 +27,8 @@ const POP_EFFECT: PopEffect = {
   ],
   pointsAt: { row: 1, column: 1 },
   pointsEarned: 10,
+  clearBonus: 0,
+  cheerWords: null,
 };
 
 interface BoardProps {

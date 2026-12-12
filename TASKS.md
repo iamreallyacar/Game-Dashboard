@@ -624,7 +624,7 @@
   - Component: Web App
   - Unit tests: colour-game-sounds: maps a selection, a small pop, a big pop, a game-ending clear bonus, a refusal, and game over to their sounds, preloads every sound, and keeps the small pop free of cheer words; colour-game-sounds: layers the pop clip under the shared cheer for a big pop, layers bell tones under the shared cheer for a game-ending clear bonus, and uses the shared groan pool alone for a game-ending pop without a clear bonus
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-98: Show Colour Game cheer words and clear bonus in the pop effect
+- [x] T-98: Show Colour Game cheer words and clear bonus in the pop effect
   - Milestone: M11
   - Component: Web App
   - Unit tests: pop-effect: carries the effect's clear bonus and the Chinese cheer words, or null words when no cheer plays; PointsPopUp.svelte: shows the clear bonus beside the points only when it is above zero, and keeps the points, clear bonus, and cheer words visible under reduced motion; ColourGameBoard.svelte: passes each pop effect's cheer words and clear bonus to the points pop-up

@@ -101,12 +101,18 @@
     };
   }
 
-  function showPopEffect(poppedIndexes: readonly CellIndex[], pointsEarned: number): void {
+  function showPopEffect(
+    poppedIndexes: readonly CellIndex[],
+    pointsEarned: number,
+    clearBonusPoints: number,
+  ): void {
     popEffects.add((id) => ({
       id,
       poppedCells: poppedIndexes.map(positionOf),
       pointsAt: pointsAboveGroup(poppedIndexes),
       pointsEarned,
+      clearBonus: clearBonusPoints,
+      cheerWords: null,
     }));
   }
 
@@ -141,7 +147,7 @@
           // selectTile and applyPop share the same group rule, so this cannot happen.
           throw new Error(`The selection was accepted but the pop was refused: ${result.reason}`);
         }
-        showPopEffect(result.poppedIndexes, result.pointsEarned);
+        showPopEffect(result.poppedIndexes, result.pointsEarned, result.clearBonus);
         gameState = result.state;
         clearSelection();
         soundPlayer.play(COLOUR_GAME_SOUNDS.pop);

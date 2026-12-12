@@ -6,7 +6,6 @@ export interface PopEffect {
   readonly poppedCells: readonly BoardPosition[];
   readonly pointsAt: BoardPosition;
   readonly pointsEarned: number;
-  // Optional during Phase 6 so earlier effect fixtures keep compiling; Phase 7 makes both required.
-  readonly clearBonus?: number;
-  readonly cheerWords?: string | null;
+  readonly clearBonus: number;
+  readonly cheerWords: string | null;
 }

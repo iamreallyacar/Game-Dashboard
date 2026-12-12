@@ -94,7 +94,8 @@
     >
       <PointsPopUp
         pointsEarned={effect.pointsEarned}
-        cheerWords={null}
+        cheerWords={effect.cheerWords}
+        clearBonus={effect.clearBonus}
         textCellShare={0.5}
         riseCells={1.5}
       />

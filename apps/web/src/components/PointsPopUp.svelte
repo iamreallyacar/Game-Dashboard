@@ -13,9 +13,7 @@
     readonly riseCells: number;
   }
 
-  // The Phase 6 stub declares the approved clear-bonus prop without rendering it yet.
-  // eslint-disable-next-line svelte/no-unused-props
-  const { pointsEarned, cheerWords, textCellShare, riseCells }: Props = $props();
+  const { pointsEarned, cheerWords, clearBonus = 0, textCellShare, riseCells }: Props = $props();
 </script>
 
 <!-- Points that float up from a board cell, with the cheer words beside them. The
@@ -28,6 +26,9 @@
   aria-hidden="true"
 >
   <span class="points">+{pointsEarned}</span>
+  {#if clearBonus > 0}
+    <span class="clear-bonus">Clear bonus +{clearBonus}</span>
+  {/if}
   {#if cheerWords !== null}
     <span class="cheer-words" lang="zh">{cheerWords}</span>
   {/if}
@@ -51,6 +52,12 @@
   .points {
     opacity: 0;
     animation: float-up 0.9s ease-out;
+  }
+
+  .clear-bonus {
+    font-size: 0.8em;
+    opacity: 0;
+    animation: linger-up var(--cheer-duration) ease-out;
   }
 
   .cheer-words {
@@ -99,6 +106,7 @@
       animation-name: fade;
     }
 
+    .clear-bonus,
     .cheer-words {
       animation-name: linger-fade;
     }
