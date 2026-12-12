@@ -639,7 +639,7 @@
   - Component: Web App
   - Unit tests: describe-colour-game-details: shows `board cleared` for 0 tiles left and the number otherwise, and rejects a category that is not a Colour Game difficulty
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-101: Verify the Colour Game leaderboard and personal bests
+- [x] T-101: Verify the Colour Game leaderboard and personal bests
   - Milestone: M11
   - Component: Web App
   - Unit tests: components/GameLeaderboard.svelte: offers All, Easy, Normal, and Hard for the Colour Game, reloads the table when a preset is picked, and loads a picked player's Colour Game personal bests; components/TopResultsTable.svelte: renders Colour Game results best first with player, score, tiles left or `board cleared`, difficulty, and date; components/PersonalBestsList.svelte: renders Sam's best Colour Game result for Easy, Normal, and Hard in that order with the matching details and dates
