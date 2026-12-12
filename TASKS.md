@@ -649,7 +649,7 @@
   - Component: Game Server
   - Unit tests: routes/high-score-routes: lists Colour Game results best first with earlier finish first, filters to Easy, Normal, or Hard, and rejects a category the Colour Game does not have; routes/high-score-routes: omits a Colour Game result with an extra field, a wrong detail type, or a newer details version before the limit while readable Colour Game results keep their score order; routes/high-score-routes: after a Colour Game ends, returns its one result in that preset's leaderboard and as Sam's personal best for that preset, sorted Easy, Normal, Hard
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-103: Verify broken and reopened Colour Game saves
+- [x] T-103: Verify broken and reopened Colour Game saves
   - Milestone: M11
   - Component: Game Server
   - Unit tests: routes/save-slot-routes: lists a broken Colour Game save as broken with its player and last played time while readable slots keep their summaries, and deletes only that broken save; routes/save-slot-routes: opening a broken Colour Game save returns `500 broken-save` without moving the lock, and reopening a Colour Game save after a pop on another device keeps its board, score, tiles left, and difficulty while the later device holds the lock; routes/move-routes: moving a broken Colour Game save returns `500 broken-save` and leaves the save unchanged
