@@ -1,11 +1,35 @@
 <script lang="ts">
-  import type { PlayScreenProps } from '../browser-game.js';
+  import {
+    DIFFICULTY_PRESETS,
+    parseGameState,
+    type GameState,
+  } from '@local/colour-game';
+  import StatusBar from '../../components/StatusBar.svelte';
+  import type { DetailField, PlayScreenProps } from '../browser-game.js';
+  import { COLOUR_DIFFICULTY_LABELS } from './colour-difficulty-labels.js';
+  import ColourGameBoard from './ColourGameBoard.svelte';
+  import ColourGameLegend from './ColourGameLegend.svelte';
 
   const { storedState }: PlayScreenProps = $props();
+
+  // The shared play page builds a new screen for every load, so the saved state is read once.
+  const gameState: GameState = parseGameState(storedState);
+
+  const statusFields: readonly DetailField[] = [
+    { label: 'Score', value: String(gameState.score) },
+    { label: 'Tiles left', value: String(gameState.tilesLeft) },
+    { label: 'Difficulty', value: COLOUR_DIFFICULTY_LABELS[gameState.difficulty] },
+  ];
+  const coloursInPlay = DIFFICULTY_PRESETS[gameState.difficulty].colours;
 </script>
 
-<!-- Phase 6 placeholder: the saved board, score, tiles left, difficulty, and legend arrive with
-     the Phase 7 implementation. -->
-<div class="colour-play" data-state-present={storedState !== undefined}>
-  <p>Colour Game play screen is not available yet.</p>
+<div class="colour-play stack">
+  <StatusBar fields={statusFields} />
+
+  <ColourGameBoard cells={gameState.cells} />
+
+  <section class="stack">
+    <h2>Colours in play</h2>
+    <ColourGameLegend colours={coloursInPlay} />
+  </section>
 </div>

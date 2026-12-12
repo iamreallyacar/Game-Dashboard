@@ -553,7 +553,7 @@
   - Component: Web App
   - Unit tests: ColourGameBoard.svelte: draws 100 tiles in a 10 by 10 grid with grid lines, each showing its colour symbol and a colour-name tooltip on hover or focus; ColourGameBoard.svelte: gives each tile an accessible name naming its colour, symbol, row, and column, such as `Red filled circle, row 3 column 2`; ColourGameLegend.svelte: lists exactly the colours in play with their symbols and names for Easy, Normal, and Hard
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-85: Show a saved Colour Game board and legend
+- [x] T-85: Show a saved Colour Game board and legend
   - Milestone: M9
   - Component: Web App
   - Unit tests: ColourGamePlayScreen.svelte: reads a saved state and shows its score, tiles left, difficulty, board, and legend without changing or saving it; ColourGamePlayScreen.svelte: offers no undo, shuffle, helper, or move control and calls no save when a tile is clicked; ColourGamePlayScreen.svelte: shows a saved Colour Game on phone and laptop viewports without sideways scrolling
