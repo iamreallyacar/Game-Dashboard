@@ -56,9 +56,7 @@ export function colourStateFromRows(
 ): GameState {
   const cells = colourCellsFromRows(rows);
   return {
-    // Phase 7 widens GameState.cells to allow empty cells. Until then the state is still valid
-    // JSON with nulls, so the M10 tests build it through this one cast.
-    cells: cells as unknown as GameState['cells'],
+    cells,
     score: options.score ?? 0,
     tilesLeft: cells.filter((cell) => cell !== null).length,
     difficulty: options.difficulty ?? 'normal',

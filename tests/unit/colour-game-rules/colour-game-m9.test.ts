@@ -61,7 +61,7 @@ function validState(overrides: Partial<GameState> = {}): GameState {
   };
 }
 
-function hasSideTouchingGroup(cells: readonly ColourId[], width: number): boolean {
+function hasSideTouchingGroup(cells: readonly (ColourId | null)[], width: number): boolean {
   for (let index = 0; index < cells.length; index += 1) {
     const colour = cells[index];
     const row = Math.floor(index / width);

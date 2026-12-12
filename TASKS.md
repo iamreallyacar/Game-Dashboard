@@ -581,7 +581,7 @@
   - Component: Colour Game Rules
   - Unit tests: pop: pops a group of 2 or more tiles, removes exactly that group, awards its points, updates the score and tiles left, and leaves the difficulty and generator state unchanged; pop: adds the clear bonus when the pop ends the game with fewer than 10 tiles, adds none when the game ends with 10 or more tiles, and adds none when the game continues; pop: refuses an empty cell as `empty-cell`, a one-tile group as `isolated-tile`, and an index outside 0 to 99 as `cell-out-of-range`, without changing the state; game-over: reports false while a same-colour pair touches on a side, true when no tiles remain, and true when same-colour tiles meet only diagonally
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-90: Apply the Colour Game pop move and check popped saves
+- [x] T-90: Apply the Colour Game pop move and check popped saves
   - Milestone: M10
   - Component: Colour Game Rules
   - Unit tests: move: applies a pop move through the pop rule and returns the accepted state or the refusal reason, including `cell-out-of-range`; parse-game-state: accepts a valid saved state and a board with empty cells left by a pop, and rejects an unknown field, a board that is not 100 cells, an unknown colour, a cell that is neither a colour nor empty, bad score or tiles left, a tiles-left count that differs from the filled cells, an unknown difficulty, and an invalid random state
