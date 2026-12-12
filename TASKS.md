@@ -576,7 +576,7 @@
   - Component: Colour Game Rules
   - Unit tests: scoring: awards 10, 30, 60, 100, and 450 points for groups of 2, 3, 4, 5, and 10 tiles, and 0 for a group of 0 or 1; scoring: awards 1000, 600, and 100 clear-bonus points when 0, 4, and 9 tiles remain, and no bonus when 10 or more remain; scoring: throws for a negative or fractional group count and a negative, fractional, or above-100 tiles-left value; board: falls remaining tiles in each column to the bottom without changing their top-to-bottom order; board: closes one empty column and several empty columns in the same pop, moves the columns to their right left, pads the right edge, and keeps 100 cells; board: throws for a cell count that is not a whole number of rows and for a width below 1
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-89: Pop Colour Game groups and finish the game
+- [x] T-89: Pop Colour Game groups and finish the game
   - Milestone: M10
   - Component: Colour Game Rules
   - Unit tests: pop: pops a group of 2 or more tiles, removes exactly that group, awards its points, updates the score and tiles left, and leaves the difficulty and generator state unchanged; pop: adds the clear bonus when the pop ends the game with fewer than 10 tiles, adds none when the game ends with 10 or more tiles, and adds none when the game continues; pop: refuses an empty cell as `empty-cell`, a one-tile group as `isolated-tile`, and an index outside 0 to 99 as `cell-out-of-range`, without changing the state; game-over: reports false while a same-colour pair touches on a side, true when no tiles remain, and true when same-colour tiles meet only diagonally

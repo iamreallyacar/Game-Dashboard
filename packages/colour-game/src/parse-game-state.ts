@@ -21,16 +21,16 @@ function fail(message: string): never {
   throw new InvalidGameStateError(`Invalid game state: ${message}`);
 }
 
-function readCells(value: unknown): ColourId[] {
+function readCells(value: unknown): (ColourId | null)[] {
   if (!Array.isArray(value)) {
     fail('cells must be an array');
   }
   if (value.length !== BOARD_CELL_COUNT) {
     fail(`cells must hold exactly ${String(BOARD_CELL_COUNT)} tiles, got ${String(value.length)}`);
   }
-  return value.map((cell: unknown, index): ColourId => {
-    if (!isColourId(cell)) {
-      fail(`cell ${String(index)} must be a known colour`);
+  return value.map((cell: unknown, index): ColourId | null => {
+    if (cell !== null && !isColourId(cell)) {
+      fail(`cell ${String(index)} must be a known colour or empty`);
     }
     return cell;
   });
@@ -55,6 +55,7 @@ export function parseGameState(value: unknown): GameState {
   }
 
   const cells = readCells(record.get('cells'));
+  const filledCellCount = cells.filter((cell) => cell !== null).length;
   const score = record.get('score');
   if (!isWholeNumberAtLeast(score, 0)) {
     fail('score must be a whole number of 0 or more');
@@ -63,8 +64,8 @@ export function parseGameState(value: unknown): GameState {
   if (!isWholeNumberAtLeast(tilesLeft, 0) || tilesLeft > BOARD_CELL_COUNT) {
     fail(`tilesLeft must be a whole number from 0 to ${String(BOARD_CELL_COUNT)}`);
   }
-  if (tilesLeft !== cells.length) {
-    fail(`tilesLeft must equal the ${String(cells.length)} filled tiles`);
+  if (tilesLeft !== filledCellCount) {
+    fail(`tilesLeft must equal the ${String(filledCellCount)} filled tiles`);
   }
   const difficulty = readDifficulty(record.get('difficulty'));
   const randomState = record.get('randomState');

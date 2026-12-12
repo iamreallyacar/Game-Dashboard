@@ -4,8 +4,8 @@ import type { DifficultyId } from './difficulty.js';
 
 /** The full state of one Colour Game. It holds only plain JSON values. */
 export interface GameState {
-  // Phase 7 widens this to `readonly (ColourId | null)[]` so a popped board can hold empty cells.
-  readonly cells: readonly ColourId[];
+  // A popped tile leaves an empty cell behind, so a saved board can hold nulls.
+  readonly cells: readonly (ColourId | null)[];
   readonly score: number;
   readonly tilesLeft: number;
   readonly difficulty: DifficultyId;
