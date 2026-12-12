@@ -2,8 +2,8 @@
 
 ## STATUS
 
-- Current phase: Phase 7 (Implementation)
-- Active milestone: M10
+- Current phase: Phase 5 (Module design)
+- Active milestone: M11
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
   - Phase 1 (Requirements): 2026-12-03
@@ -48,6 +48,7 @@
   - Phase 7 (Implementation, M9): 2026-12-12
   - Phase 5 (Module design, M10): 2026-12-12
   - Phase 6 (Tests, M10): 2026-12-12
+  - Phase 7 (Implementation, M10): 2026-12-12
 
 ## MILESTONES
 
@@ -130,8 +131,8 @@
 
 ## HANDOVER
 
-- Stopped at: Phase 6 (Tests) for M10 was approved on 2026-12-12. The M10 tests cover tasks T-87 to T-96 and passed the testing-reviewer on round 3. The run is the expected brownfield split: 1,185 Vitest tests with 1,135 passed and 50 expected-red failed, and 312 Playwright runs with 278 passed and 34 expected-red failed. M1 to M9 and tasks T-1 to T-86 remain complete.
-- Next step: Phase 7 (Implementation) for M10. Load the implementation skill, implement tasks T-87 to T-96, run the full test suite and a fresh implementation-reviewer, and stop for approval.
+- Stopped at: Phase 7 (Implementation) for M10 was approved on 2026-12-12. Tasks T-87 to T-96 are complete, and the implementation-reviewer passed on round 2. Build, typecheck, lint, format:check, all 1,185 Vitest tests, and all 312 Playwright runs pass. M1 to M9 and tasks T-1 to T-86 remain complete.
+- Next step: Phase 5 (Module design) for M11. Load the module-design skill, design the modules for M11, run the module-design-reviewer, and stop for approval.
 - Outstanding follow-up: The M7 hygiene item to remove the undocumented `data-preview-handler` and `data-choose-handler` debug attributes in `apps/web/src/games/block-game/BlockGameBoard.svelte` remains outstanding.
 
 ## TASK LIST
