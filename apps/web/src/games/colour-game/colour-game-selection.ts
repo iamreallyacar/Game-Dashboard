@@ -1,4 +1,11 @@
-import type { CellIndex, GameState, ColourGameMove, TileGroup } from '@local/colour-game';
+import {
+  findTileGroup,
+  groupPoints,
+  type CellIndex,
+  type ColourGameMove,
+  type GameState,
+  type TileGroup,
+} from '@local/colour-game';
 
 /** What one tile selection did to the pending group. */
 export type SelectionOutcome =
@@ -18,7 +25,18 @@ export function selectTile(
   selectedGroup: readonly CellIndex[] | null,
   index: CellIndex,
 ): SelectionOutcome {
-  throw new Error(
-    `selectTile is not implemented yet for cell ${String(index)} of ${String(state.cells.length)} cells with ${String(selectedGroup?.length ?? 0)} selected`,
-  );
+  // findTileGroup also rejects an index the board cannot have, so a bad index never pops.
+  const group = findTileGroup(state.cells, index);
+  if (group === null) {
+    return { kind: 'cleared' };
+  }
+  if (group.indexes.length < 2) {
+    return { kind: 'refused', reason: 'isolated-tile', index };
+  }
+
+  const points = groupPoints(group.indexes.length);
+  if (selectedGroup !== null && selectedGroup.includes(index)) {
+    return { kind: 'popped', group, points, move: { type: 'pop', index } };
+  }
+  return { kind: 'highlighted', group, points };
 }

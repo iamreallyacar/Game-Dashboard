@@ -596,7 +596,7 @@
   - Component: Game Server
   - Unit tests: routes/move-routes: applies a Colour Game pop once, stores the fallen board with its new score and tiles left, and answers a game that continues with `gameOver: false`; routes/move-routes: a Colour Game pop that ends the game records exactly one result under the difficulty with the clear bonus, frees the slot, and answers with the result; routes/move-routes: refuses a Colour Game empty cell as `empty-cell`, an isolated tile as `isolated-tile`, and an index outside 0 to 99 as `cell-out-of-range` with the save unchanged, and refuses an unknown move field or a non-whole-number index as `invalid-move`; routes/save-slot-routes: reopening a Colour Game save after a pop returns the fallen board, updated score, updated tiles left, and the same difficulty
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-93: Turn Colour Game tile selections into groups and pops
+- [x] T-93: Turn Colour Game tile selections into groups and pops
   - Milestone: M10
   - Component: Web App
   - Unit tests: colour-game-selection: a first selection of a tile in a group of 2 or more highlights the whole side-connected group and previews its tile count and points without a move; colour-game-selection: a second selection of any tile in the highlighted group returns a pop move at the selected index; colour-game-selection: selecting another valid group moves the highlight, an empty cell clears the preview, an isolated or diagonal-only tile is refused, and an out-of-range index throws; colour-game-sounds: maps a valid selection, a pop, and a refused selection to their sounds, uses the existing `WOOD_KNOCK_SOUND` clip for a pop, preloads every clip, and yields no cheer words for a pop of 2 to 4 tiles
