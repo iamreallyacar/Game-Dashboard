@@ -533,7 +533,7 @@
   - Component: Game Server
   - Unit tests: games/colour-game: declares `colour-game` with categories `easy`, `normal`, and `hard`, requires a known `difficulty` option, refuses an unknown difficulty as `invalid-options`, creates a 100-tile board with score 0 and 100 tiles left, and summarizes it with exactly `tilesLeft`; games/colour-game: refuses every move as `invalid-move` because the Colour Game has no move in M9, and reports a broken stored state as `broken-save`; games/create-game-registry: registers `number-game`, `block-game`, and `colour-game` in one unified saved-game registry
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-81: Serve Colour Game slots, starts, opens, and deletes
+- [x] T-81: Serve Colour Game slots, starts, opens, and deletes
   - Milestone: M9
   - Component: Game Server
   - Unit tests: routes/save-slot-routes: starts a Colour Game in an empty slot for a shared player on Easy, Normal, or Hard with this device as holder and returns a 100-tile board with score 0 and 100 tiles left; routes/save-slot-routes: lists a readable Colour Game slot with player, score, exactly `tilesLeft`, the difficulty category, and last played time, opens the same save on another device with the same board, score, tiles left, and difficulty while moving the lock, and deletes only that save
