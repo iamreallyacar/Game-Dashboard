@@ -644,7 +644,7 @@
   - Component: Web App
   - Unit tests: components/GameLeaderboard.svelte: offers All, Easy, Normal, and Hard for the Colour Game, reloads the table when a preset is picked, and loads a picked player's Colour Game personal bests; components/TopResultsTable.svelte: renders Colour Game results best first with player, score, tiles left or `board cleared`, difficulty, and date; components/PersonalBestsList.svelte: renders Sam's best Colour Game result for Easy, Normal, and Hard in that order with the matching details and dates
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-102: Verify the Colour Game leaderboard and personal best routes
+- [x] T-102: Verify the Colour Game leaderboard and personal best routes
   - Milestone: M11
   - Component: Game Server
   - Unit tests: routes/high-score-routes: lists Colour Game results best first with earlier finish first, filters to Easy, Normal, or Hard, and rejects a category the Colour Game does not have; routes/high-score-routes: omits a Colour Game result with an extra field, a wrong detail type, or a newer details version before the limit while readable Colour Game results keep their score order; routes/high-score-routes: after a Colour Game ends, returns its one result in that preset's leaderboard and as Sam's personal best for that preset, sorted Easy, Normal, Hard
