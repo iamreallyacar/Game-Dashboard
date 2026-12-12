@@ -13,10 +13,10 @@ A player can see every game on one dashboard and move between the dashboard and 
 
 Acceptance criteria:
 
-- REQ-1.1: Given the dashboard is open, when it appears, then the Number Game and the Block Game are each listed with a name and a description.
-- REQ-1.2: Given the dashboard lists the Number Game, when the player selects it, then the Number Game page opens.
-- REQ-1.3: Given either game page is open, when the player chooses the way back to the dashboard, then the dashboard opens with both games listed.
-- REQ-1.4: Given a phone held upright and a laptop computer, when the player opens the Number Game and the Block Game on both, then each game can be played with a finger on the phone and with a mouse on the laptop, and no part of either page needs sideways scrolling.
+- REQ-1.1: Given the dashboard is open, when it appears, then the Number Game, the Block Game, and the Colour Game are each listed with a name and a description.
+- REQ-1.2: Given the dashboard lists the Number Game, the Block Game, and the Colour Game, when the player selects any one of them, then that game's page opens.
+- REQ-1.3: Given any game page is open, when the player chooses the way back to the dashboard, then the dashboard opens with all three games listed.
+- REQ-1.4: Given a phone held upright and a laptop computer, when the player opens the Number Game, the Block Game, and the Colour Game on both, then each game can be played with a finger on the phone and with a mouse on the laptop, and no part of any page needs sideways scrolling.
 
 ### REQ-2: Create and share player IDs without passwords
 
@@ -24,7 +24,7 @@ A player can create an identity by typing a name so that every game and every de
 
 Acceptance criteria:
 
-- REQ-2.1: Given no player ID named Sam exists, when a player types Sam and confirms, then a player ID named Sam is created and can be chosen for both the Number Game and the Block Game.
+- REQ-2.1: Given no player ID named Sam exists, when a player types Sam and confirms, then a player ID named Sam is created and can be chosen for the Number Game, the Block Game, and the Colour Game.
 - REQ-2.2: Given a player ID named Sam exists, when someone tries to create sam instead, then the name is refused as already in use and no second player ID is created.
 - REQ-2.3: Given a player ID named Élodie exists, when someone tries to create élodie, then the name is refused as already in use.
 - REQ-2.4: Given player ID Sam exists, when a player on a second device opens the player list, then Sam appears and can be picked without a password.
@@ -36,12 +36,14 @@ A player can see which save slots are free or in use and start a new game in a f
 Acceptance criteria:
 
 - REQ-3.1: Given the Number Game page is open with slot 1 used by Sam and slot 2 empty, when the page appears, then slot 1 shows Sam, its score, stage, difficulty, and when it was last played, and slot 2 is shown as empty.
-- REQ-3.2: Given either game page is open, when it appears, then its leaderboard and its save slot list are shown together without a separate menu between them.
-- REQ-3.3: Given slot 2 is empty, when the player selects it, then the page asks for a player ID and, for the Number Game, a difficulty.
+- REQ-3.2: Given any game page is open, when it appears, then its leaderboard and its save slot list are shown together without a separate menu between them.
+- REQ-3.3: Given slot 2 is empty, when the player selects it, then the page asks for a player ID and, for the Number Game or the Colour Game, a difficulty.
 - REQ-3.4: Given the choices are shown for slot 2, when the player picks Sam and the Easy preset and confirms, then a new Number Game starts in slot 2 with Sam as its player and the Easy preset as its difficulty.
 - REQ-3.5: Given the new game choices are shown and Alex does not exist, when the player types Alex and confirms, then Alex is created and picked for the new game.
 - REQ-3.6: Given an empty Block Game slot, when the player selects it and picks Sam, then a new Block Game starts in that slot with Sam as its player.
-- REQ-3.7: Given a new installation, when either game page appears, then 10 save slots are listed.
+- REQ-3.7: Given a new installation, when any game page appears, then 10 save slots are listed.
+- REQ-3.8: Given the Colour Game page is open with slot 1 used by Sam at 1450 points with 37 tiles left on the Normal preset and slot 2 empty, when the page appears, then slot 1 shows Sam, 1450 points, 37 tiles left, the Normal preset, and when it was last played, and slot 2 is shown as empty.
+- REQ-3.9: Given an empty Colour Game slot, when the player selects it, picks Sam and the Hard preset, and confirms, then a new Colour Game starts in that slot with Sam as its player and the Hard preset as its difficulty.
 
 ### REQ-4: Continue a saved game on any device
 
@@ -53,6 +55,7 @@ Acceptance criteria:
 - REQ-4.2: Given slot 1 is open on a phone and its latest move is saved, when the same slot is opened on a laptop, then the laptop shows the game with that move included.
 - REQ-4.3: Given slot 1 belongs to Sam, when a different player opens it, then the game opens and still shows Sam as its player.
 - REQ-4.4: Given a used Block Game slot, when it is opened, then it shows the player ID, score, lines cleared, and when it was last played, and the game continues exactly where it stopped.
+- REQ-4.5: Given slot 1 holds a Colour Game for Sam on the Normal preset with 1450 points, 37 tiles left, and a red tile at row 1 column 1, when a player opens slot 1 on a laptop, then the game continues with the red tile at row 1 column 1, 1450 points, 37 tiles left, and the Normal preset.
 
 ### REQ-5: Save automatically and report failures
 
@@ -64,6 +67,7 @@ Acceptance criteria:
 - REQ-5.2: Given a Block Game in slot 2 is open, when the player places a shape, then the board, score, and hand are saved without the player choosing a save action.
 - REQ-5.3: Given the shared saves cannot be reached, when the player makes a move, then the game says the move could not be saved, keeps the game open, and tries to save again without the player asking.
 - REQ-5.4: Given a save failed and a later retry succeeds, when the retry completes, then the failure message is removed and the game shows that saving works again.
+- REQ-5.5: Given a Colour Game in slot 1 is open, when the player pops a group of 3 tiles, then the board after the pop, the score, the tiles left, and the Normal preset are saved without the player choosing a save action.
 
 ### REQ-6: Hand a save to the device that opened it most recently
 
@@ -110,6 +114,11 @@ Acceptance criteria:
 - REQ-9.4: Given the Block Game page is open, when its leaderboard appears, then results show the player ID, score, lines cleared, and date, and all Block Game results share one category.
 - REQ-9.5: Given a Number Game ends for Sam at stage 6 with 840 points on the Normal preset, when the result is recorded, then exactly one Number Game result lists Sam, 840 points, stage 6, the Normal preset, and the date.
 - REQ-9.6: Given a Block Game ends for Sam with 420 points and 17 lines, when the result is recorded, then exactly one Block Game result lists Sam, 420 points, 17 lines, and the date.
+- REQ-9.7: Given the Colour Game page is open, when its leaderboard appears, then it shows results from highest score to lowest, each with the player ID, score, tiles left or the words board cleared, difficulty preset, and date.
+- REQ-9.8: Given the Colour Game leaderboard holds results for the Easy, Normal, and Hard presets, when the player filters to the Hard preset, then only Hard preset results remain and the highest Hard score is first.
+- REQ-9.9: Given the Colour Game leaderboard is shown, when the player picks Sam, then Sam's best score for the Easy, Normal, and Hard presets is shown.
+- REQ-9.10: Given a Colour Game ends for Sam with 2860 points, 4 tiles left, and the Normal preset, when the result is recorded, then exactly one Colour Game result lists Sam, 2860 points, 4 tiles left, the Normal preset, and the date.
+- REQ-9.11: Given a Colour Game ends with 0 tiles left, when its leaderboard row appears, then the tiles field says board cleared.
 
 ### REQ-10: Play the Number Game board and make matches
 
@@ -303,9 +312,81 @@ Acceptance criteria:
 - REQ-22.6: Given a Number Game is in progress, when its actions appear, then below Add Numbers the text "(resets each stage)" appears, below Reshuffle the text "(once per round)" appears, and below Hint on the Easy and Normal presets the text "(resets each stage)" appears, while the Hard preset shows no Hint and no Hint note.
 - REQ-22.7: Given a Number Game is in progress with a pair in line of sight and Reshuffle unused, when the player uses Reshuffle, then the numbers are rearranged as in REQ-22.1, no pair clears, and Reshuffle shows no uses left.
 
+### REQ-23: Play the Colour Game board and choose a difficulty
+
+A player can play a Colour Game on a board of coloured tiles with a difficulty preset they choose so that the challenge matches how much they want to think.
+
+Acceptance criteria:
+
+- REQ-23.1: Given a new Colour Game starts on the Easy, Normal, or Hard preset, when the board appears, then it has 10 columns and 10 rows, every cell holds one tile, grid lines separate every row and column, and the board keeps that size for the whole game.
+- REQ-23.2: Given the difficulty choices for a new Colour Game, when they appear, then the Easy, Normal, and Hard presets are offered, using 3, 4, and 5 colours.
+- REQ-23.3: Given a new Colour Game starts on any preset, when the board appears, then at least one connected group of 2 or more tiles of the same colour exists.
+- REQ-23.4: Given the Easy, Normal, and Hard presets use 3, 4, and 5 colours, when each board appears, then each colour has its own symbol and its own colour name, no two colours share a symbol or a colour name, and every tile of the same colour shows the same symbol and colour name.
+- REQ-23.5: Given a Colour Game is in progress, when the player looks for an undo, shuffle, or helper action, then no such action is offered.
+
+### REQ-24: Select and pop connected groups with two selections
+
+A player can select a connected group of matching tiles and pop it with a second selection so that clearing groups stays deliberate and a mistaken selection never costs a move. Two tiles are connected only when they touch on a side, so diagonal tiles do not connect.
+
+Acceptance criteria:
+
+- REQ-24.1: Given row 3 columns 2 and 3 hold red tiles and no other red tile touches either on a side, when the player selects row 3 column 2, then both red tiles are highlighted, the group is shown as 2 tiles worth 10 points, no tile pops, and nothing is saved yet.
+- REQ-24.2: Given row 3 columns 2 and 3 hold red tiles highlighted as a group of 2 worth 10 points, when the player selects row 3 column 3, then both tiles pop and the score rises by 10.
+- REQ-24.3: Given row 1 columns 1 to 4 hold blue tiles highlighted as a group worth 60 points and row 7 columns 1 to 3 hold green tiles, when the player selects row 7 column 2, then the blue highlight clears, the green group is highlighted as 3 tiles worth 30 points, and no tile pops.
+- REQ-24.4: Given row 5 column 5 holds a yellow tile with no yellow tile in the four cells beside it and a green group is highlighted elsewhere, when the player selects the yellow tile, then no tile pops, the green highlight clears, and the yellow tile and board flash or shake.
+- REQ-24.5: Given a group is highlighted, when the player selects an empty cell, then the highlight and points preview clear and no tile pops.
+- REQ-24.6: Given row 4 column 4 and row 5 column 5 hold red tiles and no other red tile touches either, when the player selects row 4 column 4, then the two diagonal red tiles are not treated as a group, no tile pops, and the tile and board flash or shake.
+- REQ-24.7: Given a player using a finger on a phone, a mouse on a laptop, a keyboard, or assistive technology, when the player selects a group of 2 or more tiles and then selects it again, then the group highlights on the first selection and pops on the second.
+
+### REQ-25: Let tiles fall and close empty columns
+
+A player can see the board settle after a pop so that the remaining tiles stay in a predictable order and empty columns do not waste space.
+
+Acceptance criteria:
+
+- REQ-25.1: Given column 2 holds a red tile at row 7, a blue tile at row 8, a blue tile at row 9, and a red tile at row 10, with rows 1 to 6 of column 2 empty, when the two blue tiles pop, then the red tile from row 7 comes to rest at row 9, the red tile from row 10 stays at row 10, and rows 1 to 8 of column 2 are empty.
+- REQ-25.2: Given column 3 becomes completely empty after a pop and columns 4 to 10 each hold at least one tile, when the pop completes, then the tiles from column 4 move to column 3, the tiles from columns 5 to 10 each move one column left, and column 10 is empty.
+- REQ-25.3: Given columns 3 and 6 become completely empty in the same pop, when the pop completes, then the tiles from columns 4 and 5 move to columns 3 and 4, the tiles from columns 7 to 10 move to columns 5 to 8, and columns 9 and 10 are empty.
+
+### REQ-26: Score pops and finish a Colour Game
+
+A player can earn points for each pop, watch their tiles left, and see a finished game's score and bonus so that every game ends with a result they can compare.
+
+Acceptance criteria:
+
+- REQ-26.1: Given a Colour Game at 0 points, when a group of 2 tiles pops, then the score becomes 10.
+- REQ-26.2: Given a Colour Game at 10 points, when a group of 3 tiles pops, then the score becomes 40.
+- REQ-26.3: Given a Colour Game at 40 points, when a group of 4 tiles pops, then the score becomes 100.
+- REQ-26.4: Given a Colour Game at 100 points, when a group of 5 tiles pops, then the score becomes 200.
+- REQ-26.5: Given a Colour Game at 200 points, when a group of 10 tiles pops, then the score becomes 650.
+- REQ-26.6: Given a Colour Game is in progress, when the player looks at the screen, then the score, tiles left, and difficulty preset are visible.
+- REQ-26.7: Given a pop leaves a board with 0 tiles or with no two tiles of the same colour touching side by side, when the pop completes, then the game ends.
+- REQ-26.8: Given a game ends with 4 tiles left on a score of 500, when the bonus is awarded, then 600 is added, the final score is 1100, and the game-over view shows 4 tiles left and a clear bonus of 600.
+- REQ-26.9: Given a game ends with 0 tiles left, when the bonus is awarded, then 1000 is added and the game-over view says the board was cleared.
+- REQ-26.10: Given a game ends with 12 tiles left on a score of 900, when the result appears, then no clear bonus is added and the final score is 900.
+- REQ-26.11: Given a Colour Game ends for Sam on the Normal preset, when the game-over view appears, then it shows the final score and tiles left or board cleared, records exactly one result under the Normal preset, leaves its save slot empty, and offers a new game or the dashboard.
+- REQ-26.12: Given a Colour Game is in progress, when the player leaves the page, then the game stays in its slot and can be continued later.
+
+### REQ-27: Show Colour Game feedback and sounds
+
+A player can see and hear what each Colour Game selection and pop did so that they know their points and when a move was refused or a game ended.
+
+Acceptance criteria:
+
+- REQ-27.1: Given a group of 3 tiles pops for 30 points, when the pop completes, then +30 floats up from the popped group.
+- REQ-27.2: Given the device is set to reduce motion, when a group of 3 tiles pops, then the popped tiles keep a static highlight, the +30 stays visible, and the game stays playable.
+- REQ-27.3: Given sound is on, when the player selects a tile in a valid group, then a selection sound plays.
+- REQ-27.4: Given sound is on, when a group of 3 tiles pops, then a pop sound plays and no Chinese cheer plays.
+- REQ-27.5: Given sound is on, when a group of 5 tiles pops for 100 points, then a Chinese cheer plays and its Chinese words appear beside +100.
+- REQ-27.6: Given sound is muted, when a group of 5 tiles pops, then no cheer plays, no Chinese words appear, and +100 still appears.
+- REQ-27.7: Given sound is on, when the player selects an isolated tile, then a wrong-move sound plays.
+- REQ-27.8: Given sound is on, when a pop leaves 6 tiles, ends the game, and earns a clear bonus of 400, then a Chinese cheer plays over a run of bells.
+- REQ-27.9: Given sound is on, when a pop leaves 14 tiles and ends the game, then a comic Chinese groan plays alone with no pop sound and no cheer.
+
 ## BACKLOG
 
 - Adding more games to the dashboard.
+- Undo, shuffle, and helper actions in the Colour Game.
 - Custom Number Game difficulty presets where the player sets each value.
 - Undo for a Number Game match.
 - Deleting player IDs.

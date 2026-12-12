@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- Current phase: Phase 1 (Requirements, Colour Game)
+- Current phase: Phase 2 (System design, Colour Game)
 - Active milestone: None
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
@@ -39,6 +39,7 @@
   - Phase 6 (Tests, M8): 2026-12-11
   - Phase 7 (Implementation, M8): 2026-12-11
   - Phase 0 (Brief, Colour Game): 2026-12-12
+  - Phase 1 (Requirements, Colour Game): 2026-12-12
 
 ## MILESTONES
 
