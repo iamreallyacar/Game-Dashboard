@@ -77,9 +77,7 @@ describe('pop', () => {
     expect(result.state.difficulty).toBe('hard');
     expect(result.state.randomState).toBe(state.randomState);
     expect(result.state.cells).toHaveLength(100);
-    expect(
-      (result.state.cells as readonly (ColourId | null)[]).filter((cell) => cell === null),
-    ).toHaveLength(2);
+    expect(result.state.cells.filter((cell) => cell === null)).toHaveLength(2);
     for (const colour of ['red', 'blue', 'green', 'yellow', 'purple'] as const) {
       const removed = colour === 'red' ? 2 : 0;
       expect(countColour(result.state, colour), colour).toBe(countColour(state, colour) - removed);

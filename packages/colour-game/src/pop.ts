@@ -31,7 +31,7 @@ export function applyPop(state: GameState, index: CellIndex): PopResult {
     return { accepted: false, reason: 'isolated-tile' };
   }
 
-  const remaining: (GameState['cells'][number])[] = [...state.cells];
+  const remaining: GameState['cells'][number][] = [...state.cells];
   for (const poppedIndex of group.indexes) {
     remaining[poppedIndex] = null;
   }

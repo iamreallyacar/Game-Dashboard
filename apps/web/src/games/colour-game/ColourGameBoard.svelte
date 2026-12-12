@@ -40,9 +40,7 @@
       return false;
     }
     return popEffects.some((effect) =>
-      effect.poppedCells.some(
-        (cell) => cell.row * BOARD_WIDTH + cell.column === index,
-      ),
+      effect.poppedCells.some((cell) => cell.row * BOARD_WIDTH + cell.column === index),
     );
   }
 
@@ -64,7 +62,7 @@
     {@const selected = selectedGroup.includes(index)}
     <button
       type="button"
-      class={`tile${colour === null ? ' empty' : ` colour-${colourId}`}`}
+      class={`tile${colour === null ? ' empty' : ` colour-${colour.id}`}`}
       class:selected
       class:rejected={refusedIndex === index}
       class:static-highlight={isPopped(index)}
@@ -73,10 +71,14 @@
       aria-pressed={selected ? 'true' : 'false'}
       aria-label={colour === null
         ? describeCell(index)
-        : `${colour.name} ${colour.symbolLabel}, row ${row} column ${column}`}
+        : `${colour.name} ${colour.symbolLabel}, row ${String(row)} column ${String(column)}`}
       disabled={gameOver}
-      onclick={() => onSelect(index)}
-      onkeydown={(event) => handleKeyDown(event, index)}
+      onclick={() => {
+        onSelect(index);
+      }}
+      onkeydown={(event) => {
+        handleKeyDown(event, index);
+      }}
     >
       {#if colour !== null}
         <span aria-hidden="true">{colour.symbol}</span>
@@ -88,7 +90,7 @@
       class="pop-points"
       style:--row={effect.pointsAt.row}
       style:--column={effect.pointsAt.column}
-      aria-hidden="true">+{effect.pointsEarned}</span
+      aria-hidden="true">{`+${String(effect.pointsEarned)}`}</span
     >
   {/each}
 </div>

@@ -35,7 +35,7 @@ export function selectTile(
   }
 
   const points = groupPoints(group.indexes.length);
-  if (selectedGroup !== null && selectedGroup.includes(index)) {
+  if (selectedGroup?.includes(index) === true) {
     return { kind: 'popped', group, points, move: { type: 'pop', index } };
   }
   return { kind: 'highlighted', group, points };
