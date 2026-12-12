@@ -12,7 +12,7 @@ Component: Stored Value Checks in `ARCHITECTURE.md`
 ### readStoredFields
 
 Signature: `readStoredFields(value: unknown): Map<string, unknown> | null`
-Serves: CON-8, CON-9, SYS-8, SYS-28, SYS-29, SYS-30
+Serves: CON-8, CON-9, CON-16, SYS-8, SYS-28, SYS-29, SYS-30
 Uses: None
 Does: Returns the own enumerable fields of a stored JSON object as a map, or `null` when the value is not a plain object.
 Edge cases:
@@ -29,7 +29,7 @@ Errors:
 ### findUnknownField
 
 Signature: `findUnknownField(fields: ReadonlyMap<string, unknown>, knownNames: readonly string[]): string | null`
-Serves: CON-8, CON-9, SYS-8, SYS-30
+Serves: CON-8, CON-9, CON-16, SYS-8, SYS-30
 Uses: None
 Does: Returns the first stored field name that is not in `knownNames`, or `null` when every field is known.
 Edge cases:
@@ -45,7 +45,7 @@ Errors:
 ### isWholeNumberAtLeast
 
 Signature: `isWholeNumberAtLeast(value: unknown, minimum: number): value is number`
-Serves: CON-8, CON-9, SYS-8, SYS-28, SYS-29, SYS-30
+Serves: CON-8, CON-9, CON-16, SYS-8, SYS-28, SYS-29, SYS-30
 Uses: None
 Does: Reports whether `value` is a safe integer greater than or equal to `minimum` and narrows its type to `number`.
 Edge cases:

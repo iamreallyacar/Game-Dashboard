@@ -12,7 +12,7 @@ Component: Web App in `ARCHITECTURE.md`
 - `saving/move-sync`: Sends one open game's moves to the server in order, retries failures on the documented schedule, and reports save status. Public.
 - `games/browser-game`: Defines the unified `BrowserGame` registration interface shared across the dashboard and game pages, including category labels, detail formatting, and lazy loaders. Public.
 - `games/browser-game-registry`: Stores registered browser games in order, finds them by ID, and rejects duplicate IDs. Public.
-- `games/create-browser-game-registry`: Builds the browser game registry containing both the Number Game and the Block Game. Public.
+- `games/create-browser-game-registry`: Builds the browser game registry containing the Number Game, Block Game, and Colour Game. Public.
 - `games/number-game/number-game-module`: Exports the Number Game registration metadata, difficulty category labels, detail formatter, and lazy loaders. Private.
 - `games/number-game/describe-number-game-details`: Formats a Number Game summary's stage and difficulty for a slot or result. Private.
 - `games/number-game/NumberGameOptionsForm.svelte`: Collects the difficulty for a new Number Game and submits it to the new-game setup. Public.
@@ -55,6 +55,13 @@ Component: Web App in `ARCHITECTURE.md`
 - `games/block-game/drop-target`: Turns pointer positions and board measurements into a snapped drop target and a grabbed-shape offset. Private.
 - `games/block-game/placement-preview`: Builds the landing and line-clear preview for one drop or destination. Private.
 - `games/block-game/placement-refusal-messages`: Holds the readable message for each Block Game placement refusal. Private.
+- `games/colour-game/colour-game-module`: Exports the Colour Game registration metadata, difficulty category labels, detail formatter, and lazy loaders. Private.
+- `games/colour-game/describe-colour-game-details`: Formats a Colour Game summary's tiles left and difficulty for a slot or result. Private.
+- `games/colour-game/colour-difficulty-labels`: Holds the display label for each Colour Game difficulty. Private.
+- `games/colour-game/ColourGameOptionsForm.svelte`: Collects the difficulty for a new Colour Game and submits it to the new-game setup. Public.
+- `games/colour-game/ColourGamePlayScreen.svelte`: Reads one saved Colour Game, shows its score, tiles left, difficulty, board, and colour legend, and offers no action controls. Public.
+- `games/colour-game/ColourGameBoard.svelte`: Draws the fixed 10 by 10 tile board with grid lines, symbols, colour-name tooltips, and row-and-column accessible names. Private.
+- `games/colour-game/ColourGameLegend.svelte`: Lists each colour in play with its symbol and colour name. Private.
 - `App.svelte`: Renders the site header with the dashboard title link and the mute control, resolves the active page from the router and registry, and wraps page rendering in an error boundary. Public.
 - `pages/DashboardPage.svelte`: Renders the list of registered games with each game's name, description, and link to its game page. Public.
 - `pages/GamePage.svelte`: Combines the game heading, leaderboard, save slots, and new-game setup, and navigates to the play page when a save starts or continues. Public.
@@ -81,6 +88,8 @@ Component: Web App in `ARCHITECTURE.md`
 M7 changes `BlockGameSlots.svelte`, `BlockGamePlayScreen.svelte`, `NumberGamePlayScreen.svelte`, `MoveSync`, `PlayPage.svelte`, and `SoundPlayer`; `tap-wobble` is new. The slot press, off-board release, retried final move, open request sequence, and mute behavior below replace only the listed M4 and M5 edge cases and keep every other behavior in this document.
 
 M8 changes `NumberGamePlayScreen.svelte`, `NumberGameActionBar.svelte`, and `number-game-sounds.ts`; `remaining-action-suggestion` is new. The Reshuffle behavior below adds to the existing Number Game screen and action bar and keeps every other behavior in this document.
+
+M9 adds the `games/colour-game` modules and registers the Colour Game in `create-browser-game-registry`. It also passes each save or result category to `describeDetails` so a Colour Game slot can show its difficulty without storing a second detail field. The Colour Game screen offers no undo, shuffle, helper, or move control in this milestone.
 
 ## PUBLIC INTERFACE
 
@@ -479,13 +488,13 @@ Errors:
 ### createBrowserGameRegistry
 
 Signature: `createBrowserGameRegistry(): BrowserGameRegistry<BrowserGame>`
-Serves: SYS-1, SYS-3, SYS-9, SYS-25
+Serves: SYS-1, SYS-3, SYS-9, SYS-25, SYS-42
 Uses: None
-Does: Creates the unified browser game registry populated with the Number Game and the Block Game, including their categories and detail formatters.
+Does: Creates the unified browser game registry populated with the Number Game, the Block Game, and the Colour Game, including their categories and detail formatters.
 Edge cases:
 
-- Called on app startup -> registers `number-game` first and `block-game` second
-- Number Game -> categories Easy, Normal, Hard; Block Game -> the single category All games
+- Called on app startup -> registers `number-game` first, `block-game` second, and `colour-game` third
+- Number Game -> categories Easy, Normal, Hard; Block Game -> the single category All games; Colour Game -> categories Easy, Normal, Hard
 
 Errors:
 
@@ -582,7 +591,7 @@ Errors:
 
 Signature: `Component<{ readonly game: SavedBrowserGame; readonly slotNumber: number; readonly saveId: string }>` (Svelte component `PlayPage.svelte`)
 Serves: SYS-1, SYS-4, SYS-5, SYS-6, SYS-7, SYS-25, SYS-29, SYS-36
-Uses: CON-1 (`openSave`, `sendMove`), CON-2 or CON-3 (through the game's play screen)
+Uses: CON-1 (`openSave`, `sendMove`), CON-2, CON-3, or CON-14 (through the game's play screen)
 Does: Opens the named save and the game's lazy play screen together, builds a `MoveSync` from the returned move count, passes every accepted move to the queue, and shows the save status banner above the screen.
 Edge cases:
 
@@ -1168,6 +1177,72 @@ Errors:
 
 - None
 
+### ColourGameOptionsForm
+
+Signature: `Component<NewGameOptionsFormProps>` (Svelte component `ColourGameOptionsForm.svelte`)
+Serves: SYS-3, SYS-42
+Uses: CON-14 (`DIFFICULTY_IDS`, `DIFFICULTY_PRESETS`, `COLOUR_DEFINITIONS`)
+Does: Offers Easy, Normal, and Hard with each preset's colour count and colour names, chooses Normal first, and submits the chosen difficulty to the new-game setup.
+Edge cases:
+
+- Opened for a new game -> Normal is chosen first
+- Easy, Normal, or Hard chosen -> the form shows that preset's 3, 4, or 5 colours by name
+- Submitted -> calls `onSubmit({ difficulty })` with the chosen difficulty
+
+Errors:
+
+- None -> the server checks the start request options and returns `invalid-options` for an unknown difficulty
+
+### ColourGamePlayScreen
+
+Signature: `Component<PlayScreenProps>` (Svelte component `ColourGamePlayScreen.svelte`)
+Serves: SYS-1, SYS-4, SYS-36, SYS-42
+Uses: CON-14 (`parseGameState`, `BOARD_WIDTH`, `DIFFICULTY_PRESETS`, `COLOUR_DEFINITIONS`), `StatusBar`, `ColourGameBoard`, `ColourGameLegend`
+Does: Reads the opened Colour Game state and shows the score, tiles left, difficulty, the fixed 10 by 10 board, and the legend for the colours in play.
+Edge cases:
+
+- Valid opened state -> shows the saved board, score, tiles left, and difficulty without changing them
+- Easy, Normal, or Hard -> the legend lists exactly that preset's colours
+- No move exists in M9 -> the screen offers no undo, shuffle, helper, or move control and never calls `saveMove`
+- Phone portrait (360 by 640) and laptop (1280 by 800) viewports -> the board fits the viewport width without sideways scrolling
+
+Errors:
+
+- Stored state fails the game check -> `parseGameState` throws and the error reaches the page error boundary
+
+### ColourGameBoard
+
+Signature: `Component<{ readonly cells: readonly ColourId[] }>` (Svelte component `ColourGameBoard.svelte`)
+Serves: SYS-36, SYS-42
+Uses: CON-14 (`BOARD_WIDTH`, `rowOf`, `columnOf`, `COLOUR_DEFINITIONS`)
+Does: Draws the fixed 10 by 10 grid with grid lines between every row and column, one tile per cell showing its colour symbol, a colour-name tooltip on hover or focus, and an accessible name naming its colour, symbol, row, and column.
+Edge cases:
+
+- Tile at row 3 column 2 -> accessible name `Red filled circle, row 3 column 2` and the colour name `Red` as its tooltip
+- Every cell filled -> 100 focusable tiles in reading order
+- Hovered or focused tile -> its colour name is shown
+- Phone portrait and laptop viewports -> the grid fits the available width without sideways scrolling
+
+Errors:
+
+- None -> the board only presents the cells it was given
+
+### ColourGameLegend
+
+Signature: `Component<{ readonly colours: readonly ColourId[] }>` (Svelte component `ColourGameLegend.svelte`)
+Serves: SYS-42
+Uses: CON-14 (`COLOUR_DEFINITIONS`)
+Does: Lists every colour in play with its fixed symbol and colour name.
+Edge cases:
+
+- Easy -> Red, Blue, and Green
+- Normal -> Red, Blue, Green, and Yellow
+- Hard -> Red, Blue, Green, Yellow, and Purple
+
+Errors:
+
+- None
+
 ### createReducedMotionPreference
 
 Signature: `createReducedMotionPreference(): { readonly reduced: boolean; dispose(): void }`
@@ -1501,7 +1576,7 @@ Errors:
 
 Signature: `Component<{ readonly game: SavedBrowserGame; readonly slotNumber: number; readonly onStarted: (saveId: string) => void; readonly onCancel: () => void }>` (Svelte component `NewGameSetup.svelte`)
 Serves: SYS-3, SYS-28
-Uses: CON-1 (`startGame`), CON-4 (start schemas), CON-2 or CON-3 (game options form)
+Uses: CON-1 (`startGame`), CON-4 (start schemas), CON-2, CON-3, or CON-14 (game options form)
 Does: Collects a player ID and the game's options for one empty slot, starts the game, and calls `onStarted` with the new save ID.
 Edge cases:
 
@@ -1644,7 +1719,7 @@ Fields:
 Fields:
 
 - `BrowserGame`: `SavedBrowserGame`
-- `SavedBrowserGame`: `id`, `name`, `description`, `categories: readonly CategoryOption[]`, `describeDetails(details: SummaryDetails): readonly DetailField[]`, `loadNewGameOptionsForm(): Promise<Component<NewGameOptionsFormProps>>`, and `loadPlayScreen(): Promise<Component<PlayScreenProps>>`
+- `SavedBrowserGame`: `id`, `name`, `description`, `categories: readonly CategoryOption[]`, `describeDetails(details: SummaryDetails, category: string): readonly DetailField[]`, `loadNewGameOptionsForm(): Promise<Component<NewGameOptionsFormProps>>`, and `loadPlayScreen(): Promise<Component<PlayScreenProps>>`
 - `CategoryOption`: `id` and display `label`
 - `DetailField`: display `label` and formatted `value`
 
@@ -1777,6 +1852,17 @@ interface BlockGamePlayState {
 ```
 
 Holds the browser copy of the open Block Game, the selected shape slot and focused destination cell, the press that may still become a drag, the shape being dragged, the slot that just refused a placement, the refusal message, the clear effects still on screen, and the device motion preference used for the static highlight (`SYS-17`, `SYS-18`, `SYS-20`, `SYS-21`, `SYS-22`, `SYS-24`, `SYS-29`).
+
+### Colour Game play state
+
+```ts
+interface ColourGamePlayState {
+  gameState: GameState;
+}
+```
+
+Holds the browser copy of the opened Colour Game: its fixed board, score, tiles left, difficulty, and generator state (`SYS-4`, `SYS-42`).
+
 ### Reduced motion preference
 
 ```ts
@@ -1808,7 +1894,7 @@ Holds the moves the browser has already applied but the server has not yet answe
 Map<string, BrowserGame>
 ```
 
-Holds the registered browser games (`number-game` and `block-game`) with display names, descriptions, category labels, detail formatters, and lazy loaders (`SYS-1`, `SYS-3`, `SYS-9`, `SYS-25`).
+Holds the registered browser games (`number-game`, `block-game`, and `colour-game`) with display names, descriptions, category labels, detail formatters, and lazy loaders (`SYS-1`, `SYS-3`, `SYS-9`, `SYS-25`, `SYS-42`).
 
 ### Browser working copy of the open game
 
@@ -1840,12 +1926,15 @@ Holds the game state parsed from the opened save and the player's transient sele
 - saving/move-sync: stops on `opened-elsewhere`, `save-gone`, and other API refusals, reports the matching status, and drops queued moves after `stop`
 - saving/move-sync: `finishPendingMoves` sends queued moves once without retrying and `hasUnsavedMoves` reflects the queue
 - games/browser-game-registry: lists registered games in order, finds games by ID, returns `null` for unknown IDs, and throws on duplicate IDs
-- games/create-browser-game-registry: registers both `number-game` and `block-game` with their names, descriptions, categories, and detail formatters
-- App.svelte: renders the persistent `Game Dashboard` header link, routes between dashboard, game pages (including compatibility URLs), play pages, outdated play links, and not-found page for unknown paths, save IDs, or game IDs, with no sign-in UI
+- games/create-browser-game-registry: registers `number-game`, `block-game`, and `colour-game` with their names, descriptions, categories, and detail formatters
+- colour-game-module: names the Colour Game with Easy, Normal, and Hard categories, formats `tilesLeft` and the difficulty label, and loads the options form and play screen
+- describe-colour-game-details: returns Tiles left and the difficulty label from a Colour Game summary and rejects a category that is not a Colour Game difficulty
+- App.svelte: renders the persistent `Game Dashboard` header link, routes between dashboard, the three game pages (including compatibility URLs), play pages, outdated play links, and not-found page for unknown paths, save IDs, or game IDs, with no sign-in UI
 - App.svelte: catches a child render error in the error boundary, shows the error in `role="alert"` via `describeError`, and offers `Try again` and `Dashboard` links
-- pages/DashboardPage.svelte: renders both registered games with their names, descriptions, and links to `/games/number-game` and `/games/block-game`
+- pages/DashboardPage.svelte: renders all three registered games with their names, descriptions, and links to `/games/number-game`, `/games/block-game`, and `/games/colour-game`
 - pages/GamePage.svelte: renders the game title, description, leaderboard, and slot list, replaces them with `NewGameSetup` when an empty slot is picked, and restores them on cancel
 - pages/GamePage.svelte: navigates to the play path when a readable save is continued or a new game starts, and keeps the setup open with the server message when a slot is already in use
+- pages/GamePage.svelte: starts a Colour Game in an empty slot after a player and a difficulty are chosen and navigates to its play path
 - pages/PlayPage.svelte: opens the named save and play screen, passes accepted moves to the save queue, and shows the game name, slot, player, and save status
 - pages/PlayPage.svelte: shows the game over notice for a missing save, the retry load message for an unreachable server, and the matching notice for each stopped save status
 - pages/OutdatedPlayLinkPage.svelte: explains that the slot-only link opens no game and offers the save slots and dashboard
@@ -1853,6 +1942,8 @@ Holds the game state parsed from the opened save and the player's transient sele
 - components/PlayerPicker.svelte: lists existing players for selection without passwords, creates a valid new player, and refuses empty, leading-space, double-space, over-24-character, or duplicate names while keeping the player list unchanged
 - components/PlayerPicker.svelte: shows the empty-list message when no players exist and shows an error alert with a working `Try again` button when loading players fails
 - components/SaveSlotList.svelte: lists configured slots in order, shows an empty slot with New Game, and shows a readable save with player, score, details, last played time, Continue, and Delete
+- components/SaveSlotList.svelte: shows a readable Colour Game slot with player, score, tiles left, the difficulty label, and last played time by passing the summary category to the detail formatter
+- components/format-game-result: passes each result category to the game detail formatter
 - components/SaveSlotList.svelte: shows a broken save with its player, last played time, Delete, and no summary or Continue, and deletes only that save after confirmation
 - components/SaveSlotList.svelte: shows a load error with a working `Try again` button and a delete error in `role="alert"` while reloading the list
 - components/NewGameSetup.svelte: collects a player and the game's options for the empty slot and calls `onStarted` with the new save ID
@@ -1907,7 +1998,15 @@ Holds the game state parsed from the opened save and the player's transient sele
 - games/block-game/BlockGamePlayScreen.svelte: plays the picked-up, placement, line-clear, refusal, and game-over sounds, with the game-over sound alone when a placement ends the game
 - games/block-game/BlockGamePlayScreen.svelte: shows the score, streak, and lines, clears lines with points and cheer words, and shows the game over panel with the final result
 - games/block-game/BlockGamePlayScreen.svelte: passes the device reduced-motion preference to cleared cells
+- ColourGameBoard.svelte: draws 100 tiles in a 10 by 10 grid with grid lines, each showing its colour symbol and a colour-name tooltip on hover or focus
+- ColourGameBoard.svelte: gives each tile an accessible name naming its colour, symbol, row, and column, such as `Red filled circle, row 3 column 2`
+- ColourGameLegend.svelte: lists exactly the colours in play with their symbols and names for Easy, Normal, and Hard
+- ColourGamePlayScreen.svelte: reads a saved state and shows its score, tiles left, difficulty, board, and legend without changing or saving it
+- ColourGamePlayScreen.svelte: offers no undo, shuffle, helper, or move control and calls no save when a tile is clicked
+- ColourGamePlayScreen.svelte: shows a saved Colour Game on phone and laptop viewports without sideways scrolling
 - games/block-game/BlockGameOptionsForm.svelte: submits an empty options object and shows no game options
+- ColourGameOptionsForm.svelte: offers Easy, Normal, and Hard with 3, 4, and 5 colours, chooses Normal first, and submits the chosen difficulty
+- ColourGameOptionsForm.svelte: shows the colours of the chosen preset by name and submits that preset
 - components/SoundToggle.svelte: shows `Sound on. Mute sound` as its visible text and accessible name with `aria-pressed="false"` while sound is on
 - components/SoundToggle.svelte: shows `Sound off. Unmute sound` as its visible text and accessible name with `aria-pressed="true"` after muting
 - components/SoundToggle.svelte: mutes and unmutes the shared player and writes each choice to the device storage

@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- Current phase: Phase 5 (Module design)
+- Current phase: Phase 6 (Tests)
 - Active milestone: M9
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
@@ -43,6 +43,7 @@
   - Phase 2 (System design, Colour Game): 2026-12-12
   - Phase 3 (Architecture, Colour Game): 2026-12-12
   - Phase 4 (Milestones, Colour Game): 2026-12-12
+  - Phase 5 (Module design, M9): 2026-12-12
 
 ## MILESTONES
 
@@ -125,8 +126,8 @@
 
 ## HANDOVER
 
-- Stopped at: Phases 0 to 4 for the Colour Game are complete on 2026-12-12. M1 to M8 and tasks T-1 to T-76 are unchanged. M9 to M11 are appended after M8 and cover SYS-42 to SYS-46 plus the updated shared slices of SYS-1, SYS-2, SYS-3, SYS-4, SYS-5, SYS-8, SYS-9, SYS-24, SYS-25, SYS-28, SYS-29, SYS-30, and SYS-36.
-- Next step: Phase 4 (Milestones, Colour Game) is approved on 2026-12-12. Next is Phase 5 (Module design) for M9 (Colour Game board, difficulty, save slots, and navigation).
+- Stopped at: Phase 5 (Module design) for M9 was approved on 2026-12-12. M1 to M8 and tasks T-1 to T-76 are unchanged. M9 to M11 are appended after M8 and cover SYS-42 to SYS-46 plus the updated shared slices of SYS-1, SYS-2, SYS-3, SYS-4, SYS-5, SYS-8, SYS-9, SYS-24, SYS-25, SYS-28, SYS-29, SYS-30, and SYS-36. M9 adds tasks T-77 to T-86 and a new `MODULES/colour-game-rules.md`, and updates `MODULES/game-server.md`, `MODULES/web-app.md`, `MODULES/seeded-random.md`, and `MODULES/stored-value-checks.md`.
+- Next step: Phase 6 (Tests) for M9. Write the failing tests for tasks T-77 to T-86, run the testing reviewer, and stop for approval before implementation.
 - Outstanding follow-up: The M7 hygiene item to remove the undocumented `data-preview-handler` and `data-choose-handler` debug attributes in `apps/web/src/games/block-game/BlockGameBoard.svelte` remains outstanding.
 
 ## TASK LIST
@@ -510,4 +511,54 @@
   - Milestone: M8
   - Component: Web App
   - Unit tests: remaining-action-suggestion: names Add Numbers and Reshuffle when both remain, Add Numbers when only it remains, and Reshuffle when only it remains, and returns null while a pair exists or the game is over; NumberGamePlayScreen.svelte: shows the remaining-action message for a stuck board and only ends the game when no pair remains and both Add Numbers and Reshuffle are spent, with the game over panel naming both
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-77: Create the Colour Game Rules workspace, colour set, difficulties, and board
+  - Milestone: M9
+  - Component: Colour Game Rules
+  - Unit tests: board: reports a fixed 10 by 10 board of 100 reading-order cells and converts index 0, 9, 10, and 99 to the expected row and column; colour-set: defines the five colours with unique names, symbols, and symbol descriptions, and reports a known and an unknown colour ID; difficulty: lists Easy, Normal, and Hard in order with 3, 4, and 5 fixed colours, and reports a known and an unknown difficulty; stored-format-upgrades: keeps a version 1 state and version 1 details unchanged and reports both current format versions as 1
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-78: Create a Colour Game starting board with a side-touching group
+  - Milestone: M9
+  - Component: Colour Game Rules
+  - Unit tests: new-game: creates a 10 by 10 board with every cell filled from the preset's colours, score 0, 100 tiles left, the chosen difficulty, and the generator state that follows the board; new-game: gives the same board, tiles left, and generator state for the same seed and difficulty on the browser and the server; new-game: keeps at least one side-touching group of 2 or more same-colour tiles on every starting board across many seeds on each preset
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-79: Check stored Colour Game states and save summaries
+  - Milestone: M9
+  - Component: Colour Game Rules
+  - Unit tests: parse-game-state: accepts a valid saved state and rejects an unknown field, a board that is not 100 cells, an unknown colour, bad score or tiles left, an unknown difficulty, and an invalid random state; summary: returns the score, the difficulty as the category, and exactly `tilesLeft`, and accepts 0 to 100 while rejecting a missing, extra, negative, fractional, or string tiles-left fact
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-80: Register the Colour Game in the server game registry
+  - Milestone: M9
+  - Component: Game Server
+  - Unit tests: games/colour-game: declares `colour-game` with categories `easy`, `normal`, and `hard`, requires a known `difficulty` option, refuses an unknown difficulty as `invalid-options`, creates a 100-tile board with score 0 and 100 tiles left, and summarizes it with exactly `tilesLeft`; games/colour-game: refuses every move as `invalid-move` because the Colour Game has no move in M9, and reports a broken stored state as `broken-save`; games/create-game-registry: registers `number-game`, `block-game`, and `colour-game` in one unified saved-game registry
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-81: Serve Colour Game slots, starts, opens, and deletes
+  - Milestone: M9
+  - Component: Game Server
+  - Unit tests: routes/save-slot-routes: starts a Colour Game in an empty slot for a shared player on Easy, Normal, or Hard with this device as holder and returns a 100-tile board with score 0 and 100 tiles left; routes/save-slot-routes: lists a readable Colour Game slot with player, score, exactly `tilesLeft`, the difficulty category, and last played time, opens the same save on another device with the same board, score, tiles left, and difficulty while moving the lock, and deletes only that save
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-82: Show the difficulty in Colour Game slot details
+  - Milestone: M9
+  - Component: Web App
+  - Unit tests: describe-colour-game-details: returns Tiles left and the difficulty label from a Colour Game summary and rejects a category that is not a Colour Game difficulty; components/SaveSlotList.svelte: shows a readable Colour Game slot with player, score, tiles left, the difficulty label, and last played time by passing the summary category to the detail formatter; components/format-game-result: passes each result category to the game detail formatter
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-83: Offer the Colour Game difficulty choices
+  - Milestone: M9
+  - Component: Web App
+  - Unit tests: ColourGameOptionsForm.svelte: offers Easy, Normal, and Hard with 3, 4, and 5 colours, chooses Normal first, and submits the chosen difficulty; ColourGameOptionsForm.svelte: shows the colours of the chosen preset by name and submits that preset
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-84: Draw the Colour Game board and colour legend
+  - Milestone: M9
+  - Component: Web App
+  - Unit tests: ColourGameBoard.svelte: draws 100 tiles in a 10 by 10 grid with grid lines, each showing its colour symbol and a colour-name tooltip on hover or focus; ColourGameBoard.svelte: gives each tile an accessible name naming its colour, symbol, row, and column, such as `Red filled circle, row 3 column 2`; ColourGameLegend.svelte: lists exactly the colours in play with their symbols and names for Easy, Normal, and Hard
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-85: Show a saved Colour Game board and legend
+  - Milestone: M9
+  - Component: Web App
+  - Unit tests: ColourGamePlayScreen.svelte: reads a saved state and shows its score, tiles left, difficulty, board, and legend without changing or saving it; ColourGamePlayScreen.svelte: offers no undo, shuffle, helper, or move control and calls no save when a tile is clicked; ColourGamePlayScreen.svelte: shows a saved Colour Game on phone and laptop viewports without sideways scrolling
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-86: Register the Colour Game in the browser and dashboard
+  - Milestone: M9
+  - Component: Web App
+  - Unit tests: games/create-browser-game-registry: registers `number-game`, `block-game`, and `colour-game` with their names, descriptions, categories, and detail formatters; colour-game-module: names the Colour Game with Easy, Normal, and Hard categories, formats `tilesLeft` and the difficulty label, and loads the options form and play screen; App.svelte: renders the persistent `Game Dashboard` header link, routes between dashboard, the three game pages (including compatibility URLs), play pages, outdated play links, and not-found page for unknown paths, save IDs, or game IDs, with no sign-in UI; pages/DashboardPage.svelte: renders all three registered games with their names, descriptions, and links to `/games/number-game`, `/games/block-game`, and `/games/colour-game`; pages/GamePage.svelte: starts a Colour Game in an empty slot after a player and a difficulty are chosen and navigates to its play path
   - Done when: listed unit tests pass and all previously passing tests still pass

@@ -12,7 +12,7 @@ Component: Seeded Random in `ARCHITECTURE.md`
 ### isRandomState
 
 Signature: `isRandomState(value: unknown): value is RandomState`
-Serves: CON-10, SYS-10, SYS-13, SYS-14, SYS-15, SYS-41
+Serves: CON-10, CON-17, SYS-10, SYS-13, SYS-14, SYS-15, SYS-41, SYS-42
 Uses: None
 Does: Reports whether `value` is a whole number from 0 to 4294967295 and narrows it to a generator state.
 Edge cases:
@@ -34,7 +34,7 @@ Fields:
 ### createRandomState
 
 Signature: `createRandomState(seed: number): RandomState`
-Serves: CON-10, CON-11, SYS-10, SYS-13, SYS-14, SYS-15, SYS-17, SYS-19, SYS-41
+Serves: CON-10, CON-11, CON-17, SYS-10, SYS-13, SYS-14, SYS-15, SYS-17, SYS-19, SYS-41, SYS-42
 Uses: None
 Does: Turns any safe integer seed into the generator state that starts a game's sequence.
 Edge cases:
@@ -64,7 +64,7 @@ Errors:
 ### drawRandomItem
 
 Signature: `drawRandomItem<Item>(randomState: RandomState, items: readonly Item[]): RandomDraw<Item>`
-Serves: CON-10, SYS-10, SYS-13, SYS-14, SYS-15, SYS-41
+Serves: CON-10, CON-17, SYS-10, SYS-13, SYS-14, SYS-15, SYS-41, SYS-42
 Uses: `drawRandomFraction`
 Does: Draws one item from the list with an equal chance for each and returns it with the next generator state.
 Edge cases:

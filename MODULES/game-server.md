@@ -19,7 +19,8 @@ Component: Game Server in `ARCHITECTURE.md`
 - `games/game-registry`: Defines the saved-game interface, validates game options and moves, reads and stores game states, and holds games in one registry. Public.
 - `games/number-game`: Adapts the Number Game rules to the saved-game interface with its options, moves including Reshuffle, categories, and stored upgrades. Public.
 - `games/block-game`: Adapts the Block Game rules to the saved-game interface with its options, moves, category, and stored upgrades. Public.
-- `games/create-game-registry`: Builds the server game registry containing the Number Game and Block Game. Public.
+- `games/colour-game`: Adapts the Colour Game rules to the saved-game interface with its difficulty options, categories, stored state, and stored upgrades. Public.
+- `games/create-game-registry`: Builds the server game registry containing the Number Game, Block Game, and Colour Game. Public.
 - `games/stored-format`: Orders stored format upgrades and derives each game's current stored version. Private.
 - `games/read-stored-json`: Reads stored state and summary JSON, upgrades and checks it, reports a broken save as an API error, and reports broken summary details as a non-HTTP error the high score route can omit. Private.
 - `random-seed`: Picks a random seed for a new game from one shared range. Private.
@@ -37,6 +38,8 @@ Component: Game Server in `ARCHITECTURE.md`
 M7 changes `HighScoresStore`, `registerHighScoreRoutes`, `start-game-server`, and `index` only as the sections below describe. Every other module already exists and is unchanged by M7.
 
 M8 changes `games/number-game` and `registerMoveRoutes` only as the sections below describe. Every other module already exists and is unchanged by M8.
+
+M9 adds `games/colour-game` and registers it in `createGameRegistry`. The Colour Game has no move in this milestone, so its move schema accepts no value and the move route refuses every Colour Game move as `invalid-move`. Every other module is unchanged by M9.
 
 ## PUBLIC INTERFACE
 
@@ -432,16 +435,17 @@ Errors:
 - Stored state is broken or too new -> throws `HttpError(500, 'broken-save', ...)`
 - Stored summary details are broken or too new -> throws `BrokenStoredValueError` naming the problem, never an HTTP error
 
-### numberGameServerModule and blockGameServerModule
+### numberGameServerModule, blockGameServerModule, and colourGameServerModule
 
-Signature: `numberGameServerModule: RegisteredGame` and `blockGameServerModule: RegisteredGame`
-Serves: SYS-3, SYS-4, SYS-5, SYS-8, SYS-9, SYS-17, SYS-18, SYS-19, SYS-20, SYS-21, SYS-22, SYS-29, SYS-30, SYS-41
-Uses: CON-5 or CON-6 (game rules)
+Signature: `numberGameServerModule: RegisteredGame`, `blockGameServerModule: RegisteredGame`, and `colourGameServerModule: RegisteredGame`
+Serves: SYS-3, SYS-4, SYS-5, SYS-8, SYS-9, SYS-17, SYS-18, SYS-19, SYS-20, SYS-21, SYS-22, SYS-29, SYS-30, SYS-41, SYS-42
+Uses: CON-5, CON-6, or CON-15 (game rules)
 Does: Registers each game's ID, categories, options schema, move schema, creation, upgrades, state check, move application, game over check, summary, and details check.
 Edge cases:
 
 - Number Game -> categories `easy`, `normal`, `hard`; options require `difficulty`; moves are `match`, `add-numbers`, `hint`, and `reshuffle`
 - Block Game -> category `standard`; options are an empty object; the move is `place-shape`
+- Colour Game -> categories `easy`, `normal`, and `hard`; options require `difficulty`; the move schema accepts no value, so every Colour Game move is refused as `invalid-move` before `applyMove` runs, and `isGameOver` returns `false` because an M9 board cannot change
 - Unknown option field or wrong option type -> refused as `invalid-options`
 
 Errors:
@@ -484,7 +488,7 @@ Uses: None
 Does: Returns the registered game for `gameId` or rejects an unknown game ID with the contract 404 error.
 Edge cases:
 
-- Registered ID (`number-game` or `block-game`) -> returns the matching `RegisteredGame`
+- Registered ID (`number-game`, `block-game`, or `colour-game`) -> returns the matching `RegisteredGame`
 
 Errors:
 
@@ -495,10 +499,10 @@ Errors:
 Signature: `createGameRegistry(): GameRegistry`
 Serves: CON-1, SYS-35
 Uses: None
-Does: Creates and returns the single unified `GameRegistry` populated with both `number-game` and `block-game` and no separate room-game registry.
+Does: Creates and returns the single unified `GameRegistry` populated with `number-game`, `block-game`, and `colour-game` and no separate room-game registry.
 Edge cases:
 
-- Called at server startup -> registers `number-game` and `block-game`
+- Called at server startup -> registers `number-game`, `block-game`, and `colour-game`
 
 Errors:
 
@@ -902,7 +906,7 @@ Tracks the applied append-only migration version so existing databases upgrade i
 Map<string, RegisteredGame>
 ```
 
-Holds the single unified map of registered saved games (`number-game` and `block-game`) keyed by `gameId` (`SYS-35`).
+Holds the single unified map of registered saved games (`number-game`, `block-game`, and `colour-game`) keyed by `gameId` (`SYS-35`).
 
 ## UNIT TESTS
 
@@ -923,8 +927,10 @@ Holds the single unified map of registered saved games (`number-game` and `block
 - request-schemas: rejects a slot below 1 with `400 invalid-request`
 - games/game-registry: registers and retrieves games by ID, rejects duplicate game IDs, and throws `404 unknown-game` for an unknown ID
 - games/game-registry: validates new game options and moves against the game schema, upgrades and checks stored states, applies an accepted move once, reports a rule refusal without a stored state, and summarizes a state
-- games/create-game-registry: registers both `number-game` and `block-game` in one unified saved-game registry
+- games/create-game-registry: registers `number-game`, `block-game`, and `colour-game` in one unified saved-game registry
 - games/number-game and games/block-game: declare the expected categories, options schemas, and move schemas for both games
+- games/colour-game: declares `colour-game` with categories `easy`, `normal`, and `hard`, requires a known `difficulty` option, refuses an unknown difficulty as `invalid-options`, creates a 100-tile board with score 0 and 100 tiles left, and summarizes it with exactly `tilesLeft`
+- games/colour-game: refuses every move as `invalid-move` because the Colour Game has no move in M9, and reports a broken stored state as `broken-save`
 - routes/health-routes: serves `GET /api/health` with `200 {"status":"ok"}` without authentication
 - routes/player-routes: lists players, creates valid player IDs with `201`, rejects duplicates in any letter case with `409 player-exists`, and rejects invalid player IDs or malformed JSON with `400 invalid-request`
 - routes/save-slot-routes: lists every configured slot as empty or readable with the right summary and slot order, and hides a stored save above the configured slot count
@@ -932,6 +938,8 @@ Holds the single unified map of registered saved games (`number-game` and `block
 - routes/save-slot-routes: starts a game in an empty slot with a fresh save ID and this device as holder, refuses a used slot, unknown player, invalid options, unknown game, and slot above the configured count
 - routes/save-slot-routes: opens a save and moves only the lock while leaving `lastPlayedAt` unchanged, refuses an empty slot or different save as `save-gone` before any lock change, reports a broken save without moving the lock, and deletes only the named save without a device header
 - routes/save-slot-routes: refuses a missing device header on start or open as `invalid-request` and accepts a delete without one
+- routes/save-slot-routes: starts a Colour Game in an empty slot for a shared player on Easy, Normal, or Hard with this device as holder and returns a 100-tile board with score 0 and 100 tiles left
+- routes/save-slot-routes: lists a readable Colour Game slot with player, score, exactly `tilesLeft`, the difficulty category, and last played time, opens the same save on another device with the same board, score, tiles left, and difficulty while moving the lock, and deletes only that save
 - routes/move-routes: applies the next move once, answers a repeat without applying it again, refuses any other move number as `move-out-of-order`, and rejects a missing or malformed body as `invalid-request`
 - routes/move-routes: refuses a move from another device as `opened-elsewhere`, a stale save as `save-gone` before the lock check, a malformed game move as `invalid-move`, a rule refusal as `move-refused`, and a broken state as `broken-save`
 - routes/move-routes: records exactly one result, names its one player, frees the slot, and returns the game over answer when a move ends the game
