@@ -11,7 +11,6 @@
 
   interface Props {
     readonly cells: readonly (ColourId | null)[];
-    // Phase 7 reads these props; the Phase 6 stub only declares the approved signature.
     readonly selectedGroup?: readonly CellIndex[];
     readonly refusedIndex?: CellIndex | null;
     readonly popEffects?: readonly PopEffect[];
@@ -20,39 +19,83 @@
     readonly onSelect?: (index: CellIndex) => void;
   }
 
-  // eslint-disable-next-line svelte/no-unused-props
-  const { cells }: Props = $props();
+  const {
+    cells,
+    selectedGroup = [],
+    refusedIndex = null,
+    popEffects = [],
+    reducedMotion = false,
+    gameOver = false,
+    onSelect = () => undefined,
+  }: Props = $props();
 
   function describeCell(index: CellIndex): string {
     const row = String(rowOf(index, BOARD_WIDTH) + 1);
     const column = String(columnOf(index, BOARD_WIDTH) + 1);
     return `Empty, row ${row} column ${column}`;
   }
+
+  function isPopped(index: CellIndex): boolean {
+    if (!reducedMotion) {
+      return false;
+    }
+    return popEffects.some((effect) =>
+      effect.poppedCells.some(
+        (cell) => cell.row * BOARD_WIDTH + cell.column === index,
+      ),
+    );
+  }
+
+  function handleKeyDown(event: KeyboardEvent, index: CellIndex): void {
+    if (event.key !== 'Enter' && event.key !== ' ') {
+      return;
+    }
+    // Keeping the native activation from also firing a click avoids selecting the tile twice.
+    event.preventDefault();
+    onSelect(index);
+  }
 </script>
 
 <div class="board" role="grid" aria-label="Colour Game board">
   {#each cells as colourId, index (index)}
-    {#if colourId === null}
-      <span class="tile empty" aria-label={describeCell(index)}></span>
-    {:else}
-      {@const colour = COLOUR_DEFINITIONS[colourId]}
-      {@const row = rowOf(index, BOARD_WIDTH) + 1}
-      {@const column = columnOf(index, BOARD_WIDTH) + 1}
-      <button
-        type="button"
-        class="tile colour-{colourId}"
-        title={colour.name}
-        data-colour-name={colour.name}
-        aria-label="{colour.name} {colour.symbolLabel}, row {row} column {column}"
-      >
+    {@const colour = colourId === null ? null : COLOUR_DEFINITIONS[colourId]}
+    {@const row = rowOf(index, BOARD_WIDTH) + 1}
+    {@const column = columnOf(index, BOARD_WIDTH) + 1}
+    {@const selected = selectedGroup.includes(index)}
+    <button
+      type="button"
+      class={`tile${colour === null ? ' empty' : ` colour-${colourId}`}`}
+      class:selected
+      class:rejected={refusedIndex === index}
+      class:static-highlight={isPopped(index)}
+      title={colour === null ? undefined : colour.name}
+      data-colour-name={colour === null ? undefined : colour.name}
+      aria-pressed={selected ? 'true' : 'false'}
+      aria-label={colour === null
+        ? describeCell(index)
+        : `${colour.name} ${colour.symbolLabel}, row ${row} column ${column}`}
+      disabled={gameOver}
+      onclick={() => onSelect(index)}
+      onkeydown={(event) => handleKeyDown(event, index)}
+    >
+      {#if colour !== null}
         <span aria-hidden="true">{colour.symbol}</span>
-      </button>
-    {/if}
+      {/if}
+    </button>
+  {/each}
+  {#each popEffects as effect (effect.id)}
+    <span
+      class="pop-points"
+      style:--row={effect.pointsAt.row}
+      style:--column={effect.pointsAt.column}
+      aria-hidden="true">+{effect.pointsEarned}</span
+    >
   {/each}
 </div>
 
 <style>
   .board {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(10, minmax(0, 1fr));
     gap: var(--grid-line, 1px);
@@ -77,16 +120,30 @@
     line-height: 1;
     color: #ffffff;
     text-shadow: 0 1px 1px rgb(0 0 0 / 45%);
-    cursor: default;
+    cursor: pointer;
   }
 
   .tile.empty {
     background: var(--color-background);
+    cursor: default;
+  }
+
+  .tile:disabled {
+    cursor: default;
   }
 
   .tile:focus-visible {
     outline: 2px solid var(--color-text);
     outline-offset: -3px;
+  }
+
+  .tile.selected {
+    box-shadow: inset 0 0 0 3px var(--color-accent);
+  }
+
+  .tile.rejected {
+    animation: shake 0.35s ease-in-out;
+    box-shadow: inset 0 0 0 3px var(--color-error);
   }
 
   /* The native title attribute is not shown on keyboard focus, so a focused tile gets its own. */
@@ -107,9 +164,53 @@
     transform: translateX(-50%);
   }
 
+  .tile.empty::after {
+    content: none;
+  }
+
   .tile:hover::after,
   .tile:focus-visible::after {
     opacity: 1;
+  }
+
+  /* Under reduced motion the popped tiles keep a still highlight instead of a moving flash. */
+  .tile.static-highlight {
+    box-shadow: inset 0 0 0 3px var(--color-hint-border);
+  }
+
+  .pop-points {
+    position: absolute;
+    left: calc((var(--column) + 0.5) * 10%);
+    top: calc((var(--row) + 0.5) * 10%);
+    z-index: 2;
+    color: var(--color-accent);
+    font-weight: 800;
+    text-shadow:
+      0 0 3px var(--color-surface),
+      0 0 6px var(--color-surface);
+    pointer-events: none;
+    translate: -50% -50%;
+  }
+
+  @keyframes shake {
+    0%,
+    100% {
+      translate: 0;
+    }
+
+    25% {
+      translate: -3px;
+    }
+
+    75% {
+      translate: 3px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tile.rejected {
+      animation: none;
+    }
   }
 
   .colour-red {

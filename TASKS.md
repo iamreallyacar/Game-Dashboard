@@ -601,7 +601,7 @@
   - Component: Web App
   - Unit tests: colour-game-selection: a first selection of a tile in a group of 2 or more highlights the whole side-connected group and previews its tile count and points without a move; colour-game-selection: a second selection of any tile in the highlighted group returns a pop move at the selected index; colour-game-selection: selecting another valid group moves the highlight, an empty cell clears the preview, an isolated or diagonal-only tile is refused, and an out-of-range index throws; colour-game-sounds: maps a valid selection, a pop, and a refused selection to their sounds, uses the existing `WOOD_KNOCK_SOUND` clip for a pop, preloads every clip, and yields no cheer words for a pop of 2 to 4 tiles
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-94: Make the Colour Game board interactive and show pop effects
+- [x] T-94: Make the Colour Game board interactive and show pop effects
   - Milestone: M10
   - Component: Web App
   - Unit tests: ColourGameBoard.svelte: draws 100 buttons in a 10 by 10 grid with grid lines, filled tiles showing their colour symbol and colour-name tooltip on hover or focus, and empty cells named for their row and column; ColourGameBoard.svelte: gives each filled tile an accessible name naming its colour, symbol, row, and column, such as `Red filled circle, row 3 column 2`, and reports a cell index from a pointer, Enter, or Space activation; ColourGameBoard.svelte: highlights every tile in the selected group, shows `+points` above a popped group, keeps the popped tiles highlighted under reduced motion, shakes or marks a refused tile, and disables every cell at game over
