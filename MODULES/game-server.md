@@ -19,7 +19,7 @@ Component: Game Server in `ARCHITECTURE.md`
 - `games/game-registry`: Defines the saved-game interface, validates game options and moves, reads and stores game states, and holds games in one registry. Public.
 - `games/number-game`: Adapts the Number Game rules to the saved-game interface with its options, moves including Reshuffle, categories, and stored upgrades. Public.
 - `games/block-game`: Adapts the Block Game rules to the saved-game interface with its options, moves, category, and stored upgrades. Public.
-- `games/colour-game`: Adapts the Colour Game rules to the saved-game interface with its difficulty options, categories, stored state, and stored upgrades. Public.
+- `games/colour-game`: Adapts the Colour Game rules to the saved-game interface with its difficulty options, pop move schema, categories, stored state, and stored upgrades. Public.
 - `games/create-game-registry`: Builds the server game registry containing the Number Game, Block Game, and Colour Game. Public.
 - `games/stored-format`: Orders stored format upgrades and derives each game's current stored version. Private.
 - `games/read-stored-json`: Reads stored state and summary JSON, upgrades and checks it, reports a broken save as an API error, and reports broken summary details as a non-HTTP error the high score route can omit. Private.
@@ -40,6 +40,8 @@ M7 changes `HighScoresStore`, `registerHighScoreRoutes`, `start-game-server`, an
 M8 changes `games/number-game` and `registerMoveRoutes` only as the sections below describe. Every other module already exists and is unchanged by M8.
 
 M9 adds `games/colour-game` and registers it in `createGameRegistry`. The Colour Game has no move in this milestone, so its move schema accepts no value and the move route refuses every Colour Game move as `invalid-move`. Every other module is unchanged by M9.
+
+M10 changes `games/colour-game` only. Its move schema accepts the Colour Game pop move and delegates the rules to the game package, so the existing move and slot routes carry a pop, its refusal, and a game-ending result without new route code. The Colour Game state can hold empty cells after a pop, and every stored state check is unchanged because the game package owns it.
 
 ## PUBLIC INTERFACE
 
@@ -438,14 +440,17 @@ Errors:
 ### numberGameServerModule, blockGameServerModule, and colourGameServerModule
 
 Signature: `numberGameServerModule: RegisteredGame`, `blockGameServerModule: RegisteredGame`, and `colourGameServerModule: RegisteredGame`
-Serves: SYS-3, SYS-4, SYS-5, SYS-8, SYS-9, SYS-17, SYS-18, SYS-19, SYS-20, SYS-21, SYS-22, SYS-29, SYS-30, SYS-41, SYS-42
+Serves: SYS-3, SYS-4, SYS-5, SYS-8, SYS-9, SYS-17, SYS-18, SYS-19, SYS-20, SYS-21, SYS-22, SYS-29, SYS-30, SYS-41, SYS-42, SYS-43, SYS-44, SYS-45
 Uses: CON-5, CON-6, or CON-15 (game rules)
 Does: Registers each game's ID, categories, options schema, move schema, creation, upgrades, state check, move application, game over check, summary, and details check.
 Edge cases:
 
 - Number Game -> categories `easy`, `normal`, `hard`; options require `difficulty`; moves are `match`, `add-numbers`, `hint`, and `reshuffle`
 - Block Game -> category `standard`; options are an empty object; the move is `place-shape`
-- Colour Game -> categories `easy`, `normal`, and `hard`; options require `difficulty`; the move schema accepts no value, so every Colour Game move is refused as `invalid-move` before `applyMove` runs, and `isGameOver` returns `false` because an M9 board cannot change
+- Colour Game -> categories `easy`, `normal`, and `hard`; options require `difficulty`; the move is `{ type: 'pop', index }` with a whole-number `index`, and `applyMove` returns the popped group result from the game rules
+- Colour Game empty cell, isolated tile, or whole-number index outside 0 to 99 -> the rules refuse with `empty-cell`, `isolated-tile`, or `cell-out-of-range`, and the stored state stays unchanged
+- Colour Game pop that leaves no move -> `isGameOver` is true, so the move route records exactly one result and frees the slot
+- Colour Game malformed move, such as an unknown field or a non-whole-number index -> refused as `invalid-move` before `applyMove` runs
 - Unknown option field or wrong option type -> refused as `invalid-options`
 
 Errors:
@@ -552,6 +557,7 @@ Edge cases:
 - Save above the configured slot count -> not listed and refused as `unknown-slot` on open, move, or delete
 - Start in an empty slot -> creates the game with a fresh save ID, the server seed, and this device as holder; the device header is required
 - Open a readable save -> returns the state and moves only the lock after the state is read; `lastPlayedAt` stays unchanged and the device header is required
+- Open a Colour Game save after a pop -> returns the fallen board, updated score and tiles left, and the same difficulty, and moves only the lock
 - Open a save in an empty slot or a different save -> `save-gone` before any lock change
 - Delete -> removes only the matching save even when another device holds the lock, and requires no device header
 - Slot list -> requires no device header
@@ -570,9 +576,9 @@ Errors:
 ### registerMoveRoutes
 
 Signature: `registerMoveRoutes(app: TypedFastify, dependencies: MoveRouteDependencies): void`
-Serves: CON-1, SYS-5, SYS-6, SYS-7, SYS-9, SYS-21, SYS-22, SYS-26, SYS-29, SYS-41
-Uses: CON-7 (`moveRequestSchema`, `moveResponseSchema`), CON-5 or CON-6 (apply the move)
-Does: Registers `POST /api/games/:gameId/slots/:slotNumber/saves/:saveId/moves`, requires the device header, verifies the save identity before the lock, refuses a move from another device, applies the next move or answers a repeat, stores the new state and move count, and records exactly one result and frees the slot when the move ends the game. A Number Game Reshuffle is applied through the same path.
+Serves: CON-1, SYS-5, SYS-6, SYS-7, SYS-9, SYS-21, SYS-22, SYS-26, SYS-29, SYS-41, SYS-43, SYS-44, SYS-45
+Uses: CON-7 (`moveRequestSchema`, `moveResponseSchema`), CON-5, CON-6, or CON-15 (apply the move)
+Does: Registers `POST /api/games/:gameId/slots/:slotNumber/saves/:saveId/moves`, requires the device header, verifies the save identity before the lock, refuses a move from another device, applies the next move or answers a repeat, stores the new state and move count, and records exactly one result and frees the slot when the move ends the game. A Number Game Reshuffle and a Colour Game pop are applied through the same path.
 Edge cases:
 
 - `moveNumber` equals the save move count -> applies the move once and increments the count in the same save
@@ -585,6 +591,9 @@ Edge cases:
 - Well-formed move refused by the rules -> `move-refused` with the rule reason and the save unchanged
 - Number Game Reshuffle with one use left -> applies the move, stores the rearranged board with `reshuffleLeft: 0`, and answers `{ gameOver: false }` unless the board now has no pair and Add Numbers is also spent
 - Number Game Reshuffle with no use left -> `move-refused` with reason `no-uses-left`, and the save stays unchanged
+- Colour Game pop -> applies the pop, stores the fallen and closed board with its new score and tiles left, and answers `{ gameOver: false }` while the game continues
+- Colour Game pop that ends the game -> stores the result with its clear bonus, records exactly one result under the difficulty, frees the slot, and answers `{ gameOver: true, result }`
+- Colour Game empty cell, isolated tile, or whole-number index outside 0 to 99 -> `move-refused` with reason `empty-cell`, `isolated-tile`, or `cell-out-of-range`, and the save stays unchanged
 
 Errors:
 
@@ -930,7 +939,8 @@ Holds the single unified map of registered saved games (`number-game`, `block-ga
 - games/create-game-registry: registers `number-game`, `block-game`, and `colour-game` in one unified saved-game registry
 - games/number-game and games/block-game: declare the expected categories, options schemas, and move schemas for both games
 - games/colour-game: declares `colour-game` with categories `easy`, `normal`, and `hard`, requires a known `difficulty` option, refuses an unknown difficulty as `invalid-options`, creates a 100-tile board with score 0 and 100 tiles left, and summarizes it with exactly `tilesLeft`
-- games/colour-game: refuses every move as `invalid-move` because the Colour Game has no move in M9, and reports a broken stored state as `broken-save`
+- games/colour-game: declares the `pop` move schema with a whole-number `index`, applies a pop, refuses an empty cell as `empty-cell`, an isolated tile as `isolated-tile`, and an index outside 0 to 99 as `cell-out-of-range`, and reports a broken stored state as `broken-save`
+- games/colour-game: refuses a move with an unknown field or a non-whole-number index as `invalid-move` before the rules run
 - routes/health-routes: serves `GET /api/health` with `200 {"status":"ok"}` without authentication
 - routes/player-routes: lists players, creates valid player IDs with `201`, rejects duplicates in any letter case with `409 player-exists`, and rejects invalid player IDs or malformed JSON with `400 invalid-request`
 - routes/save-slot-routes: lists every configured slot as empty or readable with the right summary and slot order, and hides a stored save above the configured slot count
@@ -940,6 +950,10 @@ Holds the single unified map of registered saved games (`number-game`, `block-ga
 - routes/save-slot-routes: refuses a missing device header on start or open as `invalid-request` and accepts a delete without one
 - routes/save-slot-routes: starts a Colour Game in an empty slot for a shared player on Easy, Normal, or Hard with this device as holder and returns a 100-tile board with score 0 and 100 tiles left
 - routes/save-slot-routes: lists a readable Colour Game slot with player, score, exactly `tilesLeft`, the difficulty category, and last played time, opens the same save on another device with the same board, score, tiles left, and difficulty while moving the lock, and deletes only that save
+- routes/save-slot-routes: reopening a Colour Game save after a pop returns the fallen board, updated score, updated tiles left, and the same difficulty
+- routes/move-routes: applies a Colour Game pop once, stores the fallen board with its new score and tiles left, and answers a game that continues with `gameOver: false`
+- routes/move-routes: a Colour Game pop that ends the game records exactly one result under the difficulty with the clear bonus, frees the slot, and answers with the result
+- routes/move-routes: refuses a Colour Game empty cell as `empty-cell`, an isolated tile as `isolated-tile`, and an index outside 0 to 99 as `cell-out-of-range` with the save unchanged, and refuses an unknown move field or a non-whole-number index as `invalid-move`
 - routes/move-routes: applies the next move once, answers a repeat without applying it again, refuses any other move number as `move-out-of-order`, and rejects a missing or malformed body as `invalid-request`
 - routes/move-routes: refuses a move from another device as `opened-elsewhere`, a stale save as `save-gone` before the lock check, a malformed game move as `invalid-move`, a rule refusal as `move-refused`, and a broken state as `broken-save`
 - routes/move-routes: records exactly one result, names its one player, frees the slot, and returns the game over answer when a move ends the game

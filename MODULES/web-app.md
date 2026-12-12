@@ -59,9 +59,12 @@ Component: Web App in `ARCHITECTURE.md`
 - `games/colour-game/describe-colour-game-details`: Formats a Colour Game summary's tiles left and difficulty for a slot or result. Private.
 - `games/colour-game/colour-difficulty-labels`: Holds the display label for each Colour Game difficulty. Private.
 - `games/colour-game/ColourGameOptionsForm.svelte`: Collects the difficulty for a new Colour Game and submits it to the new-game setup. Public.
-- `games/colour-game/ColourGamePlayScreen.svelte`: Reads one saved Colour Game, shows its score, tiles left, difficulty, board, and colour legend, and offers no action controls. Public.
-- `games/colour-game/ColourGameBoard.svelte`: Draws the fixed 10 by 10 tile board with grid lines, symbols, colour-name tooltips, and row-and-column accessible names. Private.
+- `games/colour-game/ColourGamePlayScreen.svelte`: Runs one Colour Game board, selects and pops side-connected groups, sends every pop to the save queue, and shows previews, falling tiles, points, sound, reduced motion, and the game over panel. Public.
+- `games/colour-game/ColourGameBoard.svelte`: Draws the fixed 10 by 10 tile board with grid lines, symbols, colour-name tooltips, row-and-column accessible names, the selected group, the refused tile, and the pop effects. Private.
 - `games/colour-game/ColourGameLegend.svelte`: Lists each colour in play with its symbol and colour name. Private.
+- `games/colour-game/colour-game-selection`: Turns a tile selection into a group highlight, a pop move, a cleared preview, or a refusal. Private.
+- `games/colour-game/colour-game-sounds`: Maps each M10 Colour Game event to its sound and lists every sound to preload. Private.
+- `games/colour-game/pop-effect`: Defines one popped-group effect and its board positions. Private.
 - `App.svelte`: Renders the site header with the dashboard title link and the mute control, resolves the active page from the router and registry, and wraps page rendering in an error boundary. Public.
 - `pages/DashboardPage.svelte`: Renders the list of registered games with each game's name, description, and link to its game page. Public.
 - `pages/GamePage.svelte`: Combines the game heading, leaderboard, save slots, and new-game setup, and navigates to the play page when a save starts or continues. Public.
@@ -90,6 +93,8 @@ M7 changes `BlockGameSlots.svelte`, `BlockGamePlayScreen.svelte`, `NumberGamePla
 M8 changes `NumberGamePlayScreen.svelte`, `NumberGameActionBar.svelte`, and `number-game-sounds.ts`; `remaining-action-suggestion` is new. The Reshuffle behavior below adds to the existing Number Game screen and action bar and keeps every other behavior in this document.
 
 M9 adds the `games/colour-game` modules and registers the Colour Game in `create-browser-game-registry`. It also passes each save or result category to `describeDetails` so a Colour Game slot can show its difficulty without storing a second detail field. The Colour Game screen offers no undo, shuffle, helper, or move control in this milestone.
+
+M10 changes `ColourGamePlayScreen.svelte` and `ColourGameBoard.svelte`; `colour-game-selection`, `colour-game-sounds`, and `pop-effect` are new. The board becomes interactive, a first selection highlights a group and previews its points without saving, and a second selection pops it and sends `{ type: 'pop', index }` through the shared save queue. Small pops of 2 to 4 tiles play the pop sound with no cheer words. The cheer for larger pops and the game-ending cheer or groan are not part of M10.
 
 ## PUBLIC INTERFACE
 
@@ -1196,36 +1201,52 @@ Errors:
 ### ColourGamePlayScreen
 
 Signature: `Component<PlayScreenProps>` (Svelte component `ColourGamePlayScreen.svelte`)
-Serves: SYS-1, SYS-4, SYS-36, SYS-42
-Uses: CON-14 (`parseGameState`, `BOARD_WIDTH`, `DIFFICULTY_PRESETS`, `COLOUR_DEFINITIONS`), `StatusBar`, `ColourGameBoard`, `ColourGameLegend`
-Does: Reads the opened Colour Game state and shows the score, tiles left, difficulty, the fixed 10 by 10 board, and the legend for the colours in play.
+Serves: SYS-1, SYS-4, SYS-5, SYS-24, SYS-29, SYS-36, SYS-42, SYS-43, SYS-44, SYS-45, SYS-46
+Uses: CON-14 (`parseGameState`, `applyPop`, `isGameOver`, `BOARD_WIDTH`, `rowOf`, `columnOf`, `DIFFICULTY_PRESETS`), `StatusBar`, `ColourGameBoard`, `ColourGameLegend`, `GameOverPanel`, `getSoundPlayer`, `createReducedMotionPreference`, `createTimedValue`, `createTimedList`, `selectTile`, `COLOUR_GAME_SOUNDS`, `COLOUR_GAME_PRELOADED_SOUNDS`
+Does: Reads the opened Colour Game state, runs the two-selection group pop on the board, saves every accepted pop through the shared move queue, and shows the score, tiles left, difficulty, legend, group preview, falling board, points, sound, reduced-motion feedback, and game over panel.
 Edge cases:
 
 - Valid opened state -> shows the saved board, score, tiles left, and difficulty without changing them
-- Easy, Normal, or Hard -> the legend lists exactly that preset's colours
-- No move exists in M9 -> the screen offers no undo, shuffle, helper, or move control and never calls `saveMove`
+- First selection of a tile in a group of 2 or more -> highlights the whole side-connected group, shows `2 tiles worth 10 points` in its feedback line for that group's count and points, plays the selection tone, and saves nothing
+- Second selection of any tile in the highlighted group -> applies the pop, updates the board, score, and tiles left, shows the points, saves `{ type: 'pop', index }`, and plays the pop sound
+- Selection of a tile in another valid group -> moves the highlight and preview without popping or saving
+- Isolated tile or a tile with only diagonal same-colour neighbours -> clears the highlight, marks the tile, shows its message, plays the shared wrong-match sound, and saves nothing
+- Empty cell -> clears the highlight and points preview and saves nothing
+- A pop of 2 to 4 tiles -> plays the pop sound and shows no cheer words
+- After a pop -> remaining tiles fall in their columns and fully empty columns close before the screen shows the board
+- Pop that ends the game -> adds the clear bonus to the score, shows the final score with the tiles left or board cleared and the clear bonus, sends the pop with `endsGame: true`, and shows the new-game and dashboard choices
+- Game left in progress -> stays in its slot and reopens with the same board, score, tiles left, difficulty, and generator state
+- Reduced motion -> the popped tiles keep a static highlight and the points stay visible, with the shake and burst removed or reduced
+- No undo, shuffle, or helper control -> none is offered at any point
 - Phone portrait (360 by 640) and laptop (1280 by 800) viewports -> the board fits the viewport width without sideways scrolling
 
 Errors:
 
 - Stored state fails the game check -> `parseGameState` throws and the error reaches the page error boundary
+- A refused pop -> the screen keeps the state unchanged, shows the refusal, and saves nothing
+- An index outside the board -> the board only reports in-range cells, and `selectTile` throws `RangeError` before any pop is applied
 
 ### ColourGameBoard
 
-Signature: `Component<{ readonly cells: readonly ColourId[] }>` (Svelte component `ColourGameBoard.svelte`)
-Serves: SYS-36, SYS-42
-Uses: CON-14 (`BOARD_WIDTH`, `rowOf`, `columnOf`, `COLOUR_DEFINITIONS`)
-Does: Draws the fixed 10 by 10 grid with grid lines between every row and column, one tile per cell showing its colour symbol, a colour-name tooltip on hover or focus, and an accessible name naming its colour, symbol, row, and column.
+Signature: `Component<{ readonly cells: readonly (ColourId | null)[]; readonly selectedGroup: readonly CellIndex[]; readonly refusedIndex: CellIndex | null; readonly popEffects: readonly PopEffect[]; readonly reducedMotion: boolean; readonly gameOver: boolean; readonly onSelect: (index: CellIndex) => void }>` (Svelte component `ColourGameBoard.svelte`)
+Serves: SYS-24, SYS-36, SYS-42, SYS-43, SYS-44, SYS-46
+Uses: CON-14 (`BOARD_WIDTH`, `rowOf`, `columnOf`, `COLOUR_DEFINITIONS`), `PointsPopUp`, `PopEffect`
+Does: Draws the fixed 10 by 10 grid with grid lines, one button per cell, filled-tile symbols and colour-name tooltips, row-and-column accessible names, the highlighted group, the refused tile, and the pop effects.
 Edge cases:
 
-- Tile at row 3 column 2 -> accessible name `Red filled circle, row 3 column 2` and the colour name `Red` as its tooltip
-- Every cell filled -> 100 focusable tiles in reading order
-- Hovered or focused tile -> its colour name is shown
+- Filled tile at row 3 column 2 -> accessible name `Red filled circle, row 3 column 2` and the colour name `Red` as its tooltip
+- Empty cell left by a pop -> a button named `Empty, row 3 column 2` that reports its index when selected and shows no colour symbol or tooltip
+- All 100 cells -> focusable buttons in reading order, whether filled or empty
+- Selected group -> every tile in the group carries the highlight
+- Pop effect -> `+points` appears above the middle of the popped group, and the popped cells keep a static highlight under reduced motion
+- Refused tile -> a shake under normal motion and a static error mark under reduced motion
+- Game over -> every cell button is disabled
+- Hovered or focused filled tile -> its colour name is shown
 - Phone portrait and laptop viewports -> the grid fits the available width without sideways scrolling
 
 Errors:
 
-- None -> the board only presents the cells it was given
+- None -> the board only presents the cells and effects it was given
 
 ### ColourGameLegend
 
@@ -1242,6 +1263,64 @@ Edge cases:
 Errors:
 
 - None
+
+### selectTile
+
+Signature: `selectTile(state: GameState, selectedGroup: readonly CellIndex[] | null, index: CellIndex): SelectionOutcome`
+Serves: SYS-43
+Uses: CON-14 (`findTileGroup`, `groupPoints`)
+Does: Turns one tile selection into a group highlight, a pop move for the highlighted group, a cleared preview for an empty cell, or a refusal for an isolated tile.
+Edge cases:
+
+- Empty cell -> `{ kind: 'cleared' }`, so the screen drops the highlight and points preview
+- Group of 2 or more and no group highlighted -> `{ kind: 'highlighted', group, points }`
+- Selected tile belongs to the highlighted group -> `{ kind: 'popped', group, points, move: { type: 'pop', index } }`
+- Group of 2 or more in another group -> `{ kind: 'highlighted', group, points }`, so the highlight moves without a pop
+- One-tile group, including a tile with only diagonal same-colour neighbours -> `{ kind: 'refused', reason: 'isolated-tile', index }`
+- Preview -> uses `groupPoints(group.indexes.length)` so the count and points always match the pop rule
+
+Errors:
+
+- Index outside 0 to 99 -> throws `RangeError` because the board cannot report such a cell
+
+### COLOUR_GAME_SOUNDS, ColourGameSoundName, and COLOUR_GAME_PRELOADED_SOUNDS
+
+Signature: `COLOUR_GAME_SOUNDS: Readonly<Record<ColourGameSoundName, Sound>>` and `COLOUR_GAME_PRELOADED_SOUNDS: readonly Sound[]`
+Serves: SYS-46
+Uses: `audio/sound-player`, `audio/clip-sounds` (`WOOD_KNOCK_SOUND`, `WRONG_MATCH_SOUND`)
+Does: Maps each M10 Colour Game event to its tone or clip and lists every sound for preloading.
+Edge cases:
+
+- Select -> one short tone
+- Pop of 2 to 4 tiles -> the existing `WOOD_KNOCK_SOUND` clip with no cheer and no cheer words
+- Wrong match -> the shared Mandarin `fan shu` clip
+- Preload list -> contains every recorded clip used by these sounds and no unneeded clip
+
+Fields:
+
+- `ColourGameSoundName`: `'select' | 'pop' | 'wrongMatch'` - one sound per M10 Colour Game event
+
+Errors:
+
+- None -> the sounds are fixed at module load
+
+### PopEffect
+
+Fields:
+
+- `id`: `number` - identity used to remove one effect when its time ends
+- `poppedCells`: `readonly BoardPosition[]` - the board positions of the popped tiles
+- `pointsAt`: `BoardPosition` - the cell above which the points appear
+- `pointsEarned`: `number` - the group points shown by the effect
+
+### SelectionOutcome
+
+Fields:
+
+- `{ kind: 'cleared' }` - an empty cell cleared the highlight and preview
+- `{ kind: 'highlighted'; group: TileGroup; points: number }` - the selected group and its pop points
+- `{ kind: 'popped'; group: TileGroup; points: number; move: ColourGameMove }` - the highlighted group to pop and its move
+- `{ kind: 'refused'; reason: 'isolated-tile'; index: CellIndex }` - the tile cannot form a group
 
 ### createReducedMotionPreference
 
@@ -1858,10 +1937,15 @@ Holds the browser copy of the open Block Game, the selected shape slot and focus
 ```ts
 interface ColourGamePlayState {
   gameState: GameState;
+  selectedGroup: readonly CellIndex[];
+  refusedIndex: CellIndex | null;
+  feedback: { readonly text: string; readonly tone: 'info' | 'error' } | null;
+  popEffects: readonly PopEffect[];
+  reducedMotion: boolean;
 }
 ```
 
-Holds the browser copy of the opened Colour Game: its fixed board, score, tiles left, difficulty, and generator state (`SYS-4`, `SYS-42`).
+Holds the browser copy of the opened Colour Game, the group highlighted by the first selection, the tile that just refused a selection, the preview or refusal message still on screen, the pop effects still on screen, and the device motion preference used for the static highlight (`SYS-4`, `SYS-24`, `SYS-29`, `SYS-42`, `SYS-43`, `SYS-44`, `SYS-45`, `SYS-46`).
 
 ### Reduced motion preference
 
@@ -1998,12 +2082,20 @@ Holds the game state parsed from the opened save and the player's transient sele
 - games/block-game/BlockGamePlayScreen.svelte: plays the picked-up, placement, line-clear, refusal, and game-over sounds, with the game-over sound alone when a placement ends the game
 - games/block-game/BlockGamePlayScreen.svelte: shows the score, streak, and lines, clears lines with points and cheer words, and shows the game over panel with the final result
 - games/block-game/BlockGamePlayScreen.svelte: passes the device reduced-motion preference to cleared cells
-- ColourGameBoard.svelte: draws 100 tiles in a 10 by 10 grid with grid lines, each showing its colour symbol and a colour-name tooltip on hover or focus
-- ColourGameBoard.svelte: gives each tile an accessible name naming its colour, symbol, row, and column, such as `Red filled circle, row 3 column 2`
+- ColourGameBoard.svelte: draws 100 buttons in a 10 by 10 grid with grid lines, filled tiles showing their colour symbol and colour-name tooltip on hover or focus, and empty cells named for their row and column
+- ColourGameBoard.svelte: gives each filled tile an accessible name naming its colour, symbol, row, and column, such as `Red filled circle, row 3 column 2`, and reports a cell index from a pointer, Enter, or Space activation
+- ColourGameBoard.svelte: highlights every tile in the selected group, shows `+points` above a popped group, keeps the popped tiles highlighted under reduced motion, shakes or marks a refused tile, and disables every cell at game over
 - ColourGameLegend.svelte: lists exactly the colours in play with their symbols and names for Easy, Normal, and Hard
+- colour-game-selection: a first selection of a tile in a group of 2 or more highlights the whole side-connected group and previews its tile count and points without a move
+- colour-game-selection: a second selection of any tile in the highlighted group returns a pop move at the selected index
+- colour-game-selection: selecting another valid group moves the highlight, an empty cell clears the preview, an isolated or diagonal-only tile is refused, and an out-of-range index throws
+- colour-game-sounds: maps a valid selection, a pop, and a refused selection to their sounds and preloads every clip, and a pop of 2 to 4 tiles yields no cheer words
 - ColourGamePlayScreen.svelte: reads a saved state and shows its score, tiles left, difficulty, board, and legend without changing or saving it
-- ColourGamePlayScreen.svelte: offers no undo, shuffle, helper, or move control and calls no save when a tile is clicked
-- ColourGamePlayScreen.svelte: shows a saved Colour Game on phone and laptop viewports without sideways scrolling
+- ColourGamePlayScreen.svelte: a first selection highlights and previews without saving, and a second selection pops the group, updates the board, score, and tiles left, saves `{ type: 'pop', index }`, and plays the selection and pop sounds
+- ColourGamePlayScreen.svelte: selecting another group moves the highlight, while an isolated or diagonal-only tile or an empty cell clears the preview, plays the wrong-match sound on a refusal, and saves nothing
+- ColourGamePlayScreen.svelte: after a pop the remaining tiles fall and fully empty columns close, and a game-ending pop adds the clear bonus, saves with `endsGame: true`, and shows the final score with the tiles left or board cleared
+- ColourGamePlayScreen.svelte: a Colour Game left in progress stays in its slot and reopens with the same board, score, tiles left, and difficulty
+- ColourGamePlayScreen.svelte: under reduced motion the popped tiles keep a static highlight and the points stay visible, and the board fits phone and laptop viewports without sideways scrolling
 - games/block-game/BlockGameOptionsForm.svelte: submits an empty options object and shows no game options
 - ColourGameOptionsForm.svelte: offers Easy, Normal, and Hard with 3, 4, and 5 colours, chooses Normal first, and submits the chosen difficulty
 - ColourGameOptionsForm.svelte: shows the colours of the chosen preset by name and submits that preset

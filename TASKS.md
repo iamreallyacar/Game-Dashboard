@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- Current phase: Phase 5 (Module design)
+- Current phase: Phase 6 (Tests)
 - Active milestone: M10
 - Approvals:
   - Phase 0 (Brief): 2026-12-03
@@ -46,6 +46,7 @@
   - Phase 5 (Module design, M9): 2026-12-12
   - Phase 6 (Tests, M9): 2026-12-12
   - Phase 7 (Implementation, M9): 2026-12-12
+  - Phase 5 (Module design, M10): 2026-12-12
 
 ## MILESTONES
 
@@ -128,8 +129,8 @@
 
 ## HANDOVER
 
-- Stopped at: Phase 7 (Implementation) for M9 was approved on 2026-12-12. M1 to M9 and tasks T-1 to T-86 are complete. The full verification passes: build, typecheck, lint, format:check, all 1133 Vitest tests, and all 276 Playwright cases. The two browser registry tests now include `colour-game`, and TESTING.md records the approved exact-locator fix in `tests/acceptance/M9_colour_start.spec.ts`.
-- Next step: Phase 5 (Module design) for M10 (Colour Game groups, pops, falling tiles, scoring, and game over). Load the module-design skill, update `MODULES/colour-game-rules.md`, `MODULES/game-server.md`, and `MODULES/web-app.md` for the M10 changes, add the M10 task list to TASKS.md, run a fresh module-design reviewer, and stop for approval.
+- Stopped at: Phase 5 (Module design) for M10 was approved on 2026-12-12. The M10 module designs for Colour Game Rules, Game Server, and Web App pass review, MODULES/api-contract.md needs no change, and tasks T-87 to T-96 are planned. M1 to M9 and tasks T-1 to T-86 remain complete.
+- Next step: Phase 6 (Tests) for M10 (Colour Game groups, pops, falling tiles, scoring, and game over). Load the testing skill, write the failing tests for tasks T-87 to T-96, run a fresh testing-reviewer, and stop for approval.
 - Outstanding follow-up: The M7 hygiene item to remove the undocumented `data-preview-handler` and `data-choose-handler` debug attributes in `apps/web/src/games/block-game/BlockGameBoard.svelte` remains outstanding.
 
 ## TASK LIST
@@ -563,4 +564,54 @@
   - Milestone: M9
   - Component: Web App
   - Unit tests: games/create-browser-game-registry: registers `number-game`, `block-game`, and `colour-game` with their names, descriptions, categories, and detail formatters; colour-game-module: names the Colour Game with Easy, Normal, and Hard categories, formats `tilesLeft` and the difficulty label, and loads the options form and play screen; App.svelte: renders the persistent `Game Dashboard` header link, routes between dashboard, the three game pages (including compatibility URLs), play pages, outdated play links, and not-found page for unknown paths, save IDs, or game IDs, with no sign-in UI; pages/DashboardPage.svelte: renders all three registered games with their names, descriptions, and links to `/games/number-game`, `/games/block-game`, and `/games/colour-game`; pages/GamePage.svelte: starts a Colour Game in an empty slot after a player and a difficulty are chosen and navigates to its play path
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-87: Find Colour Game side-connected groups
+  - Milestone: M10
+  - Component: Colour Game Rules
+  - Unit tests: group: finds a side-connected same-colour group in every direction, includes every tile reachable through further side neighbours, and lists the indexes in reading order; group: stops at different colours and diagonals, reports a tile with no same-colour side neighbour as a one-tile group, and returns null for an empty cell; group: throws for an index outside 0 to 99
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-88: Score Colour Game groups and collapse the board
+  - Milestone: M10
+  - Component: Colour Game Rules
+  - Unit tests: scoring: awards 10, 30, 60, 100, and 450 points for groups of 2, 3, 4, 5, and 10 tiles, and 0 for a group of 0 or 1; scoring: awards 1000, 600, and 100 clear-bonus points when 0, 4, and 9 tiles remain, and no bonus when 10 or more remain; scoring: throws for a negative or fractional group count and a negative, fractional, or above-100 tiles-left value; board: falls remaining tiles in each column to the bottom without changing their top-to-bottom order; board: closes one empty column and several empty columns in the same pop, moves the columns to their right left, pads the right edge, and keeps 100 cells; board: throws for a cell count that is not a whole number of rows and for a width below 1
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-89: Pop Colour Game groups and finish the game
+  - Milestone: M10
+  - Component: Colour Game Rules
+  - Unit tests: pop: pops a group of 2 or more tiles, removes exactly that group, awards its points, updates the score and tiles left, and leaves the difficulty and generator state unchanged; pop: adds the clear bonus when the pop ends the game with fewer than 10 tiles, adds none when the game ends with 10 or more tiles, and adds none when the game continues; pop: refuses an empty cell as `empty-cell`, a one-tile group as `isolated-tile`, and an index outside 0 to 99 as `cell-out-of-range`, without changing the state; game-over: reports false while a same-colour pair touches on a side, true when no tiles remain, and true when same-colour tiles meet only diagonally
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-90: Apply the Colour Game pop move and check popped saves
+  - Milestone: M10
+  - Component: Colour Game Rules
+  - Unit tests: move: applies a pop move through the pop rule and returns the accepted state or the refusal reason, including `cell-out-of-range`; parse-game-state: accepts a valid saved state and a board with empty cells left by a pop, and rejects an unknown field, a board that is not 100 cells, an unknown colour, a cell that is neither a colour nor empty, bad score or tiles left, a tiles-left count that differs from the filled cells, an unknown difficulty, and an invalid random state
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-91: Register the Colour Game pop move in the server adapter
+  - Milestone: M10
+  - Component: Game Server
+  - Unit tests: games/colour-game: declares the `pop` move schema with a whole-number `index`, applies a pop, refuses an empty cell as `empty-cell`, an isolated tile as `isolated-tile`, and an index outside 0 to 99 as `cell-out-of-range`, and reports a broken stored state as `broken-save`; games/colour-game: refuses a move with an unknown field or a non-whole-number index as `invalid-move` before the rules run
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-92: Save and reopen Colour Game pops through the server routes
+  - Milestone: M10
+  - Component: Game Server
+  - Unit tests: routes/move-routes: applies a Colour Game pop once, stores the fallen board with its new score and tiles left, and answers a game that continues with `gameOver: false`; routes/move-routes: a Colour Game pop that ends the game records exactly one result under the difficulty with the clear bonus, frees the slot, and answers with the result; routes/move-routes: refuses a Colour Game empty cell as `empty-cell`, an isolated tile as `isolated-tile`, and an index outside 0 to 99 as `cell-out-of-range` with the save unchanged, and refuses an unknown move field or a non-whole-number index as `invalid-move`; routes/save-slot-routes: reopening a Colour Game save after a pop returns the fallen board, updated score, updated tiles left, and the same difficulty
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-93: Turn Colour Game tile selections into groups and pops
+  - Milestone: M10
+  - Component: Web App
+  - Unit tests: colour-game-selection: a first selection of a tile in a group of 2 or more highlights the whole side-connected group and previews its tile count and points without a move; colour-game-selection: a second selection of any tile in the highlighted group returns a pop move at the selected index; colour-game-selection: selecting another valid group moves the highlight, an empty cell clears the preview, an isolated or diagonal-only tile is refused, and an out-of-range index throws; colour-game-sounds: maps a valid selection, a pop, and a refused selection to their sounds, uses the existing `WOOD_KNOCK_SOUND` clip for a pop, preloads every clip, and yields no cheer words for a pop of 2 to 4 tiles
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-94: Make the Colour Game board interactive and show pop effects
+  - Milestone: M10
+  - Component: Web App
+  - Unit tests: ColourGameBoard.svelte: draws 100 buttons in a 10 by 10 grid with grid lines, filled tiles showing their colour symbol and colour-name tooltip on hover or focus, and empty cells named for their row and column; ColourGameBoard.svelte: gives each filled tile an accessible name naming its colour, symbol, row, and column, such as `Red filled circle, row 3 column 2`, and reports a cell index from a pointer, Enter, or Space activation; ColourGameBoard.svelte: highlights every tile in the selected group, shows `+points` above a popped group, keeps the popped tiles highlighted under reduced motion, shakes or marks a refused tile, and disables every cell at game over
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-95: Save Colour Game pops from the play screen
+  - Milestone: M10
+  - Component: Web App
+  - Unit tests: ColourGamePlayScreen.svelte: reads a saved state and shows its score, tiles left, difficulty, board, and legend without changing or saving it; ColourGamePlayScreen.svelte: a first selection highlights the group and shows `2 tiles worth 10 points` without saving, and a second selection pops the group, updates the board, score, and tiles left, saves `{ type: 'pop', index }`, and plays the selection and pop sounds; ColourGamePlayScreen.svelte: selecting another group moves the highlight, while an isolated or diagonal-only tile or an empty cell clears the preview, plays the wrong-match sound on a refusal, and saves nothing
+  - Done when: listed unit tests pass and all previously passing tests still pass
+- [ ] T-96: Finish Colour Game pops with falling tiles, game over, and reduced motion
+  - Milestone: M10
+  - Component: Web App
+  - Unit tests: ColourGamePlayScreen.svelte: after a pop the remaining tiles fall and fully empty columns close, and a game-ending pop adds the clear bonus, saves with `endsGame: true`, and shows the final score with the tiles left or board cleared; ColourGamePlayScreen.svelte: a Colour Game left in progress stays in its slot and reopens with the same board, score, tiles left, and difficulty; ColourGamePlayScreen.svelte: under reduced motion the popped tiles keep a static highlight and the points stay visible, and the board fits phone and laptop viewports without sideways scrolling
   - Done when: listed unit tests pass and all previously passing tests still pass
