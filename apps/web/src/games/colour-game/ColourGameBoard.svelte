@@ -23,6 +23,7 @@
       type="button"
       class="tile colour-{colourId}"
       title={colour.name}
+      data-colour-name={colour.name}
       aria-label="{colour.name} {colour.symbolLabel}, row {row} column {column}"
     >
       <span aria-hidden="true">{colour.symbol}</span>
@@ -44,6 +45,7 @@
   }
 
   .tile {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -61,6 +63,29 @@
   .tile:focus-visible {
     outline: 2px solid var(--color-text);
     outline-offset: -3px;
+  }
+
+  /* The native title attribute is not shown on keyboard focus, so a focused tile gets its own. */
+  .tile::after {
+    content: attr(data-colour-name);
+    position: absolute;
+    bottom: calc(100% + 0.25rem);
+    left: 50%;
+    z-index: 1;
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.25rem;
+    background: var(--color-text);
+    color: var(--color-background);
+    font-size: 0.75rem;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-50%);
+  }
+
+  .tile:hover::after,
+  .tile:focus-visible::after {
+    opacity: 1;
   }
 
   .colour-red {
