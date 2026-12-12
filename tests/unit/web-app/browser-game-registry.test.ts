@@ -23,8 +23,12 @@ describe('games/browser-game-registry', () => {
   it('games_create-browser-game-registry_registers_both_games_with_names_and_descriptions', () => {
     const registry = createBrowserGameRegistry();
     const games = registry.listGames();
-    expect(games.map((game) => game.id)).toEqual(['number-game', 'block-game']);
-    expect(games.map((game) => game.name)).toEqual(['Number Game', 'Block Game']);
+    expect(games.map((game) => game.id)).toEqual(['number-game', 'block-game', 'colour-game']);
+    expect(games.map((game) => game.name)).toEqual([
+      'Number Game',
+      'Block Game',
+      'Colour Game',
+    ]);
     for (const game of games) {
       expect(game.description.length).toBeGreaterThan(0);
     }

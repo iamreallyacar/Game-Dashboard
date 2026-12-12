@@ -4,7 +4,11 @@ import { createBrowserGameRegistry } from '../../../apps/web/src/games/create-br
 describe('games/create-browser-game-registry M2', () => {
   it('games_create-browser-game-registry_registers_both_games_with_categories_and_formatters', () => {
     const registry = createBrowserGameRegistry();
-    expect(registry.listGames().map((game) => game.id)).toEqual(['number-game', 'block-game']);
+    expect(registry.listGames().map((game) => game.id)).toEqual([
+      'number-game',
+      'block-game',
+      'colour-game',
+    ]);
     const number = registry.findGame('number-game');
     const block = registry.findGame('block-game');
     expect(number).toMatchObject({ name: 'Number Game' });

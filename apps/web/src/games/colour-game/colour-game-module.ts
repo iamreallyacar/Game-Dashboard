@@ -8,7 +8,8 @@ import { describeColourGameDetails } from './describe-colour-game-details.js';
 export const colourGameBrowserModule: SavedBrowserGame = {
   id: COLOUR_GAME_ID,
   name: 'Colour Game',
-  description: '',
+  description:
+    'Pop groups of two or more matching colours so the remaining tiles fall. Clear the board for a bonus.',
   categories: DIFFICULTY_IDS.map((difficulty) => ({
     id: difficulty,
     label: COLOUR_DIFFICULTY_LABELS[difficulty],

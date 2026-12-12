@@ -558,7 +558,7 @@
   - Component: Web App
   - Unit tests: ColourGamePlayScreen.svelte: reads a saved state and shows its score, tiles left, difficulty, board, and legend without changing or saving it; ColourGamePlayScreen.svelte: offers no undo, shuffle, helper, or move control and calls no save when a tile is clicked; ColourGamePlayScreen.svelte: shows a saved Colour Game on phone and laptop viewports without sideways scrolling
   - Done when: listed unit tests pass and all previously passing tests still pass
-- [ ] T-86: Register the Colour Game in the browser and dashboard
+- [x] T-86: Register the Colour Game in the browser and dashboard
   - Milestone: M9
   - Component: Web App
   - Unit tests: games/create-browser-game-registry: registers `number-game`, `block-game`, and `colour-game` with their names, descriptions, categories, and detail formatters; colour-game-module: names the Colour Game with Easy, Normal, and Hard categories, formats `tilesLeft` and the difficulty label, and loads the options form and play screen; App.svelte: renders the persistent `Game Dashboard` header link, routes between dashboard, the three game pages (including compatibility URLs), play pages, outdated play links, and not-found page for unknown paths, save IDs, or game IDs, with no sign-in UI; pages/DashboardPage.svelte: renders all three registered games with their names, descriptions, and links to `/games/number-game`, `/games/block-game`, and `/games/colour-game`; pages/GamePage.svelte: starts a Colour Game in an empty slot after a player and a difficulty are chosen and navigates to its play path
