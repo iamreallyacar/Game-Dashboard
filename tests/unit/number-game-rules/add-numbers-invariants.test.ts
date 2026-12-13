@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { applyAddNumbers, countNumbersToAdd } from './add-numbers.js';
-import { countNumbers, padToFullRows } from './board.js';
-import type { Cell } from './cell.js';
-import { findFewestNumbersLeft } from './clear-search.js';
-import { findValidPair } from './find-pair.js';
-import { BOARD_WIDTH, type GameState } from './game-state.js';
-import { hasLineOfSight } from './line-of-sight.js';
-import { isPair, pairGroupsWithOddCount } from './pair.js';
-import { cellsFromRows, makeTestState } from './test-support.js';
+import {
+  applyAddNumbers,
+  countNumbersToAdd,
+} from '../../../packages/number-game/src/add-numbers.js';
+import { countNumbers, padToFullRows } from '../../../packages/number-game/src/board.js';
+import type { Cell } from '../../../packages/number-game/src/cell.js';
+import { findFewestNumbersLeft } from '../../../packages/number-game/src/clear-search.js';
+import { findValidPair } from '../../../packages/number-game/src/find-pair.js';
+import { BOARD_WIDTH, type GameState } from '../../../packages/number-game/src/game-state.js';
+import { hasLineOfSight } from '../../../packages/number-game/src/line-of-sight.js';
+import { isPair, pairGroupsWithOddCount } from '../../../packages/number-game/src/pair.js';
+import { cellsFromRows, makeTestState } from '../../../packages/number-game/src/test-support.js';
 
 describe('countNumbersToAdd', () => {
   it('adds half of the numbers on the board, rounded up', () => {

@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { clearPair } from './board.js';
-import type { Cell } from './cell.js';
-import { DIFFICULTY_IDS, DIFFICULTY_PRESETS, type DifficultyId } from './difficulty.js';
-import { findAllValidPairs } from './find-pair.js';
-import { BOARD_WIDTH } from './game-state.js';
-import { hasLineOfSight } from './line-of-sight.js';
-import { isPair, pairGroupsWithOddCount } from './pair.js';
-import { generateStageBoard, generateStageBoardWithPlan } from './stage-board.js';
+import { clearPair } from '../../../packages/number-game/src/board.js';
+import type { Cell } from '../../../packages/number-game/src/cell.js';
+import {
+  DIFFICULTY_IDS,
+  DIFFICULTY_PRESETS,
+  type DifficultyId,
+} from '../../../packages/number-game/src/difficulty.js';
+import { findAllValidPairs } from '../../../packages/number-game/src/find-pair.js';
+import { BOARD_WIDTH } from '../../../packages/number-game/src/game-state.js';
+import { hasLineOfSight } from '../../../packages/number-game/src/line-of-sight.js';
+import { isPair, pairGroupsWithOddCount } from '../../../packages/number-game/src/pair.js';
+import {
+  generateStageBoard,
+  generateStageBoardWithPlan,
+} from '../../../packages/number-game/src/stage-board.js';
 
 const SEED_COUNT = 25;
 const SLOW_TEST_TIMEOUT_MS = 60_000;

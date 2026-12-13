@@ -110,6 +110,87 @@ describe('place-shape', () => {
       'game-over',
     );
   });
+
+  it('place-shape_allows_any_slot_order_carries_streak_across_hand_boundary_and_deals_fair_hands_on_crowded_boards', () => {
+    const secondFirst = applyPlacement(state(), 2, 0, 0);
+    expect(secondFirst.accepted).toBe(true);
+    if (!secondFirst.accepted) {
+      return;
+    }
+    expect(secondFirst.state.slots).toEqual(['single', 'square-2', null]);
+
+    const almostFullRow = cellsFromRows([
+      '000000000.',
+      '000000000.',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+    ]);
+    const thirdPlacement = applyPlacement(
+      state({ cells: almostFullRow, slots: [null, null, 'single'], shapesPlaced: 2, streak: 0 }),
+      2,
+      0,
+      9,
+    );
+    expect(thirdPlacement.accepted).toBe(true);
+    if (!thirdPlacement.accepted) {
+      return;
+    }
+    expect(thirdPlacement.state.streak).toBe(1);
+    const nextHandClear = applyPlacement(
+      { ...thirdPlacement.state, slots: ['single', 'single', 'single'] },
+      0,
+      1,
+      9,
+    );
+    expect(nextHandClear.accepted).toBe(true);
+    if (nextHandClear.accepted) {
+      expect(nextHandClear.state.streak).toBe(2);
+    }
+
+    const crowdedCells = cellsFromRows([
+      '0.0.0.0.0.',
+      '.0.0.0.0.0',
+      '0.0.0.0.0.',
+      '.0.0.0.0.0',
+      '0.0.0.0.0.',
+      '.0.0.0.0.0',
+      '0.0.0.0.0.',
+      '.0.0.0.0.0',
+      '0.0.0.0.0.',
+      '.0.0.0.0..',
+    ]);
+    const ORDERS: readonly (readonly number[])[] = [
+      [0, 1, 2],
+      [0, 2, 1],
+      [1, 0, 2],
+      [1, 2, 0],
+      [2, 0, 1],
+      [2, 1, 0],
+    ];
+    for (let seed = 1; seed <= 10; seed += 1) {
+      const dealt = applyPlacement(
+        state({
+          cells: crowdedCells,
+          slots: [null, null, 'single'],
+          shapesPlaced: 2,
+          randomState: seed,
+        }),
+        2,
+        9,
+        9,
+      );
+      expect(dealt.accepted).toBe(true);
+      if (dealt.accepted) {
+        expect(ORDERS.some((order) => canPlaceWholeHand(dealt.state, order))).toBe(true);
+      }
+    }
+  });
 });
 
 describe('move', () => {

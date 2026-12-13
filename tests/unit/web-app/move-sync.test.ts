@@ -35,7 +35,9 @@ function lastSend(sends: readonly PendingSend[]): PendingSend {
   return send;
 }
 
-describe('saving/move-sync M2', () => {
+const SAVE_GONE = new ApiError(410, 'save-gone', 'The game ended', null);
+
+describe('saving/move-sync', () => {
   let statuses: SaveStatus[];
 
   beforeEach(() => {
@@ -47,7 +49,7 @@ describe('saving/move-sync M2', () => {
     vi.useRealTimers();
   });
 
-  it('saving_move-sync_sends_queued_moves_in_order_and_reports_saving_then_saved', async () => {
+  it('sends queued moves in order and reports saving then saved', async () => {
     const { sends, sendMove } = createFakeSender();
     const sync = new MoveSync(sendMove, 0, (status) => statuses.push(status));
     sync.saveMove('first');
@@ -61,7 +63,7 @@ describe('saving/move-sync M2', () => {
     expect(statuses).toEqual([{ kind: 'saving' }, { kind: 'saved' }]);
   });
 
-  it('saving_move-sync_retries_after_1_2_5_and_10_seconds_and_keeps_the_move_number', async () => {
+  it('retries after 1, 2, 5, and 10 seconds and keeps the move number', async () => {
     const { sends, sendMove } = createFakeSender();
     const sync = new MoveSync(sendMove, 4, (status) => statuses.push(status));
     sync.saveMove('only');
@@ -88,13 +90,13 @@ describe('saving/move-sync M2', () => {
     expect(statuses.at(-1)).toEqual({ kind: 'saved' });
   });
 
-  it('saving_move-sync_stops_on_refusals_and_save_gone_and_drops_moves_after_stop', async () => {
+  it('stops on refusals and save-gone and drops moves after stop', async () => {
     for (const [error, expected] of [
       [
         new ApiError(409, 'opened-elsewhere', 'Opened elsewhere', null),
         { kind: 'opened-elsewhere' },
       ],
-      [new ApiError(410, 'save-gone', 'The game ended', null), { kind: 'save-gone' }],
+      [SAVE_GONE, { kind: 'save-gone' }],
       [
         new ApiError(422, 'move-refused', 'Bad move', 'not-a-pair'),
         { kind: 'out-of-sync', message: 'Bad move' },
@@ -122,18 +124,22 @@ describe('saving/move-sync M2', () => {
     expect(sends).toHaveLength(1);
   });
 
-  it('saving_move-sync_finishes_pending_moves_once_without_retrying', async () => {
+  it('finishes pending moves once without retrying, ignores later moves, and silences callbacks', async () => {
     const { sends, sendMove } = createFakeSender();
-    const sync = new MoveSync(sendMove, 0, () => undefined);
+    const callback = vi.fn();
+    const sync = new MoveSync(sendMove, 0, callback);
     sync.saveMove('first');
     sync.saveMove('second');
+    callback.mockClear();
     sync.finishPendingMoves();
+    sync.saveMove('ignored');
     lastSend(sends).succeed();
     await vi.runAllTimersAsync();
     lastSend(sends).succeed();
     await vi.runAllTimersAsync();
     expect(sends.map((send) => send.move)).toEqual(['first', 'second']);
     expect(sync.hasUnsavedMoves).toBe(false);
+    expect(callback).not.toHaveBeenCalled();
 
     const retry = createFakeSender();
     const retryingSync = new MoveSync(retry.sendMove, 0, () => undefined);
@@ -145,5 +151,51 @@ describe('saving/move-sync M2', () => {
     await vi.runAllTimersAsync();
     expect(retry.sends).toHaveLength(2);
     expect(retryingSync.hasUnsavedMoves).toBe(true);
+  });
+
+  it('treats save-gone on a retried game-ending move as saved and continues with later moves', async () => {
+    const { sends, sendMove } = createFakeSender();
+    const sync = new MoveSync(sendMove, 0, (status) => statuses.push(status));
+    sync.saveMove('final', { endsGame: true });
+    sync.saveMove('later');
+
+    lastSend(sends).fail(new NetworkError('offline'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(statuses.at(-1)).toEqual({ kind: 'retrying', message: 'offline' });
+
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(sends).toHaveLength(2);
+    lastSend(sends).fail(SAVE_GONE);
+    await vi.runAllTimersAsync();
+    lastSend(sends).succeed();
+    await vi.runAllTimersAsync();
+
+    expect(sends.map((send) => send.move)).toEqual(['final', 'final', 'later']);
+    expect(sends.at(-1)?.moveNumber).toBe(1);
+    expect(statuses.map((status) => status.kind)).not.toContain('save-gone');
+    expect(statuses.at(-1)).toEqual({ kind: 'saved' });
+    expect(sync.hasUnsavedMoves).toBe(false);
+  });
+
+  it('reports save-gone for a first-attempt game-ending move and any non-ending move', async () => {
+    for (const options of [{ endsGame: true }, undefined]) {
+      const { sends, sendMove } = createFakeSender();
+      const caseStatuses: SaveStatus[] = [];
+      const sync = new MoveSync(sendMove, 0, (status) => caseStatuses.push(status));
+      sync.saveMove('move', options);
+      lastSend(sends).fail(SAVE_GONE);
+      await vi.runAllTimersAsync();
+      expect(caseStatuses.at(-1)).toEqual({ kind: 'save-gone' });
+    }
+
+    const { sends, sendMove } = createFakeSender();
+    const sync = new MoveSync(sendMove, 0, (status) => statuses.push(status));
+    sync.saveMove('move');
+    lastSend(sends).fail(new NetworkError('offline'));
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(1000);
+    lastSend(sends).fail(SAVE_GONE);
+    await vi.runAllTimersAsync();
+    expect(statuses.at(-1)).toEqual({ kind: 'save-gone' });
   });
 });

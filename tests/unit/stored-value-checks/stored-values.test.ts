@@ -11,6 +11,7 @@ describe('stored-values', () => {
       ['difficulty', 'normal'],
       ['constructor', 'kept'],
     ]);
+    expect(readStoredFields({})?.has('toString')).toBe(false);
     for (const value of [[], null, undefined, 'stage', 6, () => undefined]) {
       expect(readStoredFields(value), JSON.stringify(value)).toBeNull();
     }
@@ -26,6 +27,7 @@ describe('stored-values', () => {
         ['stage', 'difficulty'],
       ),
     ).toBe('extra');
+    expect(findUnknownField(new Map([['toString', 1]]), ['stage'])).toBe('toString');
     expect(findUnknownField(new Map([['stage', 1]]), ['stage', 'difficulty'])).toBeNull();
     expect(findUnknownField(new Map(), ['stage'])).toBeNull();
   });
@@ -33,6 +35,8 @@ describe('stored-values', () => {
   it('stored-values_accepts_a_whole_number_at_or_above_the_minimum', () => {
     expect(isWholeNumberAtLeast(0, 0)).toBe(true);
     expect(isWholeNumberAtLeast(6, 1)).toBe(true);
+    expect(isWholeNumberAtLeast(0, 1)).toBe(false);
+    expect(isWholeNumberAtLeast(4, 5)).toBe(false);
     for (const value of [
       -1,
       1.5,

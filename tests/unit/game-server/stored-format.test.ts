@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { currentFormatVersion, upgradeStoredValue } from './stored-format.js';
+import {
+  currentFormatVersion,
+  upgradeStoredValue,
+} from '../../../apps/server/src/games/stored-format.js';
 
 const UPGRADES = [
   (stored: unknown) => ({ upgradedFrom1: stored }),

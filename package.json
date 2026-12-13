@@ -28,7 +28,6 @@
     "test:integration": "vitest run tests/integration",
     "test:system": "vitest run tests/system",
     "test:acceptance": "playwright test",
-    "test:brownfield": "vitest run packages apps",
     "check": "npm run build && npm run typecheck && npm run lint && npm run format:check && npm run test",
     "start": "node --env-file-if-exists=.env apps/server/dist/index.js"
   },

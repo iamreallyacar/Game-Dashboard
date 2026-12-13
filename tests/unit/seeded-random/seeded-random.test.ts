@@ -4,6 +4,7 @@ import {
   drawRandomItem,
   drawWeightedItem,
   isRandomState,
+  shuffleRandomItems,
   type RandomState,
 } from '@local/seeded-random';
 import { describe, expect, it } from 'vitest';
@@ -50,6 +51,28 @@ describe('seeded-random', () => {
     expect(single.value).toBe('only');
     expect(isRandomState(single.randomState)).toBe(true);
     expect(() => drawRandomItem(state, [])).toThrow(RangeError);
+
+    let currentState = createRandomState(7);
+    const seen = new Set<string>();
+    for (let drawCount = 0; drawCount < 500; drawCount += 1) {
+      const draw = drawRandomItem(currentState, LETTERS);
+      seen.add(draw.value);
+      currentState = draw.randomState;
+    }
+    expect(seen).toEqual(new Set(LETTERS));
+  });
+
+  it('seeded-random_shuffles_items_deterministically_without_mutating_input', () => {
+    const items = [...LETTERS];
+    const first = shuffleRandomItems(createRandomState(123), items);
+    const second = shuffleRandomItems(createRandomState(123), items);
+    expect(second).toEqual(first);
+    expect([...first.value].sort()).toEqual([...LETTERS].sort());
+    expect(new Set(first.value).size).toBe(LETTERS.length);
+    expect(items).toEqual([...LETTERS]);
+    expect(isRandomState(first.randomState)).toBe(true);
+    expect(shuffleRandomItems(7, [])).toEqual({ value: [], randomState: 7 });
+    expect(shuffleRandomItems(7, ['only'])).toEqual({ value: ['only'], randomState: 7 });
   });
 
   it('seeded-random_draws_weighted_items_by_weight_and_rejects_bad_weights', () => {

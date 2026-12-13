@@ -26,11 +26,15 @@ describe('drop-target', () => {
       topRow: 9,
       leftColumn: 5,
     });
+    expect(
+      findDropTarget(BOARD, { width: 4, height: 4 }, { x: 100 + 8 * 40, y: 200 + 8 * 40 }),
+    ).toEqual({ topRow: 6, leftColumn: 6 });
   });
 
   it('drop-target_lifts_a_touch_drag_above_the_finger_and_gives_no_target_off_the_board', () => {
     expect(grabOffsetFor(SQUARE_2, 40, 'touch')).toEqual({ x: 40, y: 80 + TOUCH_LIFT_PX });
     expect(grabOffsetFor(SQUARE_2, 40, 'mouse')).toEqual({ x: 40, y: 40 });
+    expect(grabOffsetFor(SQUARE_2, 40, 'pen')).toEqual({ x: 40, y: 40 });
     expect(findDropTarget(BOARD, LINE_3_WIDE, { x: 100 - 61, y: 200 })).toBeNull();
     expect(findDropTarget(BOARD, SQUARE_2, { x: 100, y: 200 + 400 - 39 })).toBeNull();
     expect(findDropTarget(BOARD, SQUARE_2, { x: 100, y: 200 - 41 })).toBeNull();

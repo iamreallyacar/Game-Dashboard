@@ -118,6 +118,21 @@ describe('shape-catalogue', () => {
     expect(single.startingWeight).toBeGreaterThan(0);
     expect(single.lateWeight).toBeGreaterThan(0);
     expect(typeof single.colour).toBe('number');
+    expect(new Set(SHAPE_IDS).size).toBe(SHAPE_IDS.length);
+    for (const shapeId of SHAPE_IDS) {
+      const shape = getShape(shapeId);
+      expect(shape.id).toBe(shapeId);
+      expect(shape.width).toBeGreaterThanOrEqual(1);
+      expect(shape.width).toBeLessThanOrEqual(5);
+      expect(shape.height).toBeGreaterThanOrEqual(1);
+      expect(shape.height).toBeLessThanOrEqual(5);
+      const cellKeys = shape.cells.map(
+        (cell) => `${String(cell.rowOffset)},${String(cell.columnOffset)}`,
+      );
+      expect(new Set(cellKeys).size).toBe(shape.cells.length);
+      expect(Math.max(...shape.cells.map((cell) => cell.rowOffset)) + 1).toBe(shape.height);
+      expect(Math.max(...shape.cells.map((cell) => cell.columnOffset)) + 1).toBe(shape.width);
+    }
     expect(() => getShape('not-a-shape' as ShapeId)).toThrow(RangeError);
   });
 });

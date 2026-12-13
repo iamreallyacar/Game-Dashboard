@@ -56,6 +56,13 @@ describe('routes/player-routes', () => {
     });
     expect(malformed.statusCode).toBe(400);
     expect(malformed.json()).toMatchObject({ error: 'invalid-request' });
+    const wrongType = await server.app.inject({
+      method: 'POST',
+      url: '/api/players',
+      headers: { 'content-type': 'text/xml' },
+      body: '<playerId>Sam</playerId>',
+    });
+    expect(wrongType.statusCode).toBe(415);
     await server.close();
   });
 });

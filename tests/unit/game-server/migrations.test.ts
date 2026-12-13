@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { NUMBER_GAME_ID } from '@local/number-game';
 import { describe, expect, it } from 'vitest';
-import { MIGRATIONS, runMigrations } from './migrations.js';
+import { MIGRATIONS, runMigrations } from '../../../apps/server/src/database/migrations.js';
 
 const SAVE_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 

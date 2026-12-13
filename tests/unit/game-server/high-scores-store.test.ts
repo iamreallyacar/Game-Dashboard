@@ -35,6 +35,9 @@ describe('database/high-scores-store', () => {
     expect(store.listTopResults('number-game', null)).toEqual([
       expect.objectContaining({ playerIds: ['Sam'], score: 840, category: 'normal' }),
     ]);
+    store.insertResult(result({ gameId: 'block-game', score: 999, category: 'standard' }));
+    expect(store.listTopResults('number-game', null).map((entry) => entry.score)).toEqual([840]);
+    expect(store.listTopResults('block-game', null).map((entry) => entry.score)).toEqual([999]);
   });
 
   it('database_high-scores-store_orders_by_score_then_earlier_finish', () => {
@@ -66,10 +69,15 @@ describe('database/high-scores-store', () => {
   });
 
   it('database_high-scores-store_rolls_back_when_a_player_row_cannot_be_written', () => {
-    const { store } = setUp();
+    const { database, store } = setUp();
     expect(() => {
       store.insertResult(result({ playerIds: ['Sam', 'Nobody'] }));
     }).toThrow();
+    expect(store.listTopResults('number-game', null)).toEqual([]);
+
+    database.exec('BEGIN');
+    store.insertResult(result({ score: 500 }));
+    database.exec('ROLLBACK');
     expect(store.listTopResults('number-game', null)).toEqual([]);
   });
 
