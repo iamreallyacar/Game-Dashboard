@@ -21,7 +21,7 @@
   import type { BoardPosition } from '../board-position.js';
   import { createReducedMotionPreference } from '../reduced-motion-preference.svelte.js';
   import type { DetailField, PlayScreenProps } from '../browser-game.js';
-  import { DIFFICULTY_LABELS } from './difficulty-labels.js';
+  import { DIFFICULTY_LABELS } from '../difficulty-labels.js';
   import { POP_UP_LONGEST_MS } from '../../components/pop-up-timing.js';
   import type { MatchEffect } from './match-effect.js';
   import { MATCH_REFUSAL_MESSAGES } from './match-refusal-messages.js';

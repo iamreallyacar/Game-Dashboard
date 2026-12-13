@@ -1,7 +1,6 @@
-import type { GameSummary, SummaryDetails } from '@local/game-server-api';
+import { checkContractValue, type GameSummary, type SummaryDetails } from '@local/game-server-api';
 import type { StoredFormatUpgrade } from '@local/stored-values';
 import type { Static, TSchema } from 'typebox';
-import { Value } from 'typebox/value';
 import { HttpError } from '../http-error.js';
 import {
   BROKEN_SAVE,
@@ -64,15 +63,6 @@ export interface RegisteredGame {
   readSummaryDetails(stored: StoredSummaryDetails): SummaryDetails;
 }
 
-function describeSchemaError(schema: TSchema, value: unknown): string {
-  const [firstError] = Value.Errors(schema, value);
-  if (firstError === undefined) {
-    return 'does not match the expected shape';
-  }
-  const location = firstError.instancePath === '' ? 'value' : firstError.instancePath;
-  return `${location} ${firstError.message}`;
-}
-
 export function defineServerGame<
   State,
   NewGameOptionsSchema extends TSchema,
@@ -100,22 +90,26 @@ export function defineServerGame<
     categories: definition.categories,
 
     startGame(options, seed) {
-      if (!Value.Check(definition.newGameOptionsSchema, options)) {
-        const problem = describeSchemaError(definition.newGameOptionsSchema, options);
-        throw new HttpError(400, 'invalid-options', `New game options are invalid: ${problem}`);
+      const checked = checkContractValue(definition.newGameOptionsSchema, options);
+      if (!checked.ok) {
+        throw new HttpError(
+          400,
+          'invalid-options',
+          `New game options are invalid: ${checked.problem}`,
+        );
       }
-      const state = definition.createGame(options, seed);
+      const state = definition.createGame(checked.value, seed);
       return { state, storedState: storeState(state) };
     },
 
     readState: parseStoredState,
 
     applyMove(stored, move) {
-      if (!Value.Check(definition.moveSchema, move)) {
-        const problem = describeSchemaError(definition.moveSchema, move);
-        throw new HttpError(400, 'invalid-move', `Move is invalid: ${problem}`);
+      const checked = checkContractValue(definition.moveSchema, move);
+      if (!checked.ok) {
+        throw new HttpError(400, 'invalid-move', `Move is invalid: ${checked.problem}`);
       }
-      const outcome = definition.applyMove(parseStoredState(stored), move);
+      const outcome = definition.applyMove(parseStoredState(stored), checked.value);
       if (!outcome.accepted) {
         return { accepted: false, reason: outcome.reason };
       }

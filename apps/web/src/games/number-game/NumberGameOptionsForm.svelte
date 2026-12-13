@@ -1,7 +1,7 @@
 <script lang="ts">
   import { DIFFICULTY_IDS, DIFFICULTY_PRESETS, type DifficultyId } from '@local/number-game';
   import type { NewGameOptionsFormProps } from '../browser-game.js';
-  import { DIFFICULTY_LABELS } from './difficulty-labels.js';
+  import { DIFFICULTY_LABELS } from '../difficulty-labels.js';
 
   const { onSubmit }: NewGameOptionsFormProps = $props();
 

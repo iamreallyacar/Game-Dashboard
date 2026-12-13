@@ -26,17 +26,12 @@ export interface PlayScreenProps {
   readonly dashboardPath: string;
 }
 
-interface BrowserGameBase {
+export interface BrowserGame {
   readonly id: string;
   readonly name: string;
   readonly description: string;
   readonly categories: readonly CategoryOption[];
   describeDetails(details: SummaryDetails, category?: string): readonly DetailField[];
-}
-
-export interface SavedBrowserGame extends BrowserGameBase {
   loadNewGameOptionsForm(): Promise<Component<NewGameOptionsFormProps>>;
   loadPlayScreen(): Promise<Component<PlayScreenProps>>;
 }
-
-export type BrowserGame = SavedBrowserGame;

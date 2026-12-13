@@ -103,16 +103,16 @@ export class HighScoresStore {
   listPlayerResults(gameId: string, playerId: string): StoredGameResult[] {
     const rows = this.database
       .prepare(
-        `SELECT * FROM high_scores
-         WHERE game_id = ?
-           AND high_score_id IN (
-             SELECT high_score_id FROM high_score_players
-             WHERE player_id = ? AND position = 0
-           )
-         ORDER BY category ASC, score DESC, finished_at ASC, high_score_id ASC`,
+        `SELECT high_scores.*, high_score_players.player_id AS player_id
+         FROM high_scores
+         JOIN high_score_players
+           ON high_score_players.high_score_id = high_scores.high_score_id
+          AND high_score_players.position = 0
+         WHERE high_scores.game_id = ? AND high_score_players.player_id = ?
+         ORDER BY high_scores.category ASC, high_scores.score DESC, high_scores.finished_at ASC, high_scores.high_score_id ASC`,
       )
       .all(gameId, playerId);
-    return this.attachPlayers(rows);
+    return rows.map((row) => toGameResult(row, [readTextColumn(row, 'player_id')]));
   }
 
   listPersonalBests(gameId: string, playerId: string): StoredGameResult[] {

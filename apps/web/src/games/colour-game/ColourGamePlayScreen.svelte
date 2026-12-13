@@ -20,7 +20,7 @@
   import type { DetailField, PlayScreenProps } from '../browser-game.js';
   import { createReducedMotionPreference } from '../reduced-motion-preference.svelte.js';
   import { createTimedList, createTimedValue, FEEDBACK_SHOW_MS } from '../timed-state.svelte.js';
-  import { COLOUR_DIFFICULTY_LABELS } from './colour-difficulty-labels.js';
+  import { DIFFICULTY_LABELS } from '../difficulty-labels.js';
   import ColourGameBoard from './ColourGameBoard.svelte';
   import ColourGameLegend from './ColourGameLegend.svelte';
   import { selectTile } from './colour-game-selection.js';
@@ -51,7 +51,7 @@
   const statusFields: readonly DetailField[] = $derived([
     { label: 'Score', value: String(gameState.score) },
     { label: 'Tiles left', value: String(gameState.tilesLeft) },
-    { label: 'Difficulty', value: COLOUR_DIFFICULTY_LABELS[gameState.difficulty] },
+    { label: 'Difficulty', value: DIFFICULTY_LABELS[gameState.difficulty] },
   ]);
   const coloursInPlay = $derived(DIFFICULTY_PRESETS[gameState.difficulty].colours);
   const previewText = $derived(

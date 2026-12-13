@@ -1,36 +1,32 @@
 export { checkContractValue, type ContractCheckResult } from './contract-check.js';
-export { apiErrorBodySchema, type ApiErrorBody } from './error-body.js';
-export { healthResponseSchema, type HealthResponse } from './health-schemas.js';
 export {
-  gameSummarySchema,
-  type GameSummary,
-  type SummaryDetails,
-} from './game-summary-schemas.js';
-export {
-  gameResultSchema,
-  highScoresQuerySchema,
-  highScoresResponseSchema,
-  personalBestsParamsSchema,
-  personalBestsResponseSchema,
-  type GameResult,
-} from './high-score-schemas.js';
-export { moveRequestSchema, moveResponseSchema, type MoveResponse } from './move-schemas.js';
-export {
+  apiErrorBodySchema,
   createPlayerRequestSchema,
   createPlayerResponseSchema,
-  playerIdSchema,
-  playerListResponseSchema,
-} from './player-schemas.js';
-export {
   deviceHeadersSchema,
   deviceIdSchema,
-  saveIdSchema,
-  type DeviceHeaders,
-} from './request-identifiers.js';
-export {
+  gameResultSchema,
+  gameSummarySchema,
+  healthResponseSchema,
+  highScoresQuerySchema,
+  highScoresResponseSchema,
+  moveRequestSchema,
+  moveResponseSchema,
   openedSaveResponseSchema,
+  personalBestsParamsSchema,
+  personalBestsResponseSchema,
+  playerIdSchema,
+  playerListResponseSchema,
+  saveIdSchema,
   slotListResponseSchema,
   startGameRequestSchema,
+  type ApiErrorBody,
+  type DeviceHeaders,
+  type GameResult,
+  type GameSummary,
+  type HealthResponse,
+  type MoveResponse,
   type OpenedSave,
   type SlotListing,
-} from './save-slot-schemas.js';
+  type SummaryDetails,
+} from './schemas.js';

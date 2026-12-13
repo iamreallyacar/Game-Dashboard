@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { foldPlayerId } from './fold-player-id.js';
+import { foldPlayerId } from './players-store.js';
 import { readTextColumn } from './row-values.js';
 import { runInTransaction } from './run-in-transaction.js';
 

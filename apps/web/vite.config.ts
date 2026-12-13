@@ -11,6 +11,6 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [svelte()],
     build: { assetsInlineLimit: 0 },
-    server: { proxy: { '/api': { target: `http://localhost:${serverPort}`, ws: true } } },
+    server: { proxy: { '/api': { target: `http://localhost:${serverPort}` } } },
   };
 });

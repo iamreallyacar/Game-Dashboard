@@ -1,9 +1,9 @@
 import { DIFFICULTY_IDS, NUMBER_GAME_ID } from '@local/number-game';
-import type { SavedBrowserGame } from '../browser-game.js';
+import type { BrowserGame } from '../browser-game.js';
+import { DIFFICULTY_LABELS } from '../difficulty-labels.js';
 import { describeNumberGameDetails } from './describe-number-game-details.js';
-import { DIFFICULTY_LABELS } from './difficulty-labels.js';
 
-export const numberGameBrowserModule: SavedBrowserGame = {
+export const numberGameBrowserModule: BrowserGame = {
   id: NUMBER_GAME_ID,
   name: 'Number Game',
   description:

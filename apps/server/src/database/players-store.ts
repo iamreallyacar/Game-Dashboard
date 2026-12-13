@@ -1,6 +1,9 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { foldPlayerId } from './fold-player-id.js';
 import { readChangedRowCount, readTextColumn } from './row-values.js';
+
+export function foldPlayerId(playerId: string): string {
+  return playerId.toLowerCase();
+}
 
 export class PlayersStore {
   constructor(private readonly database: DatabaseSync) {}

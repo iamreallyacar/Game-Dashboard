@@ -70,8 +70,18 @@ export class MoveSync {
     }
   }
 
-  private hasStopped(): boolean {
-    return this.isStopped;
+  private finishCurrentMove(): void {
+    this.failedAttempts = 0;
+    this.pendingMoves.shift();
+    this.nextMoveNumber++;
+    if (this.isStopped) {
+      return;
+    }
+    if (this.pendingMoves.length === 0) {
+      this.setStatus({ kind: 'saved' });
+      return;
+    }
+    void this.sendNextMove();
   }
 
   private setStatus(status: SaveStatus): void {
@@ -100,17 +110,7 @@ export class MoveSync {
       return;
     }
     this.isSending = false;
-    this.failedAttempts = 0;
-    this.pendingMoves.shift();
-    this.nextMoveNumber++;
-    if (this.hasStopped()) {
-      return;
-    }
-    if (this.pendingMoves.length === 0) {
-      this.setStatus({ kind: 'saved' });
-      return;
-    }
-    await this.sendNextMove();
+    this.finishCurrentMove();
   }
 
   private handleFailedSave(error: unknown, pending: PendingMove): void {
@@ -133,17 +133,7 @@ export class MoveSync {
     }
     if (error instanceof ApiError && error.errorCode === 'save-gone') {
       if (pending.endsGame && this.failedAttempts > 0) {
-        this.failedAttempts = 0;
-        this.pendingMoves.shift();
-        this.nextMoveNumber++;
-        if (this.hasStopped()) {
-          return;
-        }
-        if (this.pendingMoves.length === 0) {
-          this.setStatus({ kind: 'saved' });
-          return;
-        }
-        void this.sendNextMove();
+        this.finishCurrentMove();
         return;
       }
       this.stop();

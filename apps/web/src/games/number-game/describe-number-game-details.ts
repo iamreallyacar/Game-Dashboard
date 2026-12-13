@@ -1,7 +1,7 @@
 import type { SummaryDetails } from '@local/game-server-api';
 import { parseSummaryDetails } from '@local/number-game';
 import type { DetailField } from '../browser-game.js';
-import { DIFFICULTY_LABELS } from './difficulty-labels.js';
+import { DIFFICULTY_LABELS } from '../difficulty-labels.js';
 
 export function describeNumberGameDetails(details: SummaryDetails): readonly DetailField[] {
   const { stage, difficulty } = parseSummaryDetails(details);

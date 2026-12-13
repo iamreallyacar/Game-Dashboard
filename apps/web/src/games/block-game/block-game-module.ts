@@ -1,8 +1,8 @@
 import { BLOCK_GAME_CATEGORY, BLOCK_GAME_ID } from '@local/block-game';
-import type { SavedBrowserGame } from '../browser-game.js';
+import type { BrowserGame } from '../browser-game.js';
 import { describeBlockGameDetails } from './describe-block-game-details.js';
 
-export const blockGameBrowserModule: SavedBrowserGame = {
+export const blockGameBrowserModule: BrowserGame = {
   id: BLOCK_GAME_ID,
   name: 'Block Game',
   description:

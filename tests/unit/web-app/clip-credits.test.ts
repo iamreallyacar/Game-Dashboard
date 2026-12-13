@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { findClipCreditProblems } from '../../../apps/web/src/audio/clip-credits.js';
+import { findClipCreditProblems } from '../../helpers/clip-credits.js';
 
 const CLIPS_DIR = join(process.cwd(), 'apps/web/src/audio/clips');
 

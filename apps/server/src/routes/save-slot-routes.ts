@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import {
   openedSaveResponseSchema,
   slotListResponseSchema,
@@ -10,7 +10,6 @@ import type { PlayersStore } from '../database/players-store.js';
 import type { SaveSlotsStore, StoredSave } from '../database/save-slots-store.js';
 import type { GameRegistry, RegisteredGame } from '../games/game-registry.js';
 import { HttpError } from '../http-error.js';
-import { pickRandomSeed } from '../random-seed.js';
 import {
   deviceHeadersSchema,
   gameParamsSchema,
@@ -48,14 +47,14 @@ function describeSlotSave(game: RegisteredGame, save: StoredSave): SlotListing['
   }
 }
 
-function describeOpenSave(game: RegisteredGame, save: StoredSave): OpenedSave {
+function describeOpenSave(save: StoredSave, state: unknown): OpenedSave {
   return {
     saveId: save.saveId,
     slotNumber: save.slotNumber,
     playerId: save.playerId,
     lastPlayedAt: save.lastPlayedAt,
     moveCount: save.moveCount,
-    state: game.readState(save),
+    state,
   };
 }
 
@@ -96,7 +95,7 @@ export function registerSaveSlotRoutes(
     async (request, reply) => {
       const { game, slotNumber } = findGameSlot(dependencies, request.params);
       const playerId = requirePlayerId(players, request.body.playerId);
-      const startedGame = game.startGame(request.body.options, pickRandomSeed());
+      const startedGame = game.startGame(request.body.options, randomInt(2 ** 32));
       const save: StoredSave = {
         gameId: game.id,
         slotNumber,
@@ -110,7 +109,7 @@ export function registerSaveSlotRoutes(
       if (!saves.insertSave(save)) {
         throw new HttpError(409, 'slot-in-use', `Slot ${String(slotNumber)} is already in use`);
       }
-      return reply.code(201).send(describeOpenSave(game, save));
+      return reply.code(201).send(describeOpenSave(save, startedGame.state));
     },
   );
 
@@ -125,7 +124,7 @@ export function registerSaveSlotRoutes(
     },
     (request) => {
       const { game, save } = findGameSave(dependencies, request.params);
-      const openedSaveAnswer = describeOpenSave(game, save);
+      const openedSaveAnswer = describeOpenSave(save, game.readState(save));
       saves.lockSave(save.saveId, request.headers['x-device-id']);
       return openedSaveAnswer;
     },

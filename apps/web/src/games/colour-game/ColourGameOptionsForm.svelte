@@ -1,12 +1,8 @@
 <script lang="ts">
-  import {
-    COLOUR_DEFINITIONS,
-    DIFFICULTY_IDS,
-    DIFFICULTY_PRESETS,
-    type DifficultyId,
-  } from '@local/colour-game';
+  import { DIFFICULTY_IDS, DIFFICULTY_PRESETS, type DifficultyId } from '@local/colour-game';
   import type { NewGameOptionsFormProps } from '../browser-game.js';
-  import { COLOUR_DIFFICULTY_LABELS } from './colour-difficulty-labels.js';
+  import { DIFFICULTY_LABELS } from '../difficulty-labels.js';
+  import ColourGameLegend from './ColourGameLegend.svelte';
 
   const { onSubmit }: NewGameOptionsFormProps = $props();
 
@@ -34,23 +30,15 @@
             chosen = difficulty;
           }}
         />
-        <span>{COLOUR_DIFFICULTY_LABELS[difficulty]}</span>
+        <span>{DIFFICULTY_LABELS[difficulty]}</span>
         <span class="muted">{choice.colours.length} colours</span>
       </label>
     {/each}
   </fieldset>
 
-  <div>
+  <div class="preset-legend">
     <p class="muted">Colours in this game</p>
-    <ul class="preset-colours">
-      {#each preset.colours as colourId (colourId)}
-        {@const colour = COLOUR_DEFINITIONS[colourId]}
-        <li>
-          <span aria-hidden="true">{colour.symbol}</span>
-          <span>{colour.name}</span>
-        </li>
-      {/each}
-    </ul>
+    <ColourGameLegend colours={preset.colours} />
   </div>
 
   <button type="submit" class="button primary">Start game</button>
@@ -71,18 +59,8 @@
     gap: 0.5rem;
   }
 
-  .preset-colours {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    margin: 0.25rem 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .preset-colours li {
-    display: flex;
-    align-items: center;
+  .preset-legend {
+    display: grid;
     gap: 0.25rem;
   }
 </style>
