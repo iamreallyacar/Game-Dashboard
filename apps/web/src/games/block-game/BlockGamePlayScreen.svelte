@@ -16,7 +16,7 @@
   import { getSoundPlayer } from '../../audio/sound-player.js';
   import GameOverPanel from '../../components/GameOverPanel.svelte';
   import StatusBar from '../../components/StatusBar.svelte';
-  import type { BoardPosition } from '../board-position.js';
+  import type { BoardCurseEffect, BoardPosition } from '../board-position.js';
   import type { DetailField, PlayScreenProps } from '../browser-game.js';
   import { createReducedMotionPreference } from '../reduced-motion-preference.svelte.js';
   import {
@@ -29,7 +29,11 @@
   import BlockGameSlots from './BlockGameSlots.svelte';
   import { BOARD_GRID_LINE_PX } from '../../components/board-grid-line.js';
   import { POP_UP_LONGEST_MS } from '../../components/pop-up-timing.js';
-  import { PLACEMENT_REFUSAL_MESSAGES, type ClearEffect } from './block-game-ui.js';
+  import {
+    PLACEMENT_REFUSAL_MESSAGES,
+    type ClearEffect,
+    type SlotCurseEffect,
+  } from './block-game-ui.js';
   import {
     chooseSlot,
     describeDestination,
@@ -79,6 +83,8 @@
   const returnedSlotIndex = createTimedValue<number>(RETURNED_SLOT_SHOW_MS);
   const feedback = createTimedValue<string>(FEEDBACK_SHOW_MS);
   const clearEffects = createTimedList<ClearEffect>(CLEAR_EFFECT_SHOW_MS);
+  const curseEffects = createTimedList<BoardCurseEffect>(CLEAR_EFFECT_SHOW_MS);
+  const slotCurses = createTimedList<SlotCurseEffect>(CLEAR_EFFECT_SHOW_MS);
   let boardElement: HTMLElement | undefined = $state();
 
   const soundPlayer = getSoundPlayer();
@@ -117,6 +123,8 @@
     returnedSlotIndex.dispose();
     feedback.dispose();
     clearEffects.dispose();
+    curseEffects.dispose();
+    slotCurses.dispose();
   });
 
   $effect(() => {
@@ -158,6 +166,7 @@
     placedCellIndexes: readonly CellIndex[],
     pointsEarned: number,
     cheerWords: string | null,
+    curseWords: string | null = null,
   ): void {
     clearEffects.add((id) => ({
       id,
@@ -165,7 +174,22 @@
       pointsAt: middleOf(placedCellIndexes),
       pointsEarned,
       cheerWords,
+      curseWords,
     }));
+  }
+
+  function showBoardCurse(position: BoardPosition, words: string | null): void {
+    if (words === null) {
+      return;
+    }
+    curseEffects.add((id) => ({ id, position, words }));
+  }
+
+  function showSlotCurse(slotIndex: number, words: string | null): void {
+    if (words === null) {
+      return;
+    }
+    slotCurses.add((id) => ({ id, slotIndex, words }));
   }
 
   function measureBoard(): BoardMetrics {
@@ -293,22 +317,27 @@
     if (!result.accepted) {
       returnedSlotIndex.show(selection.slotIndex);
       feedback.show(PLACEMENT_REFUSAL_MESSAGES[result.reason]);
-      soundPlayer.play(BLOCK_GAME_SOUNDS.invalidDrop);
+      const curseWords = soundPlayer.play(BLOCK_GAME_SOUNDS.invalidDrop);
+      showBoardCurse(position, curseWords);
       return false;
     }
     const clearedLineCount = result.clearedRows.length + result.clearedColumns.length;
-    const cheerWords = playPlacementSound(clearedLineCount, result.state);
+    const endsGame = isGameOver(result.state);
+    const words = playPlacementSound(clearedLineCount, result.state);
     if (clearedLineCount > 0) {
       showClearEffect(
         result.clearedCellIndexes,
         result.placedCellIndexes,
         result.pointsEarned,
-        cheerWords,
+        endsGame ? null : words,
+        endsGame ? words : null,
       );
+    } else if (endsGame) {
+      showBoardCurse(middleOf(result.placedCellIndexes), words);
     }
     gameState = result.state;
     const move = placementMoveFor(selection, position);
-    if (isGameOver(result.state)) {
+    if (endsGame) {
       saveMove(move, { endsGame: true });
     } else {
       saveMove(move);
@@ -332,11 +361,13 @@
       case 'deselected':
         clearSelection();
         return;
-      case 'refused':
+      case 'refused': {
         returnedSlotIndex.show(slotIndex);
         feedback.show(PLACEMENT_REFUSAL_MESSAGES[choice.reason]);
-        soundPlayer.play(BLOCK_GAME_SOUNDS.invalidDrop);
+        const curseWords = soundPlayer.play(BLOCK_GAME_SOUNDS.invalidDrop);
+        showSlotCurse(slotIndex, curseWords);
         return;
+      }
     }
   }
 
@@ -385,6 +416,7 @@
     {preview}
     {previewColour}
     clearEffects={clearEffects.items}
+    curseEffects={curseEffects.items}
     selecting={selectedSlot !== null && drag === null}
     reducedMotion={reducedMotion.reduced}
     onPreviewCell={handlePreviewCell}
@@ -406,6 +438,7 @@
       draggedSlotIndex={drag?.slotIndex ?? null}
       returnedSlotIndex={returnedSlotIndex.current}
       selectedSlotIndex={selectedSlot?.slotIndex ?? null}
+      slotCurses={slotCurses.items}
       disabled={gameOver}
       reducedMotion={reducedMotion.reduced}
       onSelect={handleSelectSlot}

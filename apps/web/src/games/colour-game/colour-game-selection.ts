@@ -15,6 +15,7 @@ export interface PopEffect {
   readonly pointsEarned: number;
   readonly clearBonus: number;
   readonly cheerWords: string | null;
+  readonly curseWords?: string | null;
 }
 
 export type SelectionOutcome =

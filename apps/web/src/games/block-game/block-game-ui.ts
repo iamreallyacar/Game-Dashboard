@@ -18,6 +18,13 @@ export interface ClearEffect {
   readonly pointsAt: BoardPosition;
   readonly pointsEarned: number;
   readonly cheerWords: string | null;
+  readonly curseWords?: string | null;
+}
+
+export interface SlotCurseEffect {
+  readonly id: number;
+  readonly slotIndex: number;
+  readonly words: string;
 }
 
 export function describeShape(shape: BlockShape): string {

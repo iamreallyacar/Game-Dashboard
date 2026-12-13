@@ -8,7 +8,12 @@ export interface AudioEvent {
 export async function installAudioRecorder(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const events: AudioEvent[] = [];
+    let stoppedClips = 0;
     Object.defineProperty(window, '__audioEvents', { value: events, writable: true });
+    Object.defineProperty(window, '__stoppedClipCount', {
+      get: () => stoppedClips,
+      configurable: true,
+    });
 
     const originalFetch = window.fetch.bind(window);
     window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -82,7 +87,9 @@ export async function installAudioRecorder(page: Page): Promise<void> {
           start: () => {
             events.push({ kind: 'clip', url: source.buffer?.__clipUrl ?? '' });
           },
-          stop: () => undefined,
+          stop: () => {
+            stoppedClips += 1;
+          },
         };
         return source;
       }
@@ -110,6 +117,14 @@ export async function audioEvents(page: Page): Promise<readonly AudioEvent[]> {
   });
 }
 
+export async function stoppedClipCount(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const count = (window as unknown as { readonly __stoppedClipCount?: number })
+      .__stoppedClipCount;
+    return count ?? 0;
+  });
+}
+
 export async function waitForMoreAudioEvents(page: Page, previousCount: number): Promise<void> {
   await expect.poll(async () => (await audioEvents(page)).length).toBeGreaterThan(previousCount);
 }
@@ -122,15 +137,28 @@ export async function waitForClipEvent(page: Page, previousCount: number): Promi
     .toBe(true);
 }
 
+export async function waitForClipCount(
+  page: Page,
+  previousCount: number,
+  expectedClips: number,
+): Promise<void> {
+  await expect
+    .poll(
+      async () =>
+        (await audioEvents(page)).slice(previousCount).filter((event) => event.kind === 'clip')
+          .length,
+    )
+    .toBeGreaterThanOrEqual(expectedClips);
+}
+
 export function clipUrls(events: readonly AudioEvent[]): readonly string[] {
   return events.filter((event) => event.kind === 'clip').map((event) => event.url ?? '');
 }
 
+export function isBadClipUrl(url: string): boolean {
+  return url.includes('game-over-') || url.includes('wrong-match-fanshu');
+}
+
 export function isCheerClipUrl(url: string): boolean {
-  return (
-    url.length > 0 &&
-    !url.includes('wood-knock') &&
-    !url.includes('game-over-') &&
-    !url.includes('wrong-match')
-  );
+  return url.length > 0 && !url.includes('wood-knock') && !isBadClipUrl(url);
 }

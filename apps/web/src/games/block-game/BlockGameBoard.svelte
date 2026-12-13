@@ -8,7 +8,8 @@
     type ShapeColour,
   } from '@local/block-game';
   import { BOARD_GRID_LINE_PX } from '../../components/board-grid-line.js';
-  import type { BoardPosition } from '../board-position.js';
+  import PointsPopUp from '../../components/PointsPopUp.svelte';
+  import type { BoardCurseEffect, BoardPosition } from '../board-position.js';
   import { BLOCK_COLOURS, type ClearEffect } from './block-game-ui.js';
   import { describeDestination } from './block-game-selection.js';
   import BlockGameClearEffect from './BlockGameClearEffect.svelte';
@@ -19,6 +20,7 @@
     readonly preview: PlacementPreview | null;
     readonly previewColour: ShapeColour | null;
     readonly clearEffects: readonly ClearEffect[];
+    readonly curseEffects?: readonly BoardCurseEffect[];
     readonly selecting: boolean;
     readonly reducedMotion: boolean;
     readonly onPreviewCell: (position: BoardPosition | null) => void;
@@ -31,6 +33,7 @@
     preview,
     previewColour,
     clearEffects,
+    curseEffects = [],
     selecting,
     reducedMotion,
     onPreviewCell,
@@ -120,6 +123,15 @@
   {/each}
   {#each clearEffects as effect (effect.id)}
     <BlockGameClearEffect {effect} {reducedMotion} />
+  {/each}
+  {#each curseEffects as curse (curse.id)}
+    <span
+      class="over-cell pop-up-anchor"
+      style:--row={curse.position.row}
+      style:--column={curse.position.column}
+    >
+      <PointsPopUp curseWords={curse.words} textCellShare={0.7} riseCells={2} />
+    </span>
   {/each}
 </div>
 

@@ -1,7 +1,7 @@
 <script lang="ts">
   import PointsPopUp from '../../components/PointsPopUp.svelte';
   import type { BoardPosition } from '../board-position.js';
-  import type { MatchEffect } from './number-game-ui.js';
+  import { numberPopUpRiseCells, type MatchEffect } from './number-game-ui.js';
 
   interface Props {
     readonly effect: MatchEffect;
@@ -31,14 +31,15 @@
   {/if}
 {/each}
 <span
-  class="over-cell"
+  class="over-cell pop-up-anchor"
   style:--row={effect.secondCell.row}
   style:--column={effect.secondCell.column}
 >
   <PointsPopUp
     pointsEarned={effect.pointsEarned}
     cheerWords={effect.cheerWords}
+    curseWords={effect.curseWords ?? null}
     textCellShare={0.5}
-    riseCells={1.5}
+    riseCells={numberPopUpRiseCells(effect.secondCell.row)}
   />
 </span>

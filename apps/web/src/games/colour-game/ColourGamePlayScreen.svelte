@@ -16,7 +16,7 @@
   import GameOverPanel from '../../components/GameOverPanel.svelte';
   import { POP_UP_LONGEST_MS } from '../../components/pop-up-timing.js';
   import StatusBar from '../../components/StatusBar.svelte';
-  import type { BoardPosition } from '../board-position.js';
+  import type { BoardCurseEffect, BoardPosition } from '../board-position.js';
   import type { DetailField, PlayScreenProps } from '../browser-game.js';
   import { createReducedMotionPreference } from '../reduced-motion-preference.svelte.js';
   import { createTimedList, createTimedValue, FEEDBACK_SHOW_MS } from '../timed-state.svelte.js';
@@ -27,7 +27,7 @@
   import { COLOUR_GAME_PRELOADED_SOUNDS, COLOUR_GAME_SOUNDS } from './colour-game-sounds.js';
 
   const REFUSED_TILE_SHOW_MS = 400;
-  const BIG_POP_MIN_TILES = 5;
+  const BIG_POP_MIN_TILES = 3;
 
   const { storedState, saveMove, newGamePath, dashboardPath }: PlayScreenProps = $props();
 
@@ -41,6 +41,7 @@
   const refusedIndex = createTimedValue<CellIndex>(REFUSED_TILE_SHOW_MS);
   const feedback = createTimedValue<string>(FEEDBACK_SHOW_MS);
   const popEffects = createTimedList<PopEffect>(POP_UP_LONGEST_MS);
+  const curseEffects = createTimedList<BoardCurseEffect>(POP_UP_LONGEST_MS);
 
   const soundPlayer = getSoundPlayer();
   soundPlayer.preload(COLOUR_GAME_PRELOADED_SOUNDS);
@@ -81,6 +82,7 @@
     refusedIndex.dispose();
     feedback.dispose();
     popEffects.dispose();
+    curseEffects.dispose();
   });
 
   function positionOf(index: CellIndex): BoardPosition {
@@ -103,6 +105,7 @@
     pointsEarned: number,
     clearBonusPoints: number,
     cheerWords: string | null,
+    curseWords: string | null = null,
   ): void {
     popEffects.add((id) => ({
       id,
@@ -111,7 +114,15 @@
       pointsEarned,
       clearBonus: clearBonusPoints,
       cheerWords,
+      curseWords,
     }));
+  }
+
+  function showCurseEffect(position: BoardPosition, words: string | null): void {
+    if (words === null) {
+      return;
+    }
+    curseEffects.add((id) => ({ id, position, words }));
   }
 
   function choosePopSound(
@@ -146,12 +157,14 @@
         previewPoints = outcome.points;
         soundPlayer.play(COLOUR_GAME_SOUNDS.select);
         return;
-      case 'refused':
+      case 'refused': {
         clearSelection();
         refusedIndex.show(outcome.index);
         feedback.show('That tile is not part of a group of two or more.');
-        soundPlayer.play(COLOUR_GAME_SOUNDS.wrongMatch);
+        const curseWords = soundPlayer.play(COLOUR_GAME_SOUNDS.wrongMatch);
+        showCurseEffect(positionOf(outcome.index), curseWords);
         return;
+      }
       case 'popped': {
         const result = applyPop(gameState, outcome.move.index);
         if (!result.accepted) {
@@ -162,8 +175,15 @@
           result.clearBonus,
           result.gameOver,
         );
-        const cheerWords = soundPlayer.play(popSound);
-        showPopEffect(result.poppedIndexes, result.pointsEarned, result.clearBonus, cheerWords);
+        const words = soundPlayer.play(popSound);
+        const isCurse = result.gameOver && result.clearBonus === 0;
+        showPopEffect(
+          result.poppedIndexes,
+          result.pointsEarned,
+          result.clearBonus,
+          isCurse ? null : words,
+          isCurse ? words : null,
+        );
         gameState = result.state;
         clearSelection();
         if (result.gameOver) {
@@ -209,6 +229,7 @@
     {selectedGroup}
     refusedIndex={refusedIndex.current}
     popEffects={popEffects.items}
+    curseEffects={curseEffects.items}
     reducedMotion={reducedMotion.reduced}
     {gameOver}
     onSelect={handleSelect}

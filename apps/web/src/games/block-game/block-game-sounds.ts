@@ -1,6 +1,6 @@
 import { bellTones } from '../../audio/bell-tones.js';
 import { layeredSound, toneSound, type Sound } from '../../audio/sound-player.js';
-import { CHEER_SOUND, GAME_OVER_SOUND, WOOD_KNOCK_SOUND } from '../../audio/clip-sounds.js';
+import { BAD_SOUND, CHEER_SOUND, WOOD_KNOCK_SOUND } from '../../audio/clip-sounds.js';
 
 const NOTE_A4_HZ = 440.0;
 const NOTE_C5_HZ = 523.25;
@@ -27,11 +27,8 @@ export const BLOCK_GAME_SOUNDS: Readonly<Record<BlockGameSoundName, Sound>> = {
     },
   ]),
   place: WOOD_KNOCK_SOUND,
-  invalidDrop: toneSound([
-    { frequencyHz: 196, waveform: 'triangle', peakGain: 0.12, startSeconds: 0, fadeSeconds: 0.12 },
-    { frequencyHz: 147, waveform: 'triangle', peakGain: 0.12, startSeconds: 0.1, fadeSeconds: 0.2 },
-  ]),
-  gameOver: GAME_OVER_SOUND,
+  invalidDrop: BAD_SOUND,
+  gameOver: BAD_SOUND,
 };
 
 export function lineClearSound(clearedLineCount: number, streak: number): Sound {

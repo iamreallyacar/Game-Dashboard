@@ -240,7 +240,15 @@ describe('audio/sound-player', () => {
     expect(setUp({ storage: mutedStorage }).soundPlayer.muted).toBe(true);
     expect(setUp({ storage: otherDeviceStorage }).soundPlayer.muted).toBe(false);
 
-    expect(mutedPlayer.play(spokenClipSound('/cheer.mp3', '發'))).toBeNull();
+    expect(mutedPlayer.play(spokenClipSound('/cheer.mp3', '發'))).toBe('發');
+    expect(
+      mutedPlayer.play(
+        oneOfSound([
+          spokenClipSound('/curse-a.mp3', '操'),
+          spokenClipSound('/curse-b.mp3', '番薯'),
+        ]),
+      ),
+    ).toBe('操');
     expect(mutedPlayer.play(toneSound([TONE]))).toBeNull();
     expect(oscillators).toHaveLength(0);
     expect(fetchClipBytes).not.toHaveBeenCalled();
@@ -381,5 +389,54 @@ describe('audio/sound-player', () => {
     soundPlayer.preload([sound]);
     await letPromisesSettle();
     expect(fetchClipBytes).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets rapidly triggered blessings and curses play to completion without cutting off playing clips', async () => {
+    let pick = 0;
+    const { soundPlayer, audioContext } = setUp({
+      chooseOptionIndex: (count) => {
+        const index = pick % count;
+        pick += 1;
+        return index;
+      },
+    });
+    const blessings = oneOfSound([
+      spokenClipSound('/cheer-1.mp3', '發'),
+      spokenClipSound('/cheer-2.mp3', '旺來'),
+    ]);
+    const curses = oneOfSound([
+      spokenClipSound('/curse-1.mp3', '操'),
+      spokenClipSound('/curse-2.mp3', '番薯'),
+    ]);
+
+    expect(soundPlayer.play(blessings)).toBe('發');
+    expect(soundPlayer.play(blessings)).toBe('旺來');
+    expect(soundPlayer.play(curses)).toBe('操');
+    expect(soundPlayer.play(curses)).toBe('番薯');
+    await letPromisesSettle();
+
+    expect(audioContext.sources).toHaveLength(4);
+    for (const source of audioContext.sources) {
+      expect(source.startCalls).toBe(1);
+      expect(source.stopTimes).toHaveLength(0);
+    }
+  });
+
+  it('does not play a pre-mute clip that finishes loading after unmuting', async () => {
+    let resolveBytes: ((bytes: ArrayBuffer) => void) | undefined;
+    const { soundPlayer, audioContext } = setUp({
+      fetchClipBytes: () =>
+        new Promise<ArrayBuffer>((resolve) => {
+          resolveBytes = resolve;
+        }),
+    });
+
+    soundPlayer.play(clipSound('/stale.mp3'));
+    soundPlayer.setMuted(true);
+    soundPlayer.setMuted(false);
+    resolveBytes?.(new ArrayBuffer(8));
+    await letPromisesSettle();
+
+    expect(audioContext.sources).toHaveLength(0);
   });
 });

@@ -1,8 +1,9 @@
 <script lang="ts">
   import { getShape, type ShapeId, type ShapeSlots } from '@local/block-game';
   import { onDestroy } from 'svelte';
+  import PointsPopUp from '../../components/PointsPopUp.svelte';
   import BlockGameShape from './BlockGameShape.svelte';
-  import { describeShape } from './block-game-ui.js';
+  import { describeShape, type SlotCurseEffect } from './block-game-ui.js';
   import { isPastTapWobble } from './drop-target.js';
   import type { ScreenPoint } from './drop-target.js';
 
@@ -12,6 +13,7 @@
     readonly draggedSlotIndex: number | null;
     readonly returnedSlotIndex: number | null;
     readonly selectedSlotIndex: number | null;
+    readonly slotCurses?: readonly SlotCurseEffect[];
     readonly disabled: boolean;
     readonly reducedMotion: boolean;
     readonly onSelect: (slotIndex: number) => void;
@@ -27,6 +29,7 @@
     draggedSlotIndex,
     returnedSlotIndex,
     selectedSlotIndex,
+    slotCurses = [],
     disabled,
     reducedMotion,
     onSelect,
@@ -74,7 +77,7 @@
 
   function handlePointerDown(slotIndex: number, event: PointerEvent): void {
     clickHandledByPress = false;
-    if (disabled || slots[slotIndex] === null || draggedSlotIndex !== null || event.button !== 0) {
+    if (disabled || draggedSlotIndex !== null || event.button !== 0) {
       return;
     }
     const target = event.currentTarget;
@@ -87,7 +90,9 @@
       pointerStart: { x: event.clientX, y: event.clientY },
       isDrag: false,
     };
-    onPickUp(slotIndex, event);
+    if (slots[slotIndex] !== null) {
+      onPickUp(slotIndex, event);
+    }
   }
 
   function handleWindowPointerMove(event: PointerEvent): void {
@@ -204,6 +209,11 @@
           </span>
         {/if}
       </button>
+      {#each slotCurses.filter((curse) => curse.slotIndex === slotIndex) as curse (curse.id)}
+        <span class="over-slot">
+          <PointsPopUp curseWords={curse.words} textCellShare={0.7} riseCells={2} />
+        </span>
+      {/each}
     </li>
   {/each}
 </ul>
@@ -220,11 +230,22 @@
   }
 
   .slot {
+    position: relative;
     height: 6rem;
     container-type: inline-size;
     border: 1px solid var(--color-border);
     border-radius: 10px;
     background: var(--color-surface);
+  }
+
+  .over-slot {
+    --cell-pitch: clamp(1.75rem, 8vw, 2.5rem);
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    z-index: 2;
+    pointer-events: none;
   }
 
   .slot-button {

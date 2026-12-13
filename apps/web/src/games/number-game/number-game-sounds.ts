@@ -1,6 +1,6 @@
 import { CELEBRATION_BELLS_SOUND, SELECT_TONE_SOUND } from '../../audio/bell-tones.js';
 import { layeredSound, toneSound, type Sound } from '../../audio/sound-player.js';
-import { CHEER_SOUND, GAME_OVER_SOUND, WRONG_MATCH_SOUND } from '../../audio/clip-sounds.js';
+import { BAD_SOUND, CHEER_SOUND } from '../../audio/clip-sounds.js';
 
 const NOTE_C4_HZ = 261.63;
 const NOTE_G4_HZ = 392.0;
@@ -21,7 +21,7 @@ export type NumberGameSoundName =
 export const NUMBER_GAME_SOUNDS: Readonly<Record<NumberGameSoundName, Sound>> = {
   select: SELECT_TONE_SOUND,
   matchShout: CHEER_SOUND,
-  wrongMatch: WRONG_MATCH_SOUND,
+  wrongMatch: BAD_SOUND,
   addNumbers: toneSound([
     {
       frequencyHz: NOTE_C4_HZ,
@@ -65,7 +65,7 @@ export const NUMBER_GAME_SOUNDS: Readonly<Record<NumberGameSoundName, Sound>> = 
     },
   ]),
   stageClear: layeredSound([CELEBRATION_BELLS_SOUND, CHEER_SOUND]),
-  gameOver: GAME_OVER_SOUND,
+  gameOver: BAD_SOUND,
 };
 
 export const NUMBER_GAME_PRELOADED_SOUNDS: readonly Sound[] = Object.values(NUMBER_GAME_SOUNDS);

@@ -8,7 +8,9 @@
     type Digit,
   } from '@local/number-game';
   import { BOARD_GRID_LINE_PX } from '../../components/board-grid-line.js';
-  import type { MatchEffect } from './number-game-ui.js';
+  import PointsPopUp from '../../components/PointsPopUp.svelte';
+  import type { BoardCurseEffect } from '../board-position.js';
+  import { numberPopUpRiseCells, type MatchEffect } from './number-game-ui.js';
   import NumberGameMatchEffect from './NumberGameMatchEffect.svelte';
 
   interface Props {
@@ -18,6 +20,7 @@
     readonly hintPair: CellPair | null;
     readonly rejectedPair: CellPair | null;
     readonly matchEffects: readonly MatchEffect[];
+    readonly curseEffects?: readonly BoardCurseEffect[];
     readonly reducedMotion: boolean;
     readonly disabled: boolean;
     readonly onTap: (index: CellIndex) => void;
@@ -30,6 +33,7 @@
     hintPair,
     rejectedPair,
     matchEffects,
+    curseEffects = [],
     reducedMotion,
     disabled,
     onTap,
@@ -68,6 +72,19 @@
   {/each}
   {#each matchEffects as effect (effect.id)}
     <NumberGameMatchEffect {effect} {reducedMotion} />
+  {/each}
+  {#each curseEffects as curse (curse.id)}
+    <span
+      class="over-cell pop-up-anchor"
+      style:--row={curse.position.row}
+      style:--column={curse.position.column}
+    >
+      <PointsPopUp
+        curseWords={curse.words}
+        textCellShare={0.5}
+        riseCells={numberPopUpRiseCells(curse.position.row)}
+      />
+    </span>
   {/each}
 </div>
 

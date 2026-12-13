@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameState } from '@local/number-game';
-import { CHEER_SOUND } from '../../apps/web/src/audio/clip-sounds.js';
+import { BAD_SOUND, CHEER_SOUND } from '../../apps/web/src/audio/clip-sounds.js';
 import { getSoundPlayer } from '../../apps/web/src/audio/sound-player.js';
 import { NUMBER_GAME_SOUNDS } from '../../apps/web/src/games/number-game/number-game-sounds.js';
 import { MATCH_REFUSAL_MESSAGES } from '../../apps/web/src/games/number-game/number-game-ui.js';
@@ -19,6 +19,7 @@ import {
 const NO_PAIR_ROWS_16 = ['1234567891', '234567....'];
 const NO_PAIR_ROWS = ['1212121212', '3434343434'];
 const CHEER_WORDS = spokenWordsIn(CHEER_SOUND);
+const CURSE_WORDS = spokenWordsIn(BAD_SOUND);
 
 let audio: AudioStub;
 
@@ -115,13 +116,17 @@ describe('games/number-game/NumberGamePlayScreen.svelte matches', () => {
     await expectSoundPlayed(audio, NUMBER_GAME_SOUNDS.matchShout);
   });
 
-  it('NumberGamePlayScreen_refuses_a_wrong_pair_with_its_message_and_saves_nothing', async () => {
+  it('NumberGamePlayScreen_refuses_a_wrong_pair_with_its_message_and_floating_curse_and_saves_nothing', async () => {
     const saveMove = renderScreen(state(cellsFromRows(['3.6.......'])));
     await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 1: 3' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 3: 6' }));
     expect(screen.getByText(MATCH_REFUSAL_MESSAGES['not-a-pair'])).toBeTruthy();
     expect(saveMove).not.toHaveBeenCalled();
     await expectSoundPlayed(audio, NUMBER_GAME_SOUNDS.wrongMatch);
+    const curse = document.querySelector('.curse-words');
+    expect(CURSE_WORDS).toContain(curse?.textContent ?? '');
+    expect(curse?.closest('.over-cell')?.getAttribute('style')).toMatch(/--row:\s*0/);
+    expect(curse?.closest('.over-cell')?.getAttribute('style')).toMatch(/--column:\s*2/);
     expect(
       screen.getByRole('button', { name: 'Row 1, column 1: 3' }).classList.contains('rejected'),
     ).toBe(true);
@@ -173,6 +178,8 @@ describe('games/number-game/NumberGamePlayScreen.svelte actions', () => {
     expect(screen.getByText('Final score 180 on stage 3')).toBeTruthy();
     await expectSoundPlayed(audio, NUMBER_GAME_SOUNDS.gameOver);
     expect(hasPlayedSoundClip(audio, NUMBER_GAME_SOUNDS.matchShout)).toBe(false);
+    expect(document.querySelector('.cheer-words')).toBeNull();
+    expect(CURSE_WORDS).toContain(document.querySelector('.curse-words')?.textContent ?? '');
     expect(
       screen.getByRole<HTMLButtonElement>('button', { name: 'Row 1, column 1: 2' }).disabled,
     ).toBe(true);
@@ -200,13 +207,31 @@ describe('games/number-game/NumberGamePlayScreen.svelte actions', () => {
     expect(screen.getByText('No pairs can see each other. Press Add Numbers.')).toBeTruthy();
   });
 
-  it('NumberGamePlayScreen_shows_no_cheer_words_while_sound_is_muted', async () => {
+  it('NumberGamePlayScreen_keeps_floating_blessing_and_curse_words_while_sound_is_muted', async () => {
     getSoundPlayer().setMuted(true);
-    renderScreen(state(cellsFromRows(['11......1.'])));
+    renderScreen(state(cellsFromRows(['11.3.6..1.'])));
     await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 1: 1' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 2: 1' }));
     expect(screen.getByText('+10', { exact: true })).toBeTruthy();
+    expect(CHEER_WORDS).toContain(document.querySelector('.cheer-words')?.textContent ?? '');
+    await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 4: 3' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 6: 6' }));
+    expect(CURSE_WORDS).toContain(document.querySelector('.curse-words')?.textContent ?? '');
+    expect(audio.tones).toHaveLength(0);
+    expect(audio.clips).toHaveLength(0);
+    cleanup();
+
+    renderScreen(
+      state(cellsFromRows(['11........', '23........']), {
+        addNumbersLeft: 0,
+        reshuffleLeft: 0,
+      }),
+    );
+    await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 1: 1' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 2: 1' }));
+    expect(screen.getByRole('heading', { name: 'Game over' })).toBeTruthy();
     expect(document.querySelector('.cheer-words')).toBeNull();
+    expect(CURSE_WORDS).toContain(document.querySelector('.curse-words')?.textContent ?? '');
     expect(audio.tones).toHaveLength(0);
     expect(audio.clips).toHaveLength(0);
   });
@@ -266,6 +291,7 @@ describe('games/number-game/NumberGamePlayScreen.svelte Reshuffle', () => {
     expect(saveMove).toHaveBeenCalledWith({ type: 'reshuffle' }, { endsGame: true });
     await expectSoundPlayed(audio, NUMBER_GAME_SOUNDS.gameOver);
     expect(hasPlayedSoundTones(audio, NUMBER_GAME_SOUNDS.reshuffle)).toBe(false);
+    expect(CURSE_WORDS).toContain(document.querySelector('.curse-words')?.textContent ?? '');
   });
 
   it('NumberGamePlayScreen_names_each_remaining_action_on_a_stuck_board', () => {

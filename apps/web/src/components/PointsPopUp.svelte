@@ -2,14 +2,22 @@
   import { POP_UP_LONGEST_MS } from './pop-up-timing.js';
 
   interface Props {
-    readonly pointsEarned: number;
-    readonly cheerWords: string | null;
+    readonly pointsEarned?: number | null;
+    readonly cheerWords?: string | null;
+    readonly curseWords?: string | null;
     readonly clearBonus?: number;
     readonly textCellShare: number;
     readonly riseCells: number;
   }
 
-  const { pointsEarned, cheerWords, clearBonus = 0, textCellShare, riseCells }: Props = $props();
+  const {
+    pointsEarned = null,
+    cheerWords = null,
+    curseWords = null,
+    clearBonus = 0,
+    textCellShare,
+    riseCells,
+  }: Props = $props();
 </script>
 
 <span
@@ -19,12 +27,17 @@
   style:--cheer-duration="{String(POP_UP_LONGEST_MS)}ms"
   aria-hidden="true"
 >
-  <span class="points">+{pointsEarned}</span>
+  {#if pointsEarned !== null}
+    <span class="points">+{pointsEarned}</span>
+  {/if}
   {#if clearBonus > 0}
     <span class="clear-bonus">Clear bonus +{clearBonus}</span>
   {/if}
   {#if cheerWords !== null}
     <span class="cheer-words" lang="zh">{cheerWords}</span>
+  {/if}
+  {#if curseWords !== null}
+    <span class="curse-words" lang="zh">{curseWords}</span>
   {/if}
 </span>
 
@@ -55,6 +68,13 @@
   }
 
   .cheer-words {
+    font-size: 1.6em;
+    opacity: 0;
+    animation: linger-up var(--cheer-duration) ease-out;
+  }
+
+  .curse-words {
+    color: var(--color-error);
     font-size: 1.6em;
     opacity: 0;
     animation: linger-up var(--cheer-duration) ease-out;
@@ -99,7 +119,8 @@
     }
 
     .clear-bonus,
-    .cheer-words {
+    .cheer-words,
+    .curse-words {
       animation-name: linger-fade;
     }
   }

@@ -3,6 +3,7 @@ import {
   audioEvents,
   clipUrls,
   installAudioRecorder,
+  isBadClipUrl,
   isCheerClipUrl,
   waitForClipEvent,
   waitForMoreAudioEvents,
@@ -108,7 +109,9 @@ test('REQ_15_5_SYS_16_a_cleared_pair_plays_a_cheer_clip', async ({ page }, testI
   expect(urls.some(isCheerClipUrl)).toBe(true);
 });
 
-test('REQ_15_6_SYS_16_a_wrong_match_plays_a_clip', async ({ page }, testInfo) => {
+test('REQ_15_6_SYS_16_a_wrong_match_plays_a_bad_clip_and_floats_error_curse_words_over_the_second_cell', async ({
+  page,
+}, testInfo) => {
   const playerId = uniquePlayerId(testInfo, 'Pia');
   await createPlayer(page, playerId);
   await installAudioRecorder(page);
@@ -117,10 +120,23 @@ test('REQ_15_6_SYS_16_a_wrong_match_plays_a_clip', async ({ page }, testInfo) =>
   await clickBoardIndexes(page, [0, 2]);
   await waitForClipEvent(page, before);
   const urls = clipUrls((await audioEvents(page)).slice(before));
-  expect(urls.some((url) => url.includes('wrong-match-fanshu'))).toBe(true);
+  expect(urls.length).toBeGreaterThan(0);
+  expect(urls.every(isBadClipUrl)).toBe(true);
+  const curseCell = page.locator('.over-cell', { has: page.locator('.curse-words') });
+  const curse = curseCell.locator('.curse-words');
+  await expect(curse).toBeVisible();
+  expect((await curse.textContent())?.trim().length ?? 0).toBeGreaterThan(0);
+  await expect(curseCell).toHaveAttribute('style', /--row:\s*0/);
+  await expect(curseCell).toHaveAttribute('style', /--column:\s*2/);
+  const style = await curse.evaluate((element) => ({
+    color: getComputedStyle(element).color,
+    duration: getComputedStyle(element).animationDuration,
+  }));
+  expect(style.color).toBe('rgb(165, 54, 44)');
+  expect(['2s', '2000ms']).toContain(style.duration);
 });
 
-test('REQ_15_7_SYS_16_a_move_that_ends_the_game_plays_only_the_game_over_clip', async ({
+test('REQ_15_7_SYS_16_a_move_that_ends_the_game_plays_only_the_bad_clip_and_floats_error_curse_words', async ({
   page,
 }, testInfo) => {
   const playerId = uniquePlayerId(testInfo, 'Quin');
@@ -137,8 +153,20 @@ test('REQ_15_7_SYS_16_a_move_that_ends_the_game_plays_only_the_game_over_clip', 
   const started = (await audioEvents(page)).slice(before);
   const urls = clipUrls(started);
   expect(urls.length).toBeGreaterThan(0);
-  expect(urls.every((url) => url.includes('game-over-'))).toBe(true);
+  expect(urls.every(isBadClipUrl)).toBe(true);
   expect(started.some((event) => event.kind === 'tone')).toBe(false);
+  await expect(page.locator('.cheer-words')).toHaveCount(0);
+  const curseCell = page.locator('.over-cell', { has: page.locator('.curse-words') });
+  const curse = curseCell.locator('.curse-words');
+  await expect(curse).toBeVisible();
+  await expect(curseCell).toHaveAttribute('style', /--row:\s*0/);
+  await expect(curseCell).toHaveAttribute('style', /--column:\s*1/);
+  const style = await curse.evaluate((element) => ({
+    color: getComputedStyle(element).color,
+    duration: getComputedStyle(element).animationDuration,
+  }));
+  expect(style.color).toBe('rgb(165, 54, 44)');
+  expect(['2s', '2000ms']).toContain(style.duration);
 });
 
 test('REQ_15_9_SYS_16_a_stage_clear_plays_bells_over_a_cheer', async ({ page }, testInfo) => {
@@ -205,4 +233,43 @@ test('REQ_20_7_SYS_24_a_refused_match_stays_clear_and_playable_under_reduced_mot
   await expect(page.locator('.rejected')).toHaveCount(2);
   await expect(page.getByText('Those numbers are not equal and do not add up to 10')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Row 1, column 1: 3', exact: true })).toBeEnabled();
+});
+
+test('REQ_1_4_REQ_15_6_row_one_and_column_ten_curse_words_stay_below_sticky_header_without_horizontal_scroll_and_match_the_played_clip', async ({
+  page,
+}, testInfo) => {
+  const playerId = uniquePlayerId(testInfo, 'Val');
+  await createPlayer(page, playerId);
+  await installAudioRecorder(page);
+  await page.addInitScript(() => {
+    Math.random = () => 0.99;
+  });
+  await openSeededNumberGame(page, ['.......136'], { playerId });
+
+  const before = (await audioEvents(page)).length;
+  await clickBoardIndexes(page, [8, 9]);
+  await waitForClipEvent(page, before);
+  const urls = clipUrls((await audioEvents(page)).slice(before));
+  expect(urls.some((url) => url.includes('wrong-match-fanshu'))).toBe(true);
+
+  const curse = page.locator('.curse-words');
+  await expect(curse).toHaveText('番薯');
+  await page.waitForTimeout(800);
+  const metrics = await page.evaluate(() => {
+    window.scrollTo(50, window.scrollY);
+    const stickyTop = document.querySelector('.sticky-top')?.getBoundingClientRect();
+    const curseBox = document.querySelector('.curse-words')?.getBoundingClientRect();
+    return {
+      innerWidth: window.innerWidth,
+      docScrollWidth: document.documentElement.scrollWidth,
+      scrollX: window.scrollX,
+      stickyBottom: stickyTop?.bottom ?? 0,
+      curseTop: curseBox?.top ?? 0,
+      curseRight: curseBox?.right ?? 0,
+    };
+  });
+  expect(metrics.docScrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
+  expect(metrics.scrollX).toBe(0);
+  expect(metrics.curseTop).toBeGreaterThanOrEqual(metrics.stickyBottom - 2);
+  expect(metrics.curseRight).toBeLessThanOrEqual(metrics.innerWidth);
 });

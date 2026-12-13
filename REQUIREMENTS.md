@@ -207,9 +207,9 @@ Acceptance criteria:
 - REQ-15.3: Given a cheer plays with a score pop-up, when it appears, then the Chinese words of the cheer, such as huat, appear beside the points, larger than the points, and stay for 2 seconds.
 - REQ-15.4: Given sound is on, when the player selects a number, clears a pair, makes a wrong match, uses Add Numbers, uses Reshuffle, asks for a hint, clears a stage, or ends a game, then a sound plays for each of these events.
 - REQ-15.5: Given sound is on, when a pair clears, then a Chinese cheer plays.
-- [ ] REQ-15.6: Given sound is on, when the player makes a wrong match, then a sound from the shared bad-sound pool (which combines fan shu and the comic Chinese curses/groans) plays at random, and its Chinese words float up in error colour over the second tapped cell for 2 seconds.
-- [ ] REQ-15.7: Given sound is on, when a move ends the game, then a sound from the shared bad-sound pool plays alone in place of the move sound, and its Chinese words float up in error colour over the final move for 2 seconds.
-- [ ] REQ-15.8: Given sound is muted, when a pair clears, a wrong match happens, or a move ends the game, then no sound plays, while the floating Chinese words of the blessing or curse still appear.
+- [x] REQ-15.6: Given sound is on, when the player makes a wrong match, then a sound from the shared bad-sound pool (which combines fan shu and the comic Chinese curses/groans) plays at random, and its Chinese words float up in error colour over the second tapped cell for 2 seconds.
+- [x] REQ-15.7: Given sound is on, when a move ends the game, then a sound from the shared bad-sound pool plays alone in place of the move sound, and its Chinese words float up in error colour over the final move for 2 seconds.
+- [x] REQ-15.8: Given sound is muted, when a pair clears, a wrong match happens, or a move ends the game, then no sound plays, while the floating Chinese words of the blessing or curse still appear.
 - REQ-15.9: Given sound is on, when the player clears a stage, then a Chinese cheer plays over a run of bells.
 - REQ-15.10: Given a pair clear also removes two empty rows, when the move completes, then the score rises by 110, which is 10 for the pair and 50 for each removed row, and the floating points show +110.
 
@@ -238,7 +238,7 @@ Acceptance criteria:
 - REQ-17.3: Given a shape is in slot 1, when the player selects the shape and then a cell where it cannot fit, then nothing changes, the shape stays in its slot, and the slot shakes.
 - REQ-17.4: Given the player drags a shape over the board, when it is over a possible landing place, then the cells it would fill and any rows or columns it would clear are shown before it is dropped.
 - REQ-17.5: Given a shape has a fixed colour, when the player places it, then every block keeps that colour.
-- [ ] REQ-17.6: Given sound is on, when a shape cannot be placed or an empty slot is selected, then a sound from the shared bad-sound pool plays at random, and its Chinese words float up in error colour over the attempted landing cell (or over the slot when an empty slot is selected) for 2 seconds.
+- [x] REQ-17.6: Given sound is on, when a shape cannot be placed or an empty slot is selected, then a sound from the shared bad-sound pool plays at random, and its Chinese words float up in error colour over the attempted landing cell (or over the slot when an empty slot is selected) for 2 seconds.
 - REQ-17.7: Given a big 3 by 3 corner shape is in slot 1 and a filled cell sits in an empty part of its 3 by 3 area, when the player places the corner around that cell, then the placement is allowed and only the corner's own cells are filled.
 
 ### REQ-18: Clear Block Game lines and build streaks
@@ -267,7 +267,7 @@ Acceptance criteria:
 - REQ-19.1: Given a hand still has shapes left and none of them fits anywhere on the board, when the last placement completes, then the game ends, shows the final score and lines cleared, records the result, and offers a new game or the dashboard.
 - REQ-19.2: Given a Block Game ends, when the player returns to the save slot list, then its slot is empty.
 - REQ-19.3: Given a Block Game is in progress, when the player leaves the page, then the game stays in its slot and can be continued later.
-- [ ] REQ-19.4: Given sound is on, when a placement ends the game, then a sound from the shared bad-sound pool plays alone in place of the placement sound, and its Chinese words float up in error colour over the placed shape for 2 seconds.
+- [x] REQ-19.4: Given sound is on, when a placement ends the game, then a sound from the shared bad-sound pool plays alone in place of the placement sound, and its Chinese words float up in error colour over the placed shape for 2 seconds.
 - REQ-19.5: Given sound is on, when the player places a shape, then a wooden knock plays.
 
 ### REQ-20: Control sound and respect motion settings
@@ -284,9 +284,9 @@ Acceptance criteria:
 - REQ-20.6: Given the player mutes sound on a laptop, when the same player opens the dashboard on a phone, then sound on the phone is still on.
 - REQ-20.7: Given the device is set to reduce motion, when a game shows effects, then moving effects are turned off or reduced, and the game stays playable and every result stays visible.
 - REQ-20.8: Given the sound clip credits exist, when someone opens them, then each recorded clip lists its source and licence, and the Wikimedia Commons source is named.
-- [ ] REQ-20.9: Given sound is on across the Number Game, the Block Game, and the Colour Game, when good blessings or bad curses trigger in rapid succession, then each clip plays to completion without cutting off clips already playing.
-- [ ] REQ-20.10: Given sound is muted in any of the three games, when a move triggers a blessing or a curse, then no sound plays, while the floating Chinese words still appear for 2 seconds (respecting the device's reduce-motion setting).
-- [ ] REQ-20.11: Given the player uses menu controls outside active board play (such as the dashboard, save slots, player picker, and new-game options), then no menu sound plays, while in-game neutral sounds (tile selection, block pick-up, wooden knocks, Number Game helper actions, and celebration bells) stay active where blessings and curses do not apply.
+- [x] REQ-20.9: Given sound is on across the Number Game, the Block Game, and the Colour Game, when good blessings or bad curses trigger in rapid succession, then each clip plays to completion without cutting off clips already playing.
+- [x] REQ-20.10: Given sound is muted in any of the three games, when a move triggers a blessing or a curse, then no sound plays, while the floating Chinese words still appear for 2 seconds (respecting the device's reduce-motion setting).
+- [x] REQ-20.11: Given the player uses menu controls outside active board play (such as the dashboard, save slots, player picker, and new-game options), then no menu sound plays, while in-game neutral sounds (tile selection, block pick-up, wooden knocks, Number Game helper actions, and celebration bells) stay active where blessings and curses do not apply.
 
 ### REQ-21: Host the dashboard for a household
 
@@ -379,12 +379,12 @@ Acceptance criteria:
 - REQ-27.1: Given a group of 3 tiles pops for 30 points, when the pop completes, then +30 floats up from the popped group.
 - REQ-27.2: Given the device is set to reduce motion, when a group of 3 tiles pops, then the popped tiles keep a static highlight, the +30 stays visible, and the game stays playable.
 - REQ-27.3: Given sound is on, when the player selects a tile in a valid group, then a selection sound plays.
-- [ ] REQ-27.4: Given sound is on, when a group of 2 tiles pops without ending the game with a clear bonus, then a wooden knock pop sound plays with no Chinese blessing and no Chinese words.
-- [ ] REQ-27.5: Given sound is on, when a group of 3 or more tiles pops without ending the game, then a wooden knock and a Chinese blessing from the shared good-sound pool play together, and its Chinese words appear beside the floating points.
-- [ ] REQ-27.6: Given sound is muted, when a group of 3 or more tiles pops, then no sound plays, while the floating points and the Chinese words of the blessing still appear.
-- [ ] REQ-27.7: Given sound is on, when the player selects an isolated tile, then a sound from the shared bad-sound pool plays at random, and its Chinese words float up in error colour over that tile for 2 seconds.
-- [ ] REQ-27.8: Given sound is on, when a pop (including a 2-tile pop) leaves 9 or fewer tiles, ends the game, and earns a clear bonus, then a Chinese blessing plays over a run of bells and its Chinese words appear beside the points and clear bonus.
-- [ ] REQ-27.9: Given sound is on, when a pop leaves 10 or more tiles and ends the game without a clear bonus, then a sound from the shared bad-sound pool plays alone with no pop sound and no blessing, and its Chinese words float up in error colour over the popped group for 2 seconds.
+- [x] REQ-27.4: Given sound is on, when a group of 2 tiles pops without ending the game with a clear bonus, then a wooden knock pop sound plays with no Chinese blessing and no Chinese words.
+- [x] REQ-27.5: Given sound is on, when a group of 3 or more tiles pops without ending the game, then a wooden knock and a Chinese blessing from the shared good-sound pool play together, and its Chinese words appear beside the floating points.
+- [x] REQ-27.6: Given sound is muted, when a group of 3 or more tiles pops, then no sound plays, while the floating points and the Chinese words of the blessing still appear.
+- [x] REQ-27.7: Given sound is on, when the player selects an isolated tile, then a sound from the shared bad-sound pool plays at random, and its Chinese words float up in error colour over that tile for 2 seconds.
+- [x] REQ-27.8: Given sound is on, when a pop (including a 2-tile pop) leaves 9 or fewer tiles, ends the game, and earns a clear bonus, then a Chinese blessing plays over a run of bells and its Chinese words appear beside the points and clear bonus.
+- [x] REQ-27.9: Given sound is on, when a pop leaves 10 or more tiles and ends the game without a clear bonus, then a sound from the shared bad-sound pool plays alone with no pop sound and no blessing, and its Chinese words float up in error colour over the popped group for 2 seconds.
 
 ## BACKLOG
 

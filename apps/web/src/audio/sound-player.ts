@@ -72,6 +72,7 @@ export class SoundPlayer {
   readonly #scheduledTones = new Set<OscillatorNode>();
   #audioContext: AudioContext | null = null;
   #muted: boolean;
+  #stopGeneration = 0;
 
   constructor(environment: SoundPlayerEnvironment) {
     this.#environment = environment;
@@ -102,8 +103,10 @@ export class SoundPlayer {
   }
 
   play(sound: Sound): string | null {
+    const chosen = this.#chooseSound(sound);
+    const spokenWords = chosen.spokenWords.length > 0 ? chosen.spokenWords.join(' ') : null;
     if (this.#muted) {
-      return null;
+      return spokenWords;
     }
     this.#audioContext ??= this.#environment.createAudioContext();
     const audioContext = this.#audioContext;
@@ -112,43 +115,70 @@ export class SoundPlayer {
         console.error('The browser refused to start sound.', error);
       });
     }
-    const spokenWords = this.#playOnContext(audioContext, sound);
-    return spokenWords.length > 0 ? spokenWords.join(' ') : null;
+    this.#playChosen(audioContext, chosen);
+    return spokenWords;
   }
 
-  #playOnContext(audioContext: AudioContext, sound: Sound): readonly string[] {
+  #chooseSound(sound: Sound): {
+    readonly toneGroups: readonly ToneSound[];
+    readonly clips: readonly ClipSound[];
+    readonly spokenWords: readonly string[];
+  } {
     switch (sound.kind) {
-      case 'tones': {
-        const soundStartSeconds = audioContext.currentTime;
-        for (const tone of sound.tones) {
-          const oscillator = playTone(audioContext, tone, soundStartSeconds);
-          this.#scheduledTones.add(oscillator);
-          oscillator.onended = () => {
-            this.#scheduledTones.delete(oscillator);
-          };
-        }
-        return [];
-      }
+      case 'tones':
+        return { toneGroups: [sound], clips: [], spokenWords: [] };
       case 'clip':
-        this.#playClip(audioContext, sound);
-        return sound.spokenWords === null ? [] : [sound.spokenWords];
+        return {
+          toneGroups: [],
+          clips: [sound],
+          spokenWords: sound.spokenWords === null ? [] : [sound.spokenWords],
+        };
       case 'one-of': {
         const optionIndex = this.#environment.chooseOptionIndex(sound.options.length);
         const option = sound.options[optionIndex];
         if (option === undefined) {
           throw new Error(`No sound option at index ${String(optionIndex)}.`);
         }
-        return this.#playOnContext(audioContext, option);
+        return this.#chooseSound(option);
       }
-      case 'layered':
-        return sound.layers.flatMap((layer) => this.#playOnContext(audioContext, layer));
+      case 'layered': {
+        const chosenLayers = sound.layers.map((layer) => this.#chooseSound(layer));
+        return {
+          toneGroups: chosenLayers.flatMap((layer) => layer.toneGroups),
+          clips: chosenLayers.flatMap((layer) => layer.clips),
+          spokenWords: chosenLayers.flatMap((layer) => layer.spokenWords),
+        };
+      }
+    }
+  }
+
+  #playChosen(
+    audioContext: AudioContext,
+    chosen: {
+      readonly toneGroups: readonly ToneSound[];
+      readonly clips: readonly ClipSound[];
+    },
+  ): void {
+    for (const toneGroup of chosen.toneGroups) {
+      const soundStartSeconds = audioContext.currentTime;
+      for (const tone of toneGroup.tones) {
+        const oscillator = playTone(audioContext, tone, soundStartSeconds);
+        this.#scheduledTones.add(oscillator);
+        oscillator.onended = () => {
+          this.#scheduledTones.delete(oscillator);
+        };
+      }
+    }
+    for (const clip of chosen.clips) {
+      this.#playClip(audioContext, clip);
     }
   }
 
   #playClip(audioContext: AudioContext, clip: ClipSound): void {
+    const playGeneration = this.#stopGeneration;
     this.#decodeClip(audioContext, clip.url)
       .then((buffer) => {
-        if (buffer === null || this.#muted) {
+        if (buffer === null || this.#muted || playGeneration !== this.#stopGeneration) {
           return;
         }
         const source = audioContext.createBufferSource();
@@ -168,6 +198,7 @@ export class SoundPlayer {
   }
 
   #stopAllSounds(): void {
+    this.#stopGeneration += 1;
     for (const source of this.#playingClips) {
       try {
         source.stop();

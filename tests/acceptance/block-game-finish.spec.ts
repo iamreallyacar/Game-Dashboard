@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { audioEvents, clipUrls, installAudioRecorder, waitForClipEvent } from './audio-recorder.js';
+import {
+  audioEvents,
+  clipUrls,
+  installAudioRecorder,
+  isBadClipUrl,
+  waitForClipEvent,
+} from './audio-recorder.js';
 import {
   blockStatusValues,
   chooseBlockCell,
@@ -107,7 +113,7 @@ test('REQ_19_3_SYS_22_an_in_progress_block_game_stays_in_its_slot_and_continues_
   await clearSlot(page, 'block-game', 1);
 });
 
-test('REQ_19_4_SYS_22_a_placement_that_ends_the_game_plays_the_game_over_sound', async ({
+test('REQ_19_4_SYS_22_a_placement_that_ends_the_game_plays_the_bad_sound_alone_and_floats_error_curse_words', async ({
   page,
 }, testInfo) => {
   const playerId = uniquePlayerId(testInfo, 'Wren');
@@ -130,8 +136,19 @@ test('REQ_19_4_SYS_22_a_placement_that_ends_the_game_plays_the_game_over_sound',
   const events = (await audioEvents(page)).slice(beforeDrop);
   const urls = clipUrls(events);
   expect(urls.length).toBeGreaterThan(0);
-  expect(urls.every((url) => url.includes('game-over-'))).toBe(true);
+  expect(urls.every(isBadClipUrl)).toBe(true);
   expect(events.some((event) => event.kind === 'tone')).toBe(false);
+  const curseCell = page.locator('.board .over-cell', { has: page.locator('.curse-words') });
+  const curse = curseCell.locator('.curse-words');
+  await expect(curse).toBeVisible();
+  await expect(curseCell).toHaveAttribute('style', /--row:\s*0/);
+  await expect(curseCell).toHaveAttribute('style', /--column:\s*0/);
+  const style = await curse.evaluate((element) => ({
+    color: getComputedStyle(element).color,
+    duration: getComputedStyle(element).animationDuration,
+  }));
+  expect(style.color).toBe('rgb(165, 54, 44)');
+  expect(['2s', '2000ms']).toContain(style.duration);
   await clearSlot(page, 'block-game', 1);
 });
 

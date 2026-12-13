@@ -1,12 +1,23 @@
 import { isStuck, type GameState, type MatchRefusal } from '@local/number-game';
 import type { BoardPosition } from '../board-position.js';
 
+export function numberPopUpRiseCells(row: number): number {
+  if (row <= 0) {
+    return 0.15;
+  }
+  if (row === 1) {
+    return 1;
+  }
+  return 1.5;
+}
+
 export interface MatchEffect {
   readonly id: number;
   readonly firstCell: BoardPosition;
   readonly secondCell: BoardPosition;
   readonly pointsEarned: number;
   readonly cheerWords: string | null;
+  readonly curseWords?: string | null;
 }
 
 export const MATCH_REFUSAL_MESSAGES: Readonly<Record<MatchRefusal, string>> = {

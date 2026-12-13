@@ -8,6 +8,7 @@
     type ColourId,
   } from '@local/colour-game';
   import PointsPopUp from '../../components/PointsPopUp.svelte';
+  import type { BoardCurseEffect } from '../board-position.js';
   import type { PopEffect } from './colour-game-selection.js';
 
   interface Props {
@@ -15,6 +16,7 @@
     readonly selectedGroup: readonly CellIndex[];
     readonly refusedIndex: CellIndex | null;
     readonly popEffects: readonly PopEffect[];
+    readonly curseEffects?: readonly BoardCurseEffect[];
     readonly reducedMotion: boolean;
     readonly gameOver: boolean;
     readonly onSelect: (index: CellIndex) => void;
@@ -25,6 +27,7 @@
     selectedGroup,
     refusedIndex,
     popEffects,
+    curseEffects = [],
     reducedMotion,
     gameOver,
     onSelect,
@@ -85,17 +88,27 @@
       ></span>
     {/each}
     <span
-      class="over-cell"
+      class="over-cell pop-up-anchor"
       style:--row={effect.pointsAt.row}
       style:--column={effect.pointsAt.column}
     >
       <PointsPopUp
         pointsEarned={effect.pointsEarned}
         cheerWords={effect.cheerWords}
+        curseWords={effect.curseWords ?? null}
         clearBonus={effect.clearBonus}
         textCellShare={0.5}
         riseCells={1.5}
       />
+    </span>
+  {/each}
+  {#each curseEffects as curse (curse.id)}
+    <span
+      class="over-cell pop-up-anchor"
+      style:--row={curse.position.row}
+      style:--column={curse.position.column}
+    >
+      <PointsPopUp curseWords={curse.words} textCellShare={0.5} riseCells={1.5} />
     </span>
   {/each}
 </div>

@@ -4,12 +4,27 @@ import {
   audioEvents,
   clipUrls,
   installAudioRecorder,
+  isBadClipUrl,
   isCheerClipUrl,
+  waitForClipCount,
   waitForClipEvent,
   waitForMoreAudioEvents,
 } from './audio-recorder.js';
 import { clickColourCell, expectColourStatus, openColourBoard } from './colour-game-helpers.js';
 import { createPlayer, resetGameData, uniquePlayerId } from './dashboard-helpers.js';
+
+const PAIR_AND_THREE_ROWS: readonly string[] = [
+  'RRBYRBGYRB',
+  'GYRGGYRBGY',
+  'RBGYRBGYRB',
+  'GYRBGYRBGY',
+  'RBGYRBGYRB',
+  'RYRBGYRBGY',
+  'GGGYRBGYRB',
+  'RYRBGYRBGY',
+  'RBGYRBGYRB',
+  'GYRBGYRBGY',
+];
 
 const TWO_GROUP_ROWS: readonly string[] = [
   'BBBBRBGYRB',
@@ -76,6 +91,32 @@ const FOUR_LEFT_ROWS: readonly string[] = [
   '..........',
 ];
 
+const TEN_LEFT_AFTER_THREE_POP_ROWS: readonly string[] = [
+  'PPP.......',
+  '..........',
+  '..........',
+  '..........',
+  '..........',
+  '..RBGYR...',
+  '..GYRBG...',
+  '..........',
+  '..........',
+  '..........',
+];
+
+const NINE_LEFT_AFTER_TWO_POP_ROWS: readonly string[] = [
+  'PP........',
+  '..........',
+  '..........',
+  '..........',
+  '..........',
+  '..RBGYR...',
+  '..GYRB....',
+  '..........',
+  '..........',
+  '..........',
+];
+
 const TWELVE_LEFT_ROWS: readonly string[] = [
   'PP........',
   '..........',
@@ -97,17 +138,17 @@ test.afterEach(() => {
   resetGameData();
 });
 
-test('REQ_27_1_REQ_27_3_REQ_27_4_SYS_46_shows_points_plays_the_selection_and_pop_sounds_and_shows_no_cheer_words', async ({
+test('REQ_27_1_REQ_27_3_REQ_27_4_SYS_46_a_two_tile_pop_plays_only_wooden_knock_without_words_while_selection_plays_tone', async ({
   page,
 }, testInfo) => {
   const playerId = uniquePlayerId(testInfo, 'Cleo');
   await createPlayer(page, playerId);
   await installAudioRecorder(page);
-  await openColourBoard(page, playerId, TWO_GROUP_ROWS);
-  const cells = colourCellsFromRows(TWO_GROUP_ROWS);
+  await openColourBoard(page, playerId, PAIR_AND_THREE_ROWS);
+  const cells = colourCellsFromRows(PAIR_AND_THREE_ROWS);
 
   const beforeSelection = (await audioEvents(page)).length;
-  await clickColourCell(page, cells, 61);
+  await clickColourCell(page, cells, 0);
   await waitForMoreAudioEvents(page, beforeSelection);
   expect((await audioEvents(page)).slice(beforeSelection).some((e) => e.kind === 'tone')).toBe(
     true,
@@ -115,21 +156,22 @@ test('REQ_27_1_REQ_27_3_REQ_27_4_SYS_46_shows_points_plays_the_selection_and_pop
 
   const beforePop = (await audioEvents(page)).length;
   const moveResponse = page.waitForResponse((response) => response.url().includes('/moves'));
-  await clickColourCell(page, cells, 62);
+  await clickColourCell(page, cells, 1);
   expect((await moveResponse).status()).toBe(200);
   await waitForClipEvent(page, beforePop);
   const popUrls = clipUrls((await audioEvents(page)).slice(beforePop));
   expect(popUrls.some((url) => url.includes('wood-knock'))).toBe(true);
   expect(popUrls.some(isCheerClipUrl)).toBe(false);
 
-  const points = page.getByText('+30', { exact: true });
+  const points = page.getByText('+10', { exact: true });
   await expect(points).toBeVisible();
   await expect(points).toBeInViewport();
   await expect(page.locator('.cheer-words')).toHaveCount(0);
-  await expectColourStatus(page, 30, 97, 'Normal');
+  await expect(page.locator('.curse-words')).toHaveCount(0);
+  await expectColourStatus(page, 10, 98, 'Normal');
 });
 
-test('REQ_27_7_SYS_46_plays_the_shared_wrong_match_sound_for_a_refused_selection', async ({
+test('REQ_27_7_SYS_46_plays_the_shared_bad_sound_and_floats_error_curse_words_for_an_isolated_tile', async ({
   page,
 }, testInfo) => {
   const playerId = uniquePlayerId(testInfo, 'Dana');
@@ -143,11 +185,23 @@ test('REQ_27_7_SYS_46_plays_the_shared_wrong_match_sound_for_a_refused_selection
   await clickColourCell(page, cells, 44);
   await waitForClipEvent(page, beforeRefusal);
   const refusalUrls = clipUrls((await audioEvents(page)).slice(beforeRefusal));
-  expect(refusalUrls.some((url) => url.includes('wrong-match-fanshu'))).toBe(true);
+  expect(refusalUrls.length).toBeGreaterThan(0);
+  expect(refusalUrls.every(isBadClipUrl)).toBe(true);
   await expect(page.locator('.board button.selected')).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: 'Yellow filled star, row 5 column 5', exact: true }),
   ).toHaveClass(/rejected/);
+  const curseCell = page.locator('.board .over-cell', { has: page.locator('.curse-words') });
+  const curse = curseCell.locator('.curse-words');
+  await expect(curse).toBeVisible();
+  await expect(curseCell).toHaveAttribute('style', /--row:\s*4/);
+  await expect(curseCell).toHaveAttribute('style', /--column:\s*4/);
+  const style = await curse.evaluate((element) => ({
+    color: getComputedStyle(element).color,
+    duration: getComputedStyle(element).animationDuration,
+  }));
+  expect(style.color).toBe('rgb(165, 54, 44)');
+  expect(['2s', '2000ms']).toContain(style.duration);
 });
 
 test('REQ_27_2_SYS_24_SYS_46_keeps_the_popped_tiles_highlighted_and_the_points_visible_under_reduced_motion', async ({
@@ -173,27 +227,27 @@ test('REQ_27_2_SYS_24_SYS_46_keeps_the_popped_tiles_highlighted_and_the_points_v
   await expect(page.locator('.board')).toBeInViewport();
 });
 
-test('REQ_27_5_SYS_46_a_big_pop_plays_a_chinese_cheer_and_shows_its_words_beside_the_points', async ({
+test('REQ_27_1_REQ_27_5_SYS_46_a_three_or_more_tile_pop_plays_wooden_knock_and_blessing_with_words_beside_points', async ({
   page,
 }, testInfo) => {
   const playerId = uniquePlayerId(testInfo, 'Rina');
   await createPlayer(page, playerId);
   await installAudioRecorder(page);
-  await openColourBoard(page, playerId, BIG_GROUP_ROWS);
-  const cells = colourCellsFromRows(BIG_GROUP_ROWS);
+  await openColourBoard(page, playerId, TWO_GROUP_ROWS);
+  const cells = colourCellsFromRows(TWO_GROUP_ROWS);
 
-  await clickColourCell(page, cells, 0);
+  await clickColourCell(page, cells, 61);
   const beforePop = (await audioEvents(page)).length;
   const moveResponse = page.waitForResponse((response) => response.url().includes('/moves'));
-  await clickColourCell(page, cells, 1);
+  await clickColourCell(page, cells, 62);
   expect((await moveResponse).status()).toBe(200);
-  await waitForClipEvent(page, beforePop);
+  await waitForClipCount(page, beforePop, 2);
 
   const newEvents = (await audioEvents(page)).slice(beforePop);
   const urls = clipUrls(newEvents);
   expect(urls.some((url) => url.includes('wood-knock'))).toBe(true);
   expect(urls.some(isCheerClipUrl)).toBe(true);
-  const points = page.getByText('+100', { exact: true });
+  const points = page.getByText('+30', { exact: true });
   await expect(points).toBeVisible();
   await expect(points).toBeInViewport();
   const words = page.locator('.cheer-words');
@@ -223,7 +277,7 @@ test('REQ_27_8_SYS_46_a_game_ending_clear_bonus_pop_plays_a_cheer_over_bells_and
   expect(newEvents.some((event) => event.kind === 'tone')).toBe(true);
   expect(urls.some(isCheerClipUrl)).toBe(true);
   expect(urls.some((url) => url.includes('wood-knock'))).toBe(false);
-  expect(urls.some((url) => url.includes('game-over-'))).toBe(false);
+  expect(urls.some(isBadClipUrl)).toBe(false);
   const bonus = page.getByText(/Clear bonus \+600/);
   await expect(bonus).toBeVisible();
   await expect(bonus).toBeInViewport();
@@ -233,7 +287,7 @@ test('REQ_27_8_SYS_46_a_game_ending_clear_bonus_pop_plays_a_cheer_over_bells_and
   await expect(page.getByRole('heading', { name: 'Game over' })).toBeInViewport();
 });
 
-test('REQ_27_9_SYS_46_a_game_ending_pop_without_a_clear_bonus_plays_the_groan_alone_with_no_words', async ({
+test('REQ_27_9_SYS_46_a_game_ending_pop_without_a_clear_bonus_plays_the_bad_sound_alone_and_floats_error_curse_words', async ({
   page,
 }, testInfo) => {
   const playerId = uniquePlayerId(testInfo, 'Tara');
@@ -252,14 +306,62 @@ test('REQ_27_9_SYS_46_a_game_ending_pop_without_a_clear_bonus_plays_the_groan_al
   const newEvents = (await audioEvents(page)).slice(beforePop);
   const urls = clipUrls(newEvents);
   expect(urls.length).toBeGreaterThan(0);
-  expect(urls.every((url) => url.includes('game-over-'))).toBe(true);
+  expect(urls.every(isBadClipUrl)).toBe(true);
   expect(newEvents.some((event) => event.kind === 'tone')).toBe(false);
   await expect(page.locator('.cheer-words')).toHaveCount(0);
+  const curseCell = page.locator('.board .over-cell', { has: page.locator('.curse-words') });
+  const curse = curseCell.locator('.curse-words');
+  await expect(curse).toBeVisible();
+  await expect(curseCell).toHaveAttribute('style', /--row:\s*0/);
+  await expect(curseCell).toHaveAttribute('style', /--column:\s*1/);
+  const style = await curse.evaluate((element) => ({
+    color: getComputedStyle(element).color,
+    duration: getComputedStyle(element).animationDuration,
+  }));
+  expect(style.color).toBe('rgb(165, 54, 44)');
+  expect(['2s', '2000ms']).toContain(style.duration);
   await expect(page.getByText(/clear bonus/i)).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Game over' })).toBeInViewport();
 });
 
-test('REQ_27_6_SYS_46_a_muted_big_pop_shows_no_words_while_the_points_stay_visible', async ({
+test('REQ_27_8_REQ_27_9_exact_nine_and_ten_tile_boundaries_for_clear_bonus_and_three_tile_game_over_curse', async ({
+  page,
+}, testInfo) => {
+  const playerId = uniquePlayerId(testInfo, 'Tia');
+  await createPlayer(page, playerId);
+  await installAudioRecorder(page);
+
+  await openColourBoard(page, playerId, NINE_LEFT_AFTER_TWO_POP_ROWS, { score: 100 });
+  const nineCells = colourCellsFromRows(NINE_LEFT_AFTER_TWO_POP_ROWS);
+  await clickColourCell(page, nineCells, 0);
+  const beforeNine = (await audioEvents(page)).length;
+  await clickColourCell(page, nineCells, 1);
+  await waitForClipEvent(page, beforeNine);
+  const nineEvents = (await audioEvents(page)).slice(beforeNine);
+  expect(nineEvents.some((event) => event.kind === 'tone')).toBe(true);
+  expect(clipUrls(nineEvents).some(isCheerClipUrl)).toBe(true);
+  expect(clipUrls(nineEvents).some((url) => url.includes('wood-knock'))).toBe(false);
+  await expect(page.getByText(/Clear bonus \+100/)).toBeVisible();
+  await expect(page.locator('.cheer-words')).toBeVisible();
+
+  await openColourBoard(page, playerId, TEN_LEFT_AFTER_THREE_POP_ROWS, { score: 200 });
+  const tenCells = colourCellsFromRows(TEN_LEFT_AFTER_THREE_POP_ROWS);
+  await clickColourCell(page, tenCells, 0);
+  const beforeTen = (await audioEvents(page)).length;
+  await clickColourCell(page, tenCells, 1);
+  await waitForClipEvent(page, beforeTen);
+  const tenEvents = (await audioEvents(page)).slice(beforeTen);
+  const tenUrls = clipUrls(tenEvents);
+  expect(tenUrls.length).toBeGreaterThan(0);
+  expect(tenUrls.every(isBadClipUrl)).toBe(true);
+  expect(tenUrls.some((url) => url.includes('wood-knock'))).toBe(false);
+  expect(tenUrls.some(isCheerClipUrl)).toBe(false);
+  expect(tenEvents.some((event) => event.kind === 'tone')).toBe(false);
+  await expect(page.locator('.cheer-words')).toHaveCount(0);
+  await expect(page.locator('.curse-words')).toBeVisible();
+});
+
+test('REQ_27_6_SYS_46_a_muted_three_or_more_tile_pop_stays_silent_while_points_and_blessing_words_stay_visible', async ({
   page,
 }, testInfo) => {
   const playerId = uniquePlayerId(testInfo, 'Uma');
@@ -278,8 +380,9 @@ test('REQ_27_6_SYS_46_a_muted_big_pop_shows_no_words_while_the_points_stay_visib
   await clickColourCell(page, cells, 1);
   expect((await mutedMove).status()).toBe(200);
   await expect(page.getByText('+100', { exact: true })).toBeVisible();
-  await expect(page.locator('.cheer-words')).toHaveCount(0);
+  await expect(page.locator('.cheer-words')).toBeVisible();
   expect((await audioEvents(page)).length).toBe(beforeMutedPop);
+  await expect(page.locator('.cheer-words')).toHaveCount(0);
 
   await headerControl.click();
   await expect(headerControl).toContainText('Sound on');
@@ -288,7 +391,7 @@ test('REQ_27_6_SYS_46_a_muted_big_pop_shows_no_words_while_the_points_stay_visib
   const unmutedMove = page.waitForResponse((response) => response.url().includes('/moves'));
   await clickColourCell(page, afterPopCells, 91);
   expect((await unmutedMove).status()).toBe(200);
-  await waitForClipEvent(page, beforeUnmutedPop);
+  await waitForClipCount(page, beforeUnmutedPop, 2);
   const urls = clipUrls((await audioEvents(page)).slice(beforeUnmutedPop));
   expect(urls.some((url) => url.includes('wood-knock'))).toBe(true);
   expect(urls.some(isCheerClipUrl)).toBe(true);

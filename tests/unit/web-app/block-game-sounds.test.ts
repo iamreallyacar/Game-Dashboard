@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BAD_SOUND,
   CHEER_SOUND,
-  GAME_OVER_SOUND,
   WOOD_KNOCK_SOUND,
 } from '../../../apps/web/src/audio/clip-sounds.js';
 import {
@@ -30,9 +30,9 @@ describe('block-game-sounds', () => {
   it('block-game-sounds_maps_each_block_game_event_to_a_sound_and_lists_every_sound_to_preload', () => {
     expect(Object.keys(BLOCK_GAME_SOUNDS).sort()).toEqual([...SOUND_NAMES].sort());
     expect(BLOCK_GAME_SOUNDS.place).toBe(WOOD_KNOCK_SOUND);
-    expect(BLOCK_GAME_SOUNDS.gameOver).toBe(GAME_OVER_SOUND);
+    expect(BLOCK_GAME_SOUNDS.invalidDrop).toBe(BAD_SOUND);
+    expect(BLOCK_GAME_SOUNDS.gameOver).toBe(BAD_SOUND);
     expect(BLOCK_GAME_SOUNDS.pickUp.kind).toBe('tones');
-    expect(BLOCK_GAME_SOUNDS.invalidDrop.kind).toBe('tones');
     expect(BLOCK_GAME_PRELOADED_SOUNDS).toContain(BLOCK_GAME_SOUNDS.pickUp);
     expect(BLOCK_GAME_PRELOADED_SOUNDS).toHaveLength(5);
     expect(BLOCK_GAME_PRELOADED_SOUNDS[4]).toEqual(lineClearSound(1, 1));

@@ -1,5 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BAD_SOUND, CHEER_SOUND } from '../../apps/web/src/audio/clip-sounds.js';
+import { getSoundPlayer } from '../../apps/web/src/audio/sound-player.js';
 import ColourGamePlayScreen from '../../apps/web/src/games/colour-game/ColourGamePlayScreen.svelte';
 import { COLOUR_GAME_SOUNDS } from '../../apps/web/src/games/colour-game/colour-game-sounds.js';
 import {
@@ -7,7 +9,16 @@ import {
   colourStateFromRows,
   colourTileLabels,
 } from '../helpers/game-fixtures.js';
-import { expectSoundPlayed, installAudioStub, type AudioStub } from './boundary-stubs.js';
+import {
+  expectSoundPlayed,
+  hasPlayedSoundClip,
+  installAudioStub,
+  spokenWordsIn,
+  type AudioStub,
+} from './boundary-stubs.js';
+
+const CHEER_WORDS = spokenWordsIn(CHEER_SOUND);
+const CURSE_WORDS = spokenWordsIn(BAD_SOUND);
 
 const SELECTION_ROWS: readonly string[] = [
   'RBGYRBGYRB',
@@ -188,9 +199,11 @@ describe('games/colour-game/ColourGamePlayScreen.svelte selection', () => {
     expect(screen.getByText('10', { exact: true })).toBeTruthy();
     expect(screen.getByText('98', { exact: true })).toBeTruthy();
     await expectSoundPlayed(audio, COLOUR_GAME_SOUNDS.pop);
+    expect(document.querySelector('.cheer-words')).toBeNull();
+    expect(document.querySelector('.curse-words')).toBeNull();
   });
 
-  it('ColourGamePlayScreen_moves_the_highlight_clears_an_empty_cell_and_refuses_an_isolated_tile_without_saving', async () => {
+  it('ColourGamePlayScreen_moves_the_highlight_clears_an_empty_cell_and_refuses_an_isolated_tile_with_a_floating_curse', async () => {
     const saveMove = renderScreen(TWO_GROUPS_ROWS);
     await fireEvent.click(tile('Green filled square, row 1 column 1'));
     expect(screen.getByText('2 tiles worth 10 points')).toBeTruthy();
@@ -201,7 +214,54 @@ describe('games/colour-game/ColourGamePlayScreen.svelte selection', () => {
     await fireEvent.click(tile('Yellow filled star, row 5 column 5'));
     expect(screen.queryByText(/tiles worth/)).toBeNull();
     await expectSoundPlayed(audio, COLOUR_GAME_SOUNDS.wrongMatch);
+    const curse = document.querySelector('.curse-words');
+    expect(CURSE_WORDS).toContain(curse?.textContent ?? '');
+    expect(curse?.closest('.over-cell')?.getAttribute('style')).toMatch(/--row:\s*4/);
+    expect(curse?.closest('.over-cell')?.getAttribute('style')).toMatch(/--column:\s*4/);
     expect(saveMove).not.toHaveBeenCalled();
+  });
+
+  it('ColourGamePlayScreen_plays_a_blessing_for_a_three_tile_pop_and_keeps_words_while_muted', async () => {
+    renderScreen(THREE_GROUP_ROWS);
+    await fireEvent.click(tile('Green filled square, row 7 column 2'));
+    await fireEvent.click(tile('Green filled square, row 7 column 3'));
+    await expectSoundPlayed(audio, COLOUR_GAME_SOUNDS.bigPop);
+    expect(screen.getByText('+30', { exact: true })).toBeTruthy();
+    expect(CHEER_WORDS).toContain(document.querySelector('.cheer-words')?.textContent ?? '');
+    cleanup();
+
+    audio.clear();
+    getSoundPlayer().setMuted(true);
+    renderScreen(THREE_GROUP_ROWS);
+    await fireEvent.click(tile('Green filled square, row 7 column 2'));
+    await fireEvent.click(tile('Green filled square, row 7 column 3'));
+    expect(screen.getByText('+30', { exact: true })).toBeTruthy();
+    expect(CHEER_WORDS).toContain(document.querySelector('.cheer-words')?.textContent ?? '');
+    expect(audio.tones).toHaveLength(0);
+    expect(audio.clips).toHaveLength(0);
+  });
+
+  it('ColourGamePlayScreen_plays_only_the_bad_sound_with_floating_curse_when_ten_or_more_tiles_remain_at_game_over', async () => {
+    renderScreen([
+      'PP........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..RBGY....',
+      '..GYRB....',
+      '..RBGY....',
+      '..........',
+      '..........',
+    ]);
+    await fireEvent.click(tile('Purple filled diamond, row 1 column 1'));
+    audio.clear();
+    await fireEvent.click(tile('Purple filled diamond, row 1 column 2'));
+    await expectSoundPlayed(audio, COLOUR_GAME_SOUNDS.gameOver);
+    expect(hasPlayedSoundClip(audio, COLOUR_GAME_SOUNDS.pop)).toBe(false);
+    expect(hasPlayedSoundClip(audio, CHEER_SOUND)).toBe(false);
+    expect(document.querySelector('.cheer-words')).toBeNull();
+    expect(CURSE_WORDS).toContain(document.querySelector('.curse-words')?.textContent ?? '');
   });
 });
 

@@ -1,4 +1,4 @@
-import { CHEER_SOUND, GAME_OVER_SOUND } from '../../../apps/web/src/audio/clip-sounds.js';
+import { BAD_SOUND, CHEER_SOUND } from '../../../apps/web/src/audio/clip-sounds.js';
 import {
   NUMBER_GAME_PRELOADED_SOUNDS,
   NUMBER_GAME_SOUNDS,
@@ -26,10 +26,24 @@ describe('number-game-sounds', () => {
     }
     expect(NUMBER_GAME_SOUNDS.select.kind).toBe('tones');
     expect(NUMBER_GAME_SOUNDS.matchShout).toBe(CHEER_SOUND);
-    expect(NUMBER_GAME_SOUNDS.wrongMatch.kind).toBe('clip');
+    expect(NUMBER_GAME_SOUNDS.wrongMatch).toBe(BAD_SOUND);
     expect(
-      NUMBER_GAME_SOUNDS.wrongMatch.kind === 'clip' &&
-        NUMBER_GAME_SOUNDS.wrongMatch.url.includes('wrong-match-fanshu-cmn'),
+      BAD_SOUND.options.some(
+        (option) => option.kind === 'clip' && option.url.includes('wrong-match-fanshu-cmn'),
+      ),
+    ).toBe(true);
+    expect(
+      BAD_SOUND.options.some(
+        (option) => option.kind === 'clip' && option.url.includes('game-over-'),
+      ),
+    ).toBe(true);
+    expect(
+      BAD_SOUND.options.every(
+        (option) =>
+          option.kind === 'clip' &&
+          typeof option.spokenWords === 'string' &&
+          option.spokenWords.length > 0,
+      ),
     ).toBe(true);
     expect(NUMBER_GAME_SOUNDS.addNumbers.kind).toBe('tones');
     expect(NUMBER_GAME_SOUNDS.hint.kind).toBe('tones');
@@ -38,7 +52,7 @@ describe('number-game-sounds', () => {
       NUMBER_GAME_SOUNDS.stageClear.kind === 'layered' &&
         NUMBER_GAME_SOUNDS.stageClear.layers.includes(CHEER_SOUND),
     ).toBe(true);
-    expect(NUMBER_GAME_SOUNDS.gameOver).toBe(GAME_OVER_SOUND);
+    expect(NUMBER_GAME_SOUNDS.gameOver).toBe(BAD_SOUND);
 
     expect(NUMBER_GAME_PRELOADED_SOUNDS).toEqual(Object.values(NUMBER_GAME_SOUNDS));
     expect(oneOfSound([NUMBER_GAME_SOUNDS.select]).options).toHaveLength(1);

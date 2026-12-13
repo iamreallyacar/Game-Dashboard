@@ -69,34 +69,35 @@ import gameOverMafanCmnUrl from './clips/game-over-mafan-cmn.mp3';
 import wrongMatchFanshuCmnUrl from './clips/wrong-match-fanshu-cmn.mp3';
 import woodKnockUrl from './clips/wood-knock.mp3';
 
-export const GAME_OVER_SOUND: OneOfSound = oneOfSound([
-  clipSound(caoUrl),
-  clipSound(aiyoUrl),
-  clipSound(zougouUrl),
-  clipSound(kaoCantoneseUrl),
-  clipSound(kaoMandarinUrl),
-  clipSound(woquUrl),
-  clipSound(diuUrl),
-  clipSound(diuLongUrl),
-  clipSound(canUrl),
-  clipSound(aiMandarinUrl),
-  clipSound(aaiCantoneseUrl),
-  clipSound(yunUrl),
-  clipSound(wanleUrl),
-  clipSound(sileUrl),
-  clipSound(seilaaUrl),
-  clipSound(tianaUrl),
-  clipSound(gameOverDousiYueUrl),
-  clipSound(gameOverSibaaiYueUrl),
-  clipSound(gameOverHoseikYueUrl),
-  clipSound(gameOverSatmongYueUrl),
-  clipSound(gameOverNaangwoYueUrl),
-  clipSound(gameOverYunwongYueUrl),
-  clipSound(gameOverLaapsaapYueUrl),
-  clipSound(gameOverShibaiCmnUrl),
-  clipSound(gameOverShangxinCmnUrl),
-  clipSound(gameOverShuCmnUrl),
-  clipSound(gameOverMafanCmnUrl),
+export const BAD_SOUND: OneOfSound = oneOfSound([
+  spokenClipSound(caoUrl, '操'),
+  spokenClipSound(aiyoUrl, '哎哟'),
+  spokenClipSound(zougouUrl, '糟糕'),
+  spokenClipSound(kaoCantoneseUrl, '靠'),
+  spokenClipSound(kaoMandarinUrl, '靠'),
+  spokenClipSound(woquUrl, '我去'),
+  spokenClipSound(diuUrl, '屌'),
+  spokenClipSound(diuLongUrl, '屌'),
+  spokenClipSound(canUrl, '惨'),
+  spokenClipSound(aiMandarinUrl, '唉'),
+  spokenClipSound(aaiCantoneseUrl, '唉'),
+  spokenClipSound(yunUrl, '晕'),
+  spokenClipSound(wanleUrl, '完了'),
+  spokenClipSound(sileUrl, '死了'),
+  spokenClipSound(seilaaUrl, '死啦'),
+  spokenClipSound(tianaUrl, '天啊'),
+  spokenClipSound(gameOverDousiYueUrl, '倒霉'),
+  spokenClipSound(gameOverSibaaiYueUrl, '失敗'),
+  spokenClipSound(gameOverHoseikYueUrl, '可惜'),
+  spokenClipSound(gameOverSatmongYueUrl, '失望'),
+  spokenClipSound(gameOverNaangwoYueUrl, '難過'),
+  spokenClipSound(gameOverYunwongYueUrl, '冤枉'),
+  spokenClipSound(gameOverLaapsaapYueUrl, '垃圾'),
+  spokenClipSound(gameOverShibaiCmnUrl, '失败'),
+  spokenClipSound(gameOverShangxinCmnUrl, '伤心'),
+  spokenClipSound(gameOverShuCmnUrl, '输'),
+  spokenClipSound(gameOverMafanCmnUrl, '麻烦'),
+  spokenClipSound(wrongMatchFanshuCmnUrl, '番薯'),
 ]);
 
 export const CHEER_SOUND: OneOfSound = oneOfSound([
@@ -135,7 +136,5 @@ export const CHEER_SOUND: OneOfSound = oneOfSound([
   spokenClipSound(cheerSinChhunNanUrl, '新春'),
   spokenClipSound(cheerPoUnNanUrl, '補運'),
 ]);
-
-export const WRONG_MATCH_SOUND: ClipSound = clipSound(wrongMatchFanshuCmnUrl);
 
 export const WOOD_KNOCK_SOUND: ClipSound = clipSound(woodKnockUrl, 1);

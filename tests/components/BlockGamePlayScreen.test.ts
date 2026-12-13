@@ -2,7 +2,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameState } from '@local/block-game';
-import { CHEER_SOUND } from '../../apps/web/src/audio/clip-sounds.js';
+import { BAD_SOUND, CHEER_SOUND } from '../../apps/web/src/audio/clip-sounds.js';
+import { getSoundPlayer } from '../../apps/web/src/audio/sound-player.js';
 import {
   BLOCK_GAME_SOUNDS,
   lineClearSound,
@@ -23,6 +24,7 @@ const INVERTED_CHECKERBOARD_ROWS = Array.from({ length: 10 }, (_, row) =>
 );
 const EMPTY_ROWS = Array.from({ length: 10 }, () => '..........');
 const CHEER_WORDS = spokenWordsIn(CHEER_SOUND);
+const CURSE_WORDS = spokenWordsIn(BAD_SOUND);
 
 let audio: AudioStub;
 
@@ -132,6 +134,10 @@ describe('games/block-game/BlockGamePlayScreen.svelte placement', () => {
     await dragToTopLeft();
     expect(screen.getByText('That shape does not fit there')).toBeTruthy();
     await expectSoundPlayed(audio, BLOCK_GAME_SOUNDS.invalidDrop);
+    const curse = document.querySelector('.curse-words');
+    expect(CURSE_WORDS).toContain(curse?.textContent ?? '');
+    expect(curse?.closest('.over-cell')?.getAttribute('style')).toMatch(/--row:\s*0/);
+    expect(curse?.closest('.over-cell')?.getAttribute('style')).toMatch(/--column:\s*0/);
     expect(saveMove).not.toHaveBeenCalled();
     expect(firstSlot().getAttribute('aria-label')).toContain('1 block');
     expect(firstSlot().classList.contains('returned')).toBe(true);
@@ -239,6 +245,10 @@ describe('games/block-game/BlockGamePlayScreen.svelte placement', () => {
     await expectSoundPlayed(audio, BLOCK_GAME_SOUNDS.pickUp);
     await expectSoundPlayed(audio, BLOCK_GAME_SOUNDS.gameOver);
     expect(hasPlayedSoundClip(audio, BLOCK_GAME_SOUNDS.place)).toBe(false);
+    const curse = document.querySelector('.curse-words');
+    expect(CURSE_WORDS).toContain(curse?.textContent ?? '');
+    expect(curse?.closest('.over-cell')?.getAttribute('style')).toMatch(/--row:\s*0/);
+    expect(curse?.closest('.over-cell')?.getAttribute('style')).toMatch(/--column:\s*0/);
     expect(saveMove).toHaveBeenCalled();
     expect(saveMove.mock.calls.at(-1)?.[0]).toEqual({
       type: 'place-shape',
@@ -377,7 +387,7 @@ describe('games/block-game/BlockGamePlayScreen.svelte selection', () => {
     }
   });
 
-  it('BlockGamePlayScreen_refuses_an_activated_empty_slot_with_its_message_and_marks_that_slot', async () => {
+  it('BlockGamePlayScreen_refuses_an_activated_empty_slot_with_its_message_bad_sound_and_floating_curse_over_that_slot', async () => {
     const { saveMove } = renderScreen(
       state(EMPTY_ROWS, {
         slots: [null, 'single', 'single'],
@@ -387,7 +397,39 @@ describe('games/block-game/BlockGamePlayScreen.svelte selection', () => {
     await fireEvent.click(slotButton(1));
     expect(screen.getByText('That slot is empty')).toBeTruthy();
     expect(slotButton(1).classList.contains('returned')).toBe(true);
+    await expectSoundPlayed(audio, BLOCK_GAME_SOUNDS.invalidDrop);
+    const slotCurse = firstSlot().querySelector('.curse-words');
+    expect(CURSE_WORDS).toContain(slotCurse?.textContent ?? '');
     expect(saveMove).not.toHaveBeenCalled();
+  });
+
+  it('BlockGamePlayScreen_keeps_floating_blessings_and_curses_visible_while_muted_with_zero_audio', async () => {
+    getSoundPlayer().setMuted(true);
+    renderScreen(
+      state(
+        [
+          '.000000000',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+        ],
+        { slots: ['single', null, 'single'], shapesPlaced: 1 },
+      ),
+    );
+    await fireEvent.click(slotButton(2));
+    expect(CURSE_WORDS).toContain(
+      document.querySelectorAll('li.slot')[1]?.querySelector('.curse-words')?.textContent ?? '',
+    );
+    await dragToTopLeft();
+    expect(CHEER_WORDS).toContain(document.querySelector('.cheer-words')?.textContent ?? '');
+    expect(audio.tones).toHaveLength(0);
+    expect(audio.clips).toHaveLength(0);
   });
 
   it('BlockGamePlayScreen_ignores_slot_activation_after_game_over', () => {

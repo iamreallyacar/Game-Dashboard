@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { audioEvents, installAudioRecorder } from './audio-recorder.js';
+import {
+  audioEvents,
+  clipUrls,
+  installAudioRecorder,
+  isBadClipUrl,
+  waitForClipEvent,
+} from './audio-recorder.js';
 import {
   blockCellButtons,
   blockStatusValues,
@@ -178,22 +184,56 @@ test('REQ_17_5_REQ_17_7_a_placed_shape_keeps_its_colour_and_can_wrap_a_filled_ce
   await clearSlot(page, 'block-game', 1);
 });
 
-test('REQ_17_6_a_refused_placement_plays_the_wrong_placement_sound', async ({ page }, testInfo) => {
+test('REQ_17_6_a_refused_placement_and_empty_slot_selection_play_a_bad_sound_and_float_error_curse_words', async ({
+  page,
+}, testInfo) => {
   const playerId = uniquePlayerId(testInfo, 'Kai');
   await createPlayer(page, playerId);
   await installAudioRecorder(page);
   await openSeededBlockGame(page, {
     playerId,
     saveId: 'b23e4567-e89b-12d3-a456-426614174000',
-    slots: ['square-2', 'single', 'single'],
+    slots: ['square-2', null, 'single'],
     rows: ['0.........', ...EMPTY_ROWS.slice(1)],
     score: 0,
     linesCleared: 0,
+    shapesPlaced: 1,
   });
+
+  const beforeDrop = (await audioEvents(page)).length;
   await dragBlockSlotToCell(page, 0, 'square-2', 0, 0);
   await expect(page.getByText('That shape does not fit there')).toBeVisible();
-  const events = await audioEvents(page);
-  expect(events.filter((event) => event.kind === 'tone').length).toBeGreaterThanOrEqual(3);
+  await waitForClipEvent(page, beforeDrop);
+  const dropUrls = clipUrls((await audioEvents(page)).slice(beforeDrop));
+  expect(dropUrls.length).toBeGreaterThan(0);
+  expect(dropUrls.every(isBadClipUrl)).toBe(true);
+  const boardCurseCell = page.locator('.board .over-cell', { has: page.locator('.curse-words') });
+  const boardCurse = boardCurseCell.locator('.curse-words');
+  await expect(boardCurse).toBeVisible();
+  await expect(boardCurseCell).toHaveAttribute('style', /--row:\s*0/);
+  await expect(boardCurseCell).toHaveAttribute('style', /--column:\s*0/);
+  const boardStyle = await boardCurse.evaluate((element) => ({
+    color: getComputedStyle(element).color,
+    duration: getComputedStyle(element).animationDuration,
+  }));
+  expect(boardStyle.color).toBe('rgb(165, 54, 44)');
+  expect(['2s', '2000ms']).toContain(boardStyle.duration);
+
+  const beforeEmptySlot = (await audioEvents(page)).length;
+  await selectBlockSlot(page, 1);
+  await expect(page.getByText('That slot is empty')).toBeVisible();
+  await waitForClipEvent(page, beforeEmptySlot);
+  const slotUrls = clipUrls((await audioEvents(page)).slice(beforeEmptySlot));
+  expect(slotUrls.length).toBeGreaterThan(0);
+  expect(slotUrls.every(isBadClipUrl)).toBe(true);
+  const slotCurse = page.locator('li.slot').nth(1).locator('.curse-words');
+  await expect(slotCurse).toBeVisible();
+  const slotStyle = await slotCurse.evaluate((element) => ({
+    color: getComputedStyle(element).color,
+    duration: getComputedStyle(element).animationDuration,
+  }));
+  expect(slotStyle.color).toBe('rgb(165, 54, 44)');
+  expect(['2s', '2000ms']).toContain(slotStyle.duration);
   await clearSlot(page, 'block-game', 1);
 });
 

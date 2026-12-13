@@ -75,22 +75,28 @@ describe('games/block-game/BlockGameSlots.svelte', () => {
   });
 
   it('BlockGameSlots_keeps_an_empty_slot_activatable_with_its_refusal_and_selects_by_mouse_or_touch_press_and_release', async () => {
-    const { onSelect } = renderSlots({ slots: ONE_EMPTY });
+    const { onSelect, onPickUp } = renderSlots({ slots: ONE_EMPTY });
     const emptySlot = screen.getByRole('button', { name: 'Slot 1: empty' });
     await fireEvent.click(emptySlot);
     expect(onSelect).toHaveBeenCalledWith(0);
+
+    await fireEvent.pointerDown(emptySlot, { pointerId: 3, button: 0, pointerType: 'touch' });
+    await fireEvent.pointerUp(window, { pointerId: 3, button: 0, pointerType: 'touch' });
+    expect(onSelect).toHaveBeenCalledTimes(2);
+    expect(onSelect).toHaveBeenLastCalledWith(0);
+    expect(onPickUp).not.toHaveBeenCalled();
 
     const filledSlot = screen.getByRole('button', {
       name: 'Slot 2: 1 block, 1 wide, 1 tall, drag it onto the board',
     });
     await fireEvent.pointerDown(filledSlot, { pointerId: 1, button: 0, pointerType: 'mouse' });
     await fireEvent.pointerUp(window, { pointerId: 1, button: 0, pointerType: 'mouse' });
-    expect(onSelect).toHaveBeenCalledTimes(2);
+    expect(onSelect).toHaveBeenCalledTimes(3);
     expect(onSelect).toHaveBeenLastCalledWith(1);
 
     await fireEvent.pointerDown(filledSlot, { pointerId: 2, button: 0, pointerType: 'touch' });
     await fireEvent.pointerUp(window, { pointerId: 2, button: 0, pointerType: 'touch' });
-    expect(onSelect).toHaveBeenCalledTimes(3);
+    expect(onSelect).toHaveBeenCalledTimes(4);
     expect(onSelect).toHaveBeenLastCalledWith(1);
   });
 

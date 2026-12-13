@@ -18,7 +18,7 @@
   import { getSoundPlayer, type Sound } from '../../audio/sound-player.js';
   import GameOverPanel from '../../components/GameOverPanel.svelte';
   import StatusBar from '../../components/StatusBar.svelte';
-  import type { BoardPosition } from '../board-position.js';
+  import type { BoardCurseEffect, BoardPosition } from '../board-position.js';
   import { createReducedMotionPreference } from '../reduced-motion-preference.svelte.js';
   import type { DetailField, PlayScreenProps } from '../browser-game.js';
   import { DIFFICULTY_LABELS } from '../difficulty-labels.js';
@@ -54,6 +54,7 @@
   const rejectedPair = createTimedValue<CellPair>(REJECTED_PAIR_SHOW_MS);
   const feedback = createTimedValue<Feedback>(FEEDBACK_SHOW_MS);
   const matchEffects = createTimedList<MatchEffect>(MATCH_EFFECT_SHOW_MS);
+  const curseEffects = createTimedList<BoardCurseEffect>(MATCH_EFFECT_SHOW_MS);
 
   const soundPlayer = getSoundPlayer();
   soundPlayer.preload(NUMBER_GAME_PRELOADED_SOUNDS);
@@ -77,6 +78,7 @@
     rejectedPair.dispose();
     feedback.dispose();
     matchEffects.dispose();
+    curseEffects.dispose();
   });
 
   function showFeedback(text: string, tone: Feedback['tone']): void {
@@ -92,6 +94,7 @@
     secondIndex: CellIndex,
     nextScore: number,
     cheerWords: string | null,
+    curseWords: string | null = null,
   ): void {
     matchEffects.add((id) => ({
       id,
@@ -99,7 +102,28 @@
       secondCell: positionOf(secondIndex),
       pointsEarned: nextScore - gameState.score,
       cheerWords,
+      curseWords,
     }));
+  }
+
+  function showCurseEffect(position: BoardPosition, words: string | null): void {
+    if (words === null) {
+      return;
+    }
+    curseEffects.add((id) => ({ id, position, words }));
+  }
+
+  function centerOfOccupiedCells(cells: GameState['cells']): BoardPosition {
+    const positions = cells.flatMap((cell, index) => (cell === null ? [] : [positionOf(index)]));
+    if (positions.length === 0) {
+      return { row: 0, column: 0 };
+    }
+    const average = (values: readonly number[]): number =>
+      Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);
+    return {
+      row: average(positions.map((position) => position.row)),
+      column: average(positions.map((position) => position.column)),
+    };
   }
 
   function playMoveSound(nextState: GameState, moveSound: Sound): string | null {
@@ -129,15 +153,18 @@
       case 'deselected':
         selectedIndex = null;
         return;
-      case 'refused':
+      case 'refused': {
         selectedIndex = null;
         rejectedPair.show({ firstIndex: outcome.firstIndex, secondIndex: outcome.secondIndex });
         showFeedback(MATCH_REFUSAL_MESSAGES[outcome.reason], 'error');
-        soundPlayer.play(NUMBER_GAME_SOUNDS.wrongMatch);
+        const curseWords = soundPlayer.play(NUMBER_GAME_SOUNDS.wrongMatch);
+        showCurseEffect(positionOf(outcome.secondIndex), curseWords);
         return;
+      }
       case 'matched': {
         const clearedStage = gameState.stage;
-        const cheerWords = playMoveSound(
+        const endsGame = isGameOver(outcome.match.state);
+        const words = playMoveSound(
           outcome.match.state,
           outcome.match.stageCleared
             ? NUMBER_GAME_SOUNDS.stageClear
@@ -147,7 +174,8 @@
           outcome.firstIndex,
           outcome.secondIndex,
           outcome.match.state.score,
-          cheerWords,
+          endsGame ? null : words,
+          endsGame ? words : null,
         );
         playMove(outcome.match.state, {
           type: 'match',
@@ -166,7 +194,10 @@
     const result = applyAddNumbers(gameState);
     if (result.accepted) {
       playMove(result.state, { type: 'add-numbers' });
-      playMoveSound(result.state, NUMBER_GAME_SOUNDS.addNumbers);
+      const words = playMoveSound(result.state, NUMBER_GAME_SOUNDS.addNumbers);
+      if (isGameOver(result.state)) {
+        showCurseEffect(centerOfOccupiedCells(result.state.cells), words);
+      }
     }
   }
 
@@ -177,7 +208,10 @@
     }
     playMove(result.state, { type: 'reshuffle' });
     showFeedback('Reshuffle used. The numbers are rearranged.', 'info');
-    playMoveSound(result.state, NUMBER_GAME_SOUNDS.reshuffle);
+    const words = playMoveSound(result.state, NUMBER_GAME_SOUNDS.reshuffle);
+    if (isGameOver(result.state)) {
+      showCurseEffect(centerOfOccupiedCells(result.state.cells), words);
+    }
   }
 
   function handleHint(): void {
@@ -211,6 +245,7 @@
     {hintPair}
     rejectedPair={rejectedPair.current}
     matchEffects={matchEffects.items}
+    curseEffects={curseEffects.items}
     reducedMotion={reducedMotion.reduced}
     disabled={gameOver}
     onTap={handleTap}

@@ -18,10 +18,15 @@
     aria-hidden="true"
   ></span>
 {/each}
-<span class="over-cell" style:--row={effect.pointsAt.row} style:--column={effect.pointsAt.column}>
+<span
+  class="over-cell pop-up-anchor"
+  style:--row={effect.pointsAt.row}
+  style:--column={effect.pointsAt.column}
+>
   <PointsPopUp
     pointsEarned={effect.pointsEarned}
     cheerWords={effect.cheerWords}
+    curseWords={effect.curseWords ?? null}
     textCellShare={0.7}
     riseCells={2}
   />

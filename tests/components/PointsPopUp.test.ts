@@ -99,4 +99,27 @@ describe('components/PointsPopUp.svelte', () => {
     expect(points.parentElement?.getAttribute('aria-hidden')).toBe('true');
     expect(points.parentElement?.getAttribute('style')).toContain('--cheer-duration: 2000ms');
   });
+
+  it('PointsPopUp_renders_floating_curse_words_with_or_without_points_and_keeps_them_visible_under_reduced_motion', () => {
+    render(PointsPopUp, {
+      props: { curseWords: '番薯', textCellShare: 0.5, riseCells: 1.5 },
+    });
+    const soloCurse = screen.getByText('番薯', { exact: true });
+    expect(soloCurse.classList.contains('curse-words')).toBe(true);
+    expect(soloCurse.getAttribute('lang')).toBe('zh');
+    expect(document.querySelector('.points')).toBeNull();
+    expect(document.querySelector('.cheer-words')).toBeNull();
+    expect(soloCurse.parentElement?.getAttribute('aria-hidden')).toBe('true');
+    expect(soloCurse.parentElement?.getAttribute('style')).toContain('--cheer-duration: 2000ms');
+    cleanup();
+
+    installReducedMotion();
+    render(PointsPopUp, {
+      props: { pointsEarned: 10, curseWords: '操', textCellShare: 0.5, riseCells: 1.5 },
+    });
+    expect(screen.getByText('+10', { exact: true })).toBeTruthy();
+    const curse = screen.getByText('操', { exact: true });
+    expect(curse.classList.contains('curse-words')).toBe(true);
+    expect(document.querySelector('.cheer-words')).toBeNull();
+  });
 });

@@ -23,9 +23,13 @@
   box-sizing: border-box;
 }
 
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   margin: 0;
-  overflow-x: clip;
 }
 
 a {
@@ -190,6 +194,10 @@ h2 {
   top: calc((var(--row) + 0.5) * var(--cell-pitch));
   translate: -50% -50%;
   pointer-events: none;
+}
+
+.over-cell.pop-up-anchor {
+  translate: calc(var(--column) / (var(--board-size, var(--board-width)) - 1) * -100%) -50%;
 }
 
 .over-cell.burst {
