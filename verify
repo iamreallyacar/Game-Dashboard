@@ -1,0 +1,295 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import io
+import os
+import shutil
+import subprocess
+import sys
+import tokenize
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent
+EXCLUDED_DIRS = {
+    ".git",
+    "node_modules",
+    "dist",
+    "coverage",
+    ".playwright-data",
+    "test-results",
+    "playwright-report",
+    "data",
+    "DIAGRAMS",
+    "__pycache__",
+}
+
+JS_COMMENT_CHECKER = r"""
+import fs from 'node:fs';
+import path from 'node:path';
+import ts from 'typescript';
+
+const rootDir = process.argv[1];
+const files = JSON.parse(fs.readFileSync(0, 'utf8'));
+const violations = [];
+
+function lineOf(text, offset) {
+  let line = 1;
+  for (let i = 0; i < offset; i += 1) {
+    if (text.charCodeAt(i) === 10) {
+      line += 1;
+    }
+  }
+  return line;
+}
+
+function scanTsLike(relPath, fullText, segment, baseOffset) {
+  const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.Standard, segment);
+  while (true) {
+    const token = scanner.scan();
+    if (token === ts.SyntaxKind.EndOfFileToken) {
+      break;
+    }
+    if (
+      token === ts.SyntaxKind.SingleLineCommentTrivia ||
+      token === ts.SyntaxKind.MultiLineCommentTrivia
+    ) {
+      const start = baseOffset + scanner.getTokenStart();
+      if (start === 0 && scanner.getTokenText().startsWith('#!')) {
+        continue;
+      }
+      violations.push(`${relPath}:${lineOf(fullText, start)}: comment or suppression forbidden`);
+    }
+  }
+}
+
+function scanCss(relPath, fullText, segment, baseOffset) {
+  let i = 0;
+  let quote = null;
+  while (i < segment.length) {
+    const ch = segment[i];
+    if (quote !== null) {
+      if (ch === '\\') {
+        i += 2;
+        continue;
+      }
+      if (ch === quote) {
+        quote = null;
+      }
+      i += 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      i += 1;
+      continue;
+    }
+    if (ch === '/' && segment[i + 1] === '*') {
+      violations.push(`${relPath}:${lineOf(fullText, baseOffset + i)}: comment or suppression forbidden`);
+      const end = segment.indexOf('*/', i + 2);
+      i = end === -1 ? segment.length : end + 2;
+      continue;
+    }
+    i += 1;
+  }
+}
+
+function scanHtmlComments(relPath, fullText, segment, baseOffset) {
+  let idx = 0;
+  while (true) {
+    const found = segment.indexOf('<!--', idx);
+    if (found === -1) {
+      break;
+    }
+    violations.push(`${relPath}:${lineOf(fullText, baseOffset + found)}: comment or suppression forbidden`);
+    const end = segment.indexOf('-->', found + 4);
+    idx = end === -1 ? segment.length : end + 3;
+  }
+}
+
+function scanSvelte(relPath, text) {
+  const blockRe = /<(script|style)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+  let lastIndex = 0;
+  for (const match of text.matchAll(blockRe)) {
+    const matchStart = match.index ?? 0;
+    const matchEnd = matchStart + match[0].length;
+    scanHtmlComments(relPath, text, text.slice(lastIndex, matchStart), lastIndex);
+    const tag = match[1].toLowerCase();
+    const inner = match[2];
+    const innerOffset = matchStart + match[0].indexOf('>') + 1;
+    if (tag === 'script') {
+      scanTsLike(relPath, text, inner, innerOffset);
+    } else {
+      scanCss(relPath, text, inner, innerOffset);
+    }
+    lastIndex = matchEnd;
+  }
+  scanHtmlComments(relPath, text, text.slice(lastIndex), lastIndex);
+}
+
+for (const relPath of files) {
+  const fullPath = path.join(rootDir, relPath);
+  const text = fs.readFileSync(fullPath, 'utf8');
+  const ext = path.extname(relPath);
+  if (ext === '.ts' || ext === '.js' || ext === '.mjs' || ext === '.cjs') {
+    scanTsLike(relPath, text, text, 0);
+  } else if (ext === '.svelte') {
+    scanSvelte(relPath, text);
+  } else if (ext === '.css') {
+    scanCss(relPath, text, text, 0);
+  } else if (ext === '.html') {
+    scanHtmlComments(relPath, text, text, 0);
+  }
+}
+
+if (violations.length > 0) {
+  for (const violation of violations) {
+    console.log(violation);
+  }
+  process.exit(1);
+}
+"""
+
+
+def build_env() -> dict[str, str]:
+    env = os.environ.copy()
+    if shutil.which("node") and shutil.which("npm"):
+        return env
+    fnm_bin = Path.home() / ".local" / "share" / "fnm" / "aliases" / "default" / "bin"
+    if (fnm_bin / "node").exists():
+        env["PATH"] = f"{fnm_bin}{os.pathsep}{env.get('PATH', '')}"
+    return env
+
+
+def iter_project_code_files() -> list[Path]:
+    files: list[Path] = []
+    for dirpath, dirnames, filenames in os.walk(ROOT_DIR):
+        dirnames[:] = sorted(d for d in dirnames if d not in EXCLUDED_DIRS)
+        for filename in sorted(filenames):
+            path = Path(dirpath) / filename
+            if path.suffix in {
+                ".ts",
+                ".js",
+                ".mjs",
+                ".cjs",
+                ".svelte",
+                ".css",
+                ".html",
+                ".py",
+                ".sh",
+            } or path == ROOT_DIR / "verify":
+                files.append(path)
+    return files
+
+
+def check_python_no_comments(path: Path, text: str) -> list[str]:
+    violations: list[str] = []
+    reader = io.StringIO(text).readline
+    for tok in tokenize.generate_tokens(reader):
+        if tok.type == tokenize.COMMENT:
+            if tok.start == (1, 0) and tok.string.startswith("#!"):
+                continue
+            violations.append(
+                f"{path.relative_to(ROOT_DIR)}:{tok.start[0]}: comment or suppression forbidden"
+            )
+    return violations
+
+
+def check_shell_no_comments(path: Path, text: str) -> list[str]:
+    violations: list[str] = []
+    for line_no, raw_line in enumerate(text.splitlines(), start=1):
+        if line_no == 1 and raw_line.startswith("#!"):
+            continue
+        in_single = False
+        in_double = False
+        i = 0
+        while i < len(raw_line):
+            ch = raw_line[i]
+            if ch == "\\" and not in_single and i + 1 < len(raw_line):
+                i += 2
+                continue
+            if ch == "'" and not in_double:
+                in_single = not in_single
+            elif ch == '"' and not in_single:
+                in_double = not in_double
+            elif ch == "#" and not in_single and not in_double:
+                violations.append(
+                    f"{path.relative_to(ROOT_DIR)}:{line_no}: comment or suppression forbidden"
+                )
+                break
+            i += 1
+    return violations
+
+
+def check_no_comments(env: dict[str, str]) -> bool:
+    import json
+
+    violations: list[str] = []
+    js_files: list[str] = []
+    for path in iter_project_code_files():
+        if path.suffix == ".py" or path == ROOT_DIR / "verify":
+            violations.extend(check_python_no_comments(path, path.read_text(encoding="utf-8")))
+        elif path.suffix == ".sh":
+            violations.extend(check_shell_no_comments(path, path.read_text(encoding="utf-8")))
+        else:
+            js_files.append(path.relative_to(ROOT_DIR).as_posix())
+
+    if js_files:
+        result = subprocess.run(
+            ["node", "--input-type=module", "-e", JS_COMMENT_CHECKER, str(ROOT_DIR)],
+            cwd=ROOT_DIR,
+            env=env,
+            input=json.dumps(js_files),
+            capture_output=True,
+            text=True,
+        )
+        if result.stderr.strip():
+            print(result.stderr, file=sys.stderr)
+        if result.returncode != 0:
+            if result.stdout.strip():
+                violations.extend(result.stdout.strip().splitlines())
+            else:
+                violations.append("JS/TS comment scanner failed unexpectedly")
+
+    if violations:
+        print(f"Comment / suppression check failed ({len(violations)} violations):")
+        for violation in violations[:50]:
+            print(f"  {violation}")
+        if len(violations) > 50:
+            print(f"  ... and {len(violations) - 50} more")
+        return False
+    print("Comment / suppression check passed.")
+    return True
+
+
+def run_step(label: str, cmd: list[str], env: dict[str, str]) -> bool:
+    print(f"==> {label}")
+    result = subprocess.run(cmd, cwd=ROOT_DIR, env=env)
+    if result.returncode != 0:
+        print(f"Step failed: {label} (exit code {result.returncode})")
+        return False
+    return True
+
+
+def main() -> int:
+    env = build_env()
+    if not check_no_comments(env):
+        return 1
+
+    steps = [
+        ("Build workspaces", ["npm", "run", "build"]),
+        ("Typecheck", ["npm", "run", "typecheck"]),
+        ("Lint", ["npm", "run", "lint"]),
+        ("Format check", ["npm", "run", "format:check"]),
+        ("Vitest suite", ["npm", "run", "test"]),
+        ("Playwright acceptance suite", ["npm", "run", "test:acceptance"]),
+    ]
+    for label, cmd in steps:
+        if not run_step(label, cmd, env):
+            return 1
+
+    print("All verification checks passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
