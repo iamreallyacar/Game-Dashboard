@@ -62,7 +62,9 @@ Requires Node.js 24 or newer.
 - `npm install` installs everything.
 - `npm run build` builds every part, and `npm start` then starts the server. It reads settings from `.env` if that file exists. Open `http://<server address>:<PORT>` in a browser to play.
 - `npm run dev -w @local/web` starts the Vite dev server for the browser app, which reloads on every change. Start the game server with `npm start` first, since the dev server sends `/api` calls to it on `PORT`.
-- `npm run check` builds every part and runs type checks, lint, the format check, and the tests.
+- `./verify` runs the full verification gate: no-comments/suppressions check, release check, build, typecheck, lint, format check, Vitest, and Playwright acceptance tests.
+- `./generate_diagrams.py` regenerates `DIAGRAMS/architecture.md` from source.
+- `npm run check` builds every part and runs type checks, lint, the format check, and Vitest.
 - `npm run format` fixes code formatting.
 
 ### Tools
@@ -71,18 +73,16 @@ Requires Node.js 24 or newer.
 | --- | --- |
 | TypeScript | Strict type checking with the shared settings in `tsconfig.base.json` |
 | ESLint | Strict type-aware lint rules from `typescript-eslint` |
-| Prettier | Code formatting. Markdown files are skipped because they follow the documentation style guide in `AGENTS.md` |
+| Prettier | Code formatting |
 | TypeBox | The shared request and answer schemas. They check server requests and give route handlers their types, and the browser app uses them to check server answers |
 | Vite | Builds the browser app and runs its dev server, which sends `/api` calls to the server on `PORT` |
 | svelte-check | Type checks the Svelte components with the same strict settings |
 | Docker | Packages the server and the built browser app into one image, run with docker compose |
 
-The test tools are described in `TESTING.md`. The server and the browser app use the built `dist` folder of each package, not its source. After changing a package, run `npm run build` before type checking the apps, or just run `npm run check`.
+The server and the browser app use the built `dist` folder of each package, not its source. After changing a package, run `npm run build` before type checking the apps, or run `./verify`.
 
 ### Packaging
 
 The `Dockerfile` builds the image in two stages. The first installs every dependency and runs `npm run build`. The second keeps only the built `dist` folders and the dependencies needed at run time, and runs the server as the unprivileged `node` user (user id 1000). Inside the container the server always uses `HOST=0.0.0.0`, `PORT=3000`, and `DATA_DIR=/data`. A health check calls `/api/health`.
 
 `compose.yaml` maps the host `PORT` to port 3000, mounts the host `DATA_DIR` folder as `/data` so the database survives rebuilds, and passes the rest of `.env` to the server. The data folder must be writable by user id 1000. Before opening the database, the server checks that its data folder is writable and stops with an error naming the folder if it is not.
-
-The code is organised as described in `ARCHITECTURE.md`.
