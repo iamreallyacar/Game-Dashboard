@@ -87,4 +87,49 @@ describe('database/high-scores-store', () => {
       store.insertResult(result({ playerIds: [] }));
     }).toThrow(RangeError);
   });
+
+  it('database_high-scores-store_iterateTopResults_yields_score_order_and_skips_orphan_rows', () => {
+    const { database, store } = setUp();
+    store.insertResult(
+      result({ playerIds: ['Sam'], score: 50, finishedAt: '2026-01-01T00:00:00.000Z' }),
+    );
+    store.insertResult(
+      result({ playerIds: ['Ana'], score: 50, finishedAt: '2026-01-02T00:00:00.000Z' }),
+    );
+    store.insertResult(
+      result({
+        playerIds: ['Lee'],
+        score: 40,
+        category: 'hard',
+        detailsJson: JSON.stringify({ stage: 4, difficulty: 'hard' }),
+        finishedAt: '2026-01-03T00:00:00.000Z',
+      }),
+    );
+    store.insertResult(
+      result({ playerIds: ['Sam', 'Ana'], score: 60, finishedAt: '2026-01-04T00:00:00.000Z' }),
+    );
+    store.insertResult(
+      result({ playerIds: ['Lee'], score: 70, finishedAt: '2026-01-05T00:00:00.000Z' }),
+    );
+    database
+      .prepare(
+        'DELETE FROM high_score_players WHERE high_score_id = (SELECT high_score_id FROM high_scores WHERE score = 70)',
+      )
+      .run();
+
+    expect(
+      [...store.iterateTopResults('number-game', null)].map((entry) => [
+        entry.score,
+        entry.playerIds,
+      ]),
+    ).toEqual([
+      [60, ['Sam']],
+      [50, ['Sam']],
+      [50, ['Ana']],
+      [40, ['Lee']],
+    ]);
+    expect([...store.iterateTopResults('number-game', 'hard')].map((entry) => entry.score)).toEqual(
+      [40],
+    );
+  });
 });

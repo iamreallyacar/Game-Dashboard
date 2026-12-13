@@ -68,15 +68,14 @@ export class HighScoresStore {
     category: string | null,
     limit = Number.MAX_SAFE_INTEGER,
   ): StoredGameResult[] {
-    const rows = this.database
-      .prepare(
-        `SELECT * FROM high_scores
-         WHERE game_id = ? AND (? IS NULL OR category = ?)
-         ORDER BY score DESC, finished_at ASC, high_score_id ASC
-         LIMIT ?`,
-      )
-      .all(gameId, category, category, limit);
-    return this.attachPlayers(rows);
+    const results: StoredGameResult[] = [];
+    for (const result of this.iterateTopResults(gameId, category)) {
+      if (results.length >= limit) {
+        break;
+      }
+      results.push(result);
+    }
+    return results;
   }
 
   *iterateTopResults(gameId: string, category: string | null): IterableIterator<StoredGameResult> {
@@ -113,41 +112,5 @@ export class HighScoresStore {
       )
       .all(gameId, playerId);
     return rows.map((row) => toGameResult(row, [readTextColumn(row, 'player_id')]));
-  }
-
-  listPersonalBests(gameId: string, playerId: string): StoredGameResult[] {
-    const rows = this.database
-      .prepare(
-        `SELECT * FROM (
-           SELECT high_scores.*, ROW_NUMBER() OVER (
-             PARTITION BY category ORDER BY score DESC, finished_at ASC, high_score_id ASC
-           ) AS rank_in_category
-           FROM high_scores
-           WHERE game_id = ?
-             AND high_score_id IN (
-               SELECT high_score_id FROM high_score_players WHERE player_id = ?
-             )
-         )
-         WHERE rank_in_category = 1
-         ORDER BY category`,
-      )
-      .all(gameId, playerId);
-    return this.attachPlayers(rows);
-  }
-
-  private attachPlayers(rows: Record<string, SQLOutputValue>[]): StoredGameResult[] {
-    const selectPlayers = this.database.prepare(
-      'SELECT player_id FROM high_score_players WHERE high_score_id = ? ORDER BY position',
-    );
-    const results: StoredGameResult[] = [];
-    for (const row of rows) {
-      const playerIds = selectPlayers
-        .all(readIntegerColumn(row, 'high_score_id'))
-        .map((playerRow) => readTextColumn(playerRow, 'player_id'));
-      if (playerIds.length > 0) {
-        results.push(toGameResult(row, playerIds));
-      }
-    }
-    return results;
   }
 }
