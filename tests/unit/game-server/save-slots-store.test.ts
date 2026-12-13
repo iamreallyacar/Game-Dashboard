@@ -13,7 +13,7 @@ import {
   NUMBER_SAVE_ID,
   OLD_PLAYED_AT,
   numberGameState,
-} from '../../helpers/m2.js';
+} from '../../helpers/game-fixtures.js';
 
 function setUp() {
   const database = openInMemoryDatabase();

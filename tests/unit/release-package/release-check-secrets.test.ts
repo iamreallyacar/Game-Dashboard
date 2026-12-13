@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
+  checkContainerRelease,
+  checkDirectInstallRelease,
   checkExampleSettings,
+  checkLicence,
   findTrackedSecretProblems,
   type TrackedFile,
 } from '../../../scripts/release-check.js';
+import { readShipped } from '../../helpers/server.js';
+
+function withCrlf(text: string): string {
+  return text.replaceAll('\n', '\r\n');
+}
 
 const VALID_EXAMPLE_SETTINGS = [
   '# Copy this file to .env and change values as needed.',
@@ -137,5 +145,64 @@ describe('release-check tracked secrets (SYS-40)', () => {
 
   it('release-check_returns_an_empty_list_for_no_tracked_files', () => {
     expect(findTrackedSecretProblems([])).toEqual([]);
+  });
+
+  it('release-check_reports_the_path_of_a_tracked_env_and_also_scans_its_contents_for_secrets', () => {
+    const nonSecretEnv = [
+      'HOST=0.0.0.0',
+      'PORT=3000',
+      'DATA_DIR=./data',
+      'SAVE_SLOTS_PER_GAME=10',
+    ].join('\n');
+    const pathOnly = findTrackedSecretProblems([{ path: '.env', content: nonSecretEnv }]);
+    expect(pathOnly).toHaveLength(1);
+    expect(pathOnly[0]).toContain('.env');
+
+    const withAssignment = findTrackedSecretProblems([
+      { path: '.env', content: `${nonSecretEnv}\nPASSWORD=real-password-value` },
+    ]);
+    expect(withAssignment).toHaveLength(2);
+    for (const problem of withAssignment) {
+      expect(problem).toContain('.env');
+    }
+    expect(withAssignment.join('\n')).toContain('PASSWORD');
+
+    const privateKeyBlock = [
+      ['-----BEGIN', 'RSA', 'PRIVATE', 'KEY-----'].join(' '),
+      'abc',
+      ['-----END', 'RSA', 'PRIVATE', 'KEY-----'].join(' '),
+    ].join('\n');
+    const withPrivateKey = findTrackedSecretProblems([
+      { path: '.env', content: `${nonSecretEnv}\n${privateKeyBlock}` },
+    ]);
+    expect(withPrivateKey).toHaveLength(2);
+    for (const problem of withPrivateKey) {
+      expect(problem).toContain('.env');
+    }
+  });
+
+  it('release-check_accepts_crlf_release_text_and_still_finds_a_secret_like_assignment_in_a_crlf_tracked_file', () => {
+    expect(
+      checkContainerRelease(
+        withCrlf(readShipped('Dockerfile')),
+        withCrlf(readShipped('compose.yaml')),
+        withCrlf(readShipped('GUIDE.md')),
+      ),
+    ).toEqual([]);
+    expect(
+      checkDirectInstallRelease(
+        withCrlf(readShipped('package.json')),
+        withCrlf(readShipped('GUIDE.md')),
+      ),
+    ).toEqual([]);
+    expect(checkLicence(withCrlf(readShipped('LICENSE')))).toEqual([]);
+    expect(checkExampleSettings(withCrlf(readShipped('.env.example')))).toEqual([]);
+
+    const crlfSecret = findTrackedSecretProblems([
+      { path: 'config/settings.ts', content: 'PASSWORD=real-password-value\r\n' },
+    ]);
+    expect(crlfSecret).toHaveLength(1);
+    expect(crlfSecret[0]).toContain('config/settings.ts');
+    expect(crlfSecret[0]).toContain('PASSWORD');
   });
 });

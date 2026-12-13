@@ -8,7 +8,7 @@
     type Digit,
   } from '@local/number-game';
   import { BOARD_GRID_LINE_PX } from '../../components/board-grid-line.js';
-  import type { MatchEffect } from './match-effect.js';
+  import type { MatchEffect } from './number-game-ui.js';
   import NumberGameMatchEffect from './NumberGameMatchEffect.svelte';
 
   interface Props {

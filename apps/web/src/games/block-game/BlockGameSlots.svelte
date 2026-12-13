@@ -2,8 +2,8 @@
   import { getShape, type ShapeId, type ShapeSlots } from '@local/block-game';
   import { onDestroy } from 'svelte';
   import BlockGameShape from './BlockGameShape.svelte';
-  import { describeShape } from './describe-shape.js';
-  import { isPastTapWobble } from './tap-wobble.js';
+  import { describeShape } from './block-game-ui.js';
+  import { isPastTapWobble } from './drop-target.js';
   import type { ScreenPoint } from './drop-target.js';
 
   interface Props {
@@ -252,34 +252,34 @@
     cursor: default;
   }
 
-  .slot-button.no-fit {
+  .slot.no-fit {
     border-style: dashed;
   }
 
-  .slot-button.no-fit .slot-shape {
+  .slot.no-fit .slot-shape {
     opacity: 0.35;
     filter: grayscale(0.6);
   }
 
-  .slot-button.dragged .slot-shape {
+  .slot.dragged .slot-shape {
     visibility: hidden;
   }
 
-  .slot-button.returned {
+  .slot.returned {
     animation: shake 0.4s ease-in-out;
     border-color: var(--color-error);
   }
 
-  .slot-button.selected {
+  .slot.selected {
     outline: 3px solid var(--color-hint-border);
     outline-offset: -3px;
   }
 
-  .slot-button.static-error {
+  .slot.static-error {
     border: 2px solid var(--color-error);
   }
 
-  .slot-button.returned.static-error {
+  .slot.returned.static-error {
     animation: none;
   }
 
@@ -297,7 +297,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .slot-button.returned {
+    .slot.returned {
       animation: none;
     }
   }

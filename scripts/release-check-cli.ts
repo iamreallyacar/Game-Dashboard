@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
@@ -28,10 +28,12 @@ function readTrackedFiles(rootDirectory: string): readonly TrackedFile[] {
   })
     .split('\0')
     .filter((path) => path.length > 0);
-  return paths.map((path) => ({
-    path,
-    content: readFileSync(join(rootDirectory, path), 'utf8'),
-  }));
+  return paths
+    .filter((path) => existsSync(join(rootDirectory, path)))
+    .map((path) => ({
+      path,
+      content: readFileSync(join(rootDirectory, path), 'utf8'),
+    }));
 }
 
 function collectReleaseProblems(rootDirectory: string): readonly string[] {

@@ -1,7 +1,15 @@
-import { DIFFICULTY_IDS, NUMBER_GAME_ID } from '@local/number-game';
-import type { BrowserGame } from '../browser-game.js';
+import { DIFFICULTY_IDS, NUMBER_GAME_ID, parseSummaryDetails } from '@local/number-game';
+import type { SummaryDetails } from '@local/game-server-api';
+import type { BrowserGame, DetailField } from '../browser-game.js';
 import { DIFFICULTY_LABELS } from '../difficulty-labels.js';
-import { describeNumberGameDetails } from './describe-number-game-details.js';
+
+export function describeNumberGameDetails(details: SummaryDetails): readonly DetailField[] {
+  const { stage, difficulty } = parseSummaryDetails(details);
+  return [
+    { label: 'Stage', value: String(stage) },
+    { label: 'Difficulty', value: DIFFICULTY_LABELS[difficulty] },
+  ];
+}
 
 export const numberGameBrowserModule: BrowserGame = {
   id: NUMBER_GAME_ID,

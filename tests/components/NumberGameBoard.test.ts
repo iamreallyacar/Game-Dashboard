@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Cell, CellPair } from '@local/number-game';
 import NumberGameBoard from '../../apps/web/src/games/number-game/NumberGameBoard.svelte';
-import type { MatchEffect } from '../../apps/web/src/games/number-game/match-effect.js';
+import type { MatchEffect } from '../../apps/web/src/games/number-game/number-game-ui.js';
 
 const CELLS = [3, null, 7, 1, null, null, null, null, null, null] as readonly Cell[];
 

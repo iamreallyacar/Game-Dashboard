@@ -1,19 +1,19 @@
-import { chmodSync, existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { chmodSync, existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { afterEach, describe, expect, it } from 'vitest';
 import { MIGRATIONS, runMigrations } from '../../../apps/server/src/database/migrations.js';
-import { PlayersStore } from '../../../apps/server/src/database/players-store.js';
 import {
   openDatabase,
   openInMemoryDatabase,
 } from '../../../apps/server/src/database/open-database.js';
-import { afterEach, describe, expect, it } from 'vitest';
+import { PlayersStore } from '../../../apps/server/src/database/players-store.js';
+import { makeTempFolder as createTempFolder } from '../../helpers/server.js';
 
 const createdFolders: string[] = [];
 
 function makeTempFolder(): string {
-  const folder = mkdtempSync(join(tmpdir(), 'game-dashboard-open-database-'));
+  const folder = createTempFolder('game-dashboard-open-database-');
   createdFolders.push(folder);
   return folder;
 }

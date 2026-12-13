@@ -12,8 +12,7 @@ import {
   type BlockGameMove,
 } from '@local/block-game';
 import { Type, type Static } from 'typebox';
-import { expectSameType } from './expect-same-type.js';
-import { defineServerGame } from './game-registry.js';
+import { defineServerGame, expectSameType } from './game-registry.js';
 
 const newGameOptionsSchema = Type.Object({}, { additionalProperties: false });
 

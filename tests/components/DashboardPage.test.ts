@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createBrowserGameRegistry } from '../../apps/web/src/games/create-browser-game-registry.js';
+import { createBrowserGameRegistry } from '../../apps/web/src/games/browser-game.js';
 import DashboardPage from '../../apps/web/src/pages/DashboardPage.svelte';
 
 afterEach(cleanup);

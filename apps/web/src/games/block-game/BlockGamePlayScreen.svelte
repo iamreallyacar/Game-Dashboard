@@ -29,7 +29,7 @@
   import BlockGameSlots from './BlockGameSlots.svelte';
   import { BOARD_GRID_LINE_PX } from '../../components/board-grid-line.js';
   import { POP_UP_LONGEST_MS } from '../../components/pop-up-timing.js';
-  import type { ClearEffect } from './clear-effect.js';
+  import { PLACEMENT_REFUSAL_MESSAGES, type ClearEffect } from './block-game-ui.js';
   import {
     chooseSlot,
     describeDestination,
@@ -41,14 +41,13 @@
     cellPitchOf,
     findDropTarget,
     grabOffsetFor,
+    isPastTapWobble,
     type BoardMetrics,
     type DropTarget,
     type ScreenPoint,
   } from './drop-target.js';
   import { buildPlacementPreview, type PlacementPreview } from './placement-preview.js';
-  import { PLACEMENT_REFUSAL_MESSAGES } from './placement-refusal-messages.js';
   import { createTimedList, createTimedValue, FEEDBACK_SHOW_MS } from '../timed-state.svelte.js';
-  import { isPastTapWobble } from './tap-wobble.js';
 
   const RETURNED_SLOT_SHOW_MS = 400;
   const CLEAR_EFFECT_SHOW_MS = POP_UP_LONGEST_MS;

@@ -23,12 +23,14 @@
   import type { DetailField, PlayScreenProps } from '../browser-game.js';
   import { DIFFICULTY_LABELS } from '../difficulty-labels.js';
   import { POP_UP_LONGEST_MS } from '../../components/pop-up-timing.js';
-  import type { MatchEffect } from './match-effect.js';
-  import { MATCH_REFUSAL_MESSAGES } from './match-refusal-messages.js';
+  import {
+    MATCH_REFUSAL_MESSAGES,
+    remainingActionSuggestion,
+    type MatchEffect,
+  } from './number-game-ui.js';
   import NumberGameActionBar from './NumberGameActionBar.svelte';
   import NumberGameBoard from './NumberGameBoard.svelte';
   import { NUMBER_GAME_PRELOADED_SOUNDS, NUMBER_GAME_SOUNDS } from './number-game-sounds.js';
-  import { remainingActionSuggestion } from './remaining-action-suggestion.js';
   import { tapCell } from './tap-cell.js';
   import { createTimedList, createTimedValue, FEEDBACK_SHOW_MS } from '../timed-state.svelte.js';
 

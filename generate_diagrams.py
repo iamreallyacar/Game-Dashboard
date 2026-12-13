@@ -11,7 +11,6 @@ OUTPUT_DIR = ROOT_DIR / "DIAGRAMS"
 OUTPUT_FILE = OUTPUT_DIR / "architecture.md"
 EXCLUDED_DIRS = {"node_modules", "dist", "coverage", ".git"}
 
-IMPORT_RE = re.compile(r"""(?:from|import)\s+['"]([^'"]+)['"]""")
 ROUTE_RE = re.compile(r"""\.(get|post|put|patch|delete)\(\s*['"]([^'"]+)['"]""")
 
 
@@ -30,7 +29,13 @@ def count_prod_files(directory: Path) -> tuple[int, int]:
             path = Path(dirpath) / filename
             if path.suffix not in {".ts", ".svelte", ".js", ".css"}:
                 continue
-            if ".test." in filename or ".spec." in filename or "test-support" in path.parts:
+            if (
+                ".test." in filename
+                or ".spec." in filename
+                or "test-support" in path.parts
+                or path.stem == "test-support"
+                or filename == "counter-test-game.ts"
+            ):
                 continue
             files += 1
             lines += len(path.read_text(encoding="utf-8", errors="ignore").splitlines())

@@ -9,10 +9,9 @@
   } from '@local/block-game';
   import { BOARD_GRID_LINE_PX } from '../../components/board-grid-line.js';
   import type { BoardPosition } from '../board-position.js';
-  import { BLOCK_COLOURS } from './block-colours.js';
+  import { BLOCK_COLOURS, type ClearEffect } from './block-game-ui.js';
   import { describeDestination } from './block-game-selection.js';
   import BlockGameClearEffect from './BlockGameClearEffect.svelte';
-  import type { ClearEffect } from './clear-effect.js';
   import type { PlacementPreview } from './placement-preview.js';
 
   interface Props {

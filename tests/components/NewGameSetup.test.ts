@@ -1,20 +1,9 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError } from '../../apps/web/src/api/api-request.js';
-import { createPlayer, listPlayerIds, startGame } from '../../apps/web/src/api/game-server-api.js';
 import NewGameSetup from '../../apps/web/src/components/NewGameSetup.svelte';
 import NumberGameOptionsForm from '../../apps/web/src/games/number-game/NumberGameOptionsForm.svelte';
 import { numberGameBrowserModule } from '../../apps/web/src/games/number-game/number-game-module.js';
-
-vi.mock('../../apps/web/src/api/game-server-api.js', () => ({
-  createPlayer: vi.fn(),
-  listPlayerIds: vi.fn(),
-  startGame: vi.fn(),
-}));
-
-const createPlayerMock = vi.mocked(createPlayer);
-const listPlayerIdsMock = vi.mocked(listPlayerIds);
-const startGameMock = vi.mocked(startGame);
+import { apiErrorResponse, jsonResponse, stubFetch, type FetchStub } from './boundary-stubs.js';
 
 const OPENED_SAVE = {
   saveId: '323e4567-e89b-12d3-a456-426614174000',
@@ -25,16 +14,30 @@ const OPENED_SAVE = {
   state: {},
 };
 
+let startGameResponse: () => Response;
+let fetchStub: FetchStub;
+
 beforeEach(() => {
-  createPlayerMock.mockReset();
-  listPlayerIdsMock.mockReset();
-  startGameMock.mockReset();
-  listPlayerIdsMock.mockResolvedValue(['Sam']);
-  createPlayerMock.mockImplementation((playerId: string) => Promise.resolve(playerId));
-  startGameMock.mockResolvedValue(OPENED_SAVE);
+  startGameResponse = () => jsonResponse(OPENED_SAVE, 201);
+  fetchStub = stubFetch((request) => {
+    if (request.method === 'GET' && request.pathname === '/api/players') {
+      return jsonResponse({ playerIds: ['Sam'] });
+    }
+    if (request.method === 'POST' && request.pathname === '/api/players') {
+      const { playerId } = request.body as { readonly playerId: string };
+      return jsonResponse({ playerId }, 201);
+    }
+    if (request.method === 'POST' && request.pathname === '/api/games/number-game/slots/2') {
+      return startGameResponse();
+    }
+    throw new Error(`Unexpected request: ${request.method} ${request.url}`);
+  });
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 async function pickSam(): Promise<void> {
   await fireEvent.click(await screen.findByRole('button', { name: 'Sam' }));
@@ -73,19 +76,22 @@ describe('components/NewGameSetup.svelte', () => {
     await fireEvent.click(screen.getByRole('radio', { name: /Easy/ }));
     await fireEvent.click(screen.getByRole('button', { name: 'Start game' }));
 
-    expect(startGameMock).toHaveBeenCalledWith({
-      gameId: 'number-game',
-      slotNumber: 2,
+    await waitFor(() => {
+      expect(onStarted).toHaveBeenCalledWith(OPENED_SAVE.saveId);
+    });
+    const startRequest = fetchStub.requests.find(
+      (request) =>
+        request.method === 'POST' && request.pathname === '/api/games/number-game/slots/2',
+    );
+    expect(startRequest?.body).toEqual({
       playerId: 'Sam',
       options: { difficulty: 'easy' },
     });
-    expect(onStarted).toHaveBeenCalledWith(OPENED_SAVE.saveId);
+    expect(startRequest?.headers['x-device-id']).toMatch(/^[0-9a-f]{32}$/);
   });
 
   it('components_NewGameSetup_keeps_the_options_step_on_a_slot_in_use_error', async () => {
-    startGameMock.mockRejectedValueOnce(
-      new ApiError(409, 'slot-in-use', 'Slot 2 is already in use', null),
-    );
+    startGameResponse = () => apiErrorResponse(409, 'slot-in-use', 'Slot 2 is already in use');
     const onStarted = vi.fn();
     const onCancel = vi.fn();
     render(NewGameSetup, {

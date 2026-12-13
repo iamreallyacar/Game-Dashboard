@@ -370,4 +370,16 @@ describe('audio/sound-player', () => {
       spokenWords: '發',
     });
   });
+
+  it('does not re-fetch clips that have already been decoded when preload is called again', async () => {
+    const { soundPlayer, fetchClipBytes } = setUp();
+    const sound = clipSound('/shared-cheer.mp3');
+    soundPlayer.play(sound);
+    await letPromisesSettle();
+    expect(fetchClipBytes).toHaveBeenCalledTimes(1);
+
+    soundPlayer.preload([sound]);
+    await letPromisesSettle();
+    expect(fetchClipBytes).toHaveBeenCalledTimes(1);
+  });
 });

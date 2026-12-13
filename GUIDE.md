@@ -62,7 +62,7 @@ Requires Node.js 24 or newer.
 - `npm install` installs everything.
 - `npm run build` builds every part, and `npm start` then starts the server. It reads settings from `.env` if that file exists. Open `http://<server address>:<PORT>` in a browser to play.
 - `npm run dev -w @local/web` starts the Vite dev server for the browser app, which reloads on every change. Start the game server with `npm start` first, since the dev server sends `/api` calls to it on `PORT`.
-- `./verify` runs the full verification gate: no-comments/suppressions check, release check, build, typecheck, lint, format check, Vitest, and Playwright acceptance tests.
+- `./verify` runs the full verification gate: no-comments/suppressions check, build, typecheck, lint, format check, Vitest (including release checks), and Playwright acceptance tests.
 - `./generate_diagrams.py` regenerates `DIAGRAMS/architecture.md` from source.
 - `npm run check` builds every part and runs type checks, lint, the format check, and Vitest.
 - `npm run format` fixes code formatting.

@@ -1,16 +1,19 @@
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ConfigError } from '../../../apps/server/src/config.js';
 import { startGameServer } from '../../../apps/server/src/start-game-server.js';
-import { makeWebAppDir, reservePort } from '../../helpers/server.js';
+import {
+  makeTempFolder as createTempFolder,
+  makeWebAppDir,
+  reservePort,
+} from '../../helpers/server.js';
 
 const tempFolders: string[] = [];
 
 function makeTempFolder(): string {
-  const folder = mkdtempSync(join(tmpdir(), 'game-dashboard-start-server-'));
+  const folder = createTempFolder('game-dashboard-start-server-');
   tempFolders.push(folder);
   return folder;
 }

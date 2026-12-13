@@ -1,8 +1,27 @@
 import { cleanup, render, screen } from '@testing-library/svelte';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import PointsPopUp from '../../apps/web/src/components/PointsPopUp.svelte';
 
-afterEach(cleanup);
+function installReducedMotion(): void {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => ({
+      matches: true,
+      media: '(prefers-reduced-motion: reduce)',
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => true,
+    })),
+  );
+}
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe('components/PointsPopUp.svelte', () => {
   it('PointsPopUp_shows_the_points_and_cheer_words_and_hides_both_from_assistive_technology', () => {
@@ -23,5 +42,61 @@ describe('components/PointsPopUp.svelte', () => {
     });
     expect(screen.getByText('+60', { exact: true })).toBeTruthy();
     expect(screen.queryByText('發', { exact: true })).toBeNull();
+  });
+
+  it('PointsPopUp_shows_the_clear_bonus_beside_the_points_only_when_it_is_above_zero', () => {
+    render(PointsPopUp, {
+      props: {
+        pointsEarned: 10,
+        cheerWords: '發',
+        clearBonus: 600,
+        textCellShare: 0.5,
+        riseCells: 1.5,
+      },
+    });
+    expect(screen.getByText('+10', { exact: true })).toBeTruthy();
+    expect(screen.getByText('發', { exact: true })).toBeTruthy();
+    expect(screen.getByText(/Clear bonus \+600/)).toBeTruthy();
+  });
+
+  it('PointsPopUp_shows_no_clear_bonus_text_for_a_zero_or_missing_bonus', () => {
+    render(PointsPopUp, {
+      props: {
+        pointsEarned: 60,
+        cheerWords: null,
+        clearBonus: 0,
+        textCellShare: 0.5,
+        riseCells: 1.5,
+      },
+    });
+    expect(screen.queryByText(/Clear bonus/)).toBeNull();
+    cleanup();
+
+    render(PointsPopUp, {
+      props: { pointsEarned: 60, cheerWords: null, textCellShare: 0.5, riseCells: 1.5 },
+    });
+    expect(screen.queryByText(/Clear bonus/)).toBeNull();
+  });
+
+  it('PointsPopUp_keeps_the_points_clear_bonus_and_cheer_words_visible_under_reduced_motion', () => {
+    installReducedMotion();
+    render(PointsPopUp, {
+      props: {
+        pointsEarned: 10,
+        cheerWords: '發',
+        clearBonus: 600,
+        textCellShare: 0.5,
+        riseCells: 1.5,
+      },
+    });
+    const points = screen.getByText('+10', { exact: true });
+    const words = screen.getByText('發', { exact: true });
+    const bonus = screen.getByText(/Clear bonus \+600/);
+    for (const element of [points, words, bonus]) {
+      expect(element).toBeTruthy();
+      expect(element.getAttribute('aria-hidden')).toBeNull();
+    }
+    expect(points.parentElement?.getAttribute('aria-hidden')).toBe('true');
+    expect(points.parentElement?.getAttribute('style')).toContain('--cheer-duration: 2000ms');
   });
 });

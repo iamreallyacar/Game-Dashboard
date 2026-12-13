@@ -1,11 +1,12 @@
-import { spawn, type ChildProcess } from 'node:child_process';
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { DatabaseSync } from 'node:sqlite';
+import type { TrackedFile } from '../../scripts/release-check.js';
 import { buildApp } from '../../apps/server/src/app.js';
 import { openInMemoryDatabase } from '../../apps/server/src/database/open-database.js';
 import { createGameRegistry } from '../../apps/server/src/games/create-game-registry.js';
@@ -59,6 +60,27 @@ export async function startHttpServer(options: InMemoryServerOptions = {}): Prom
     throw new Error('The test server did not report a TCP port');
   }
   return { ...server, baseUrl: `http://127.0.0.1:${String(address.port)}` };
+}
+
+export function makeTempFolder(prefix = 'game-dashboard-test-'): string {
+  return mkdtempSync(join(tmpdir(), prefix));
+}
+
+export function readShipped(fileName: string): string {
+  return readFileSync(join(REPO_ROOT, fileName), 'utf8');
+}
+
+export function trackedFiles(): readonly TrackedFile[] {
+  const paths = execFileSync('git', ['ls-files', '-z'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+  })
+    .split('\0')
+    .filter((path) => path.length > 0 && existsSync(join(REPO_ROOT, path)));
+  return paths.map((path) => ({
+    path,
+    content: readFileSync(join(REPO_ROOT, path), 'utf8'),
+  }));
 }
 
 export function makeWebAppDir(): string {
@@ -163,7 +185,7 @@ export async function runBuiltServerUntilExit(
   return { exitCode: code, output };
 }
 
-async function waitForHealth(
+export async function waitForHealth(
   baseUrl: string,
   child: ChildProcess,
   timeoutMs: number,

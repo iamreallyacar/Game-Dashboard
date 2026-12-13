@@ -8,7 +8,7 @@ import {
 import type { HighScoresStore, StoredGameResult } from '../database/high-scores-store.js';
 import type { PlayersStore } from '../database/players-store.js';
 import type { GameRegistry, RegisteredGame } from '../games/game-registry.js';
-import { BrokenStoredValueError } from '../games/read-stored-json.js';
+import { BrokenStoredValueError } from '../games/stored-format.js';
 import { HttpError } from '../http-error.js';
 import { gameParamsSchema } from '../request-schemas.js';
 import type { TypedFastify } from '../typed-fastify.js';

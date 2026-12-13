@@ -1,35 +1,14 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError } from '../../apps/web/src/api/api-request.js';
-import {
-  createPlayer,
-  deleteSave,
-  listHighScores,
-  listPersonalBests,
-  listPlayerIds,
-  listSlots,
-  startGame,
-} from '../../apps/web/src/api/game-server-api.js';
 import { numberGameBrowserModule } from '../../apps/web/src/games/number-game/number-game-module.js';
 import GamePage from '../../apps/web/src/pages/GamePage.svelte';
-
-vi.mock('../../apps/web/src/api/game-server-api.js', () => ({
-  createPlayer: vi.fn(),
-  deleteSave: vi.fn(),
-  listHighScores: vi.fn(),
-  listPersonalBests: vi.fn(),
-  listPlayerIds: vi.fn(),
-  listSlots: vi.fn(),
-  startGame: vi.fn(),
-}));
-
-const createPlayerMock = vi.mocked(createPlayer);
-const deleteSaveMock = vi.mocked(deleteSave);
-const listHighScoresMock = vi.mocked(listHighScores);
-const listPersonalBestsMock = vi.mocked(listPersonalBests);
-const listPlayerIdsMock = vi.mocked(listPlayerIds);
-const listSlotsMock = vi.mocked(listSlots);
-const startGameMock = vi.mocked(startGame);
+import {
+  apiErrorResponse,
+  emptyResponse,
+  jsonResponse,
+  stubFetch,
+  type FetchStub,
+} from './boundary-stubs.js';
 
 const READABLE_SAVE = {
   slotNumber: 1,
@@ -50,24 +29,49 @@ const NEW_SAVE = {
   state: {},
 };
 
+let startGameResponse: () => Response;
+let fetchStub: FetchStub;
+
 beforeEach(() => {
   window.history.replaceState(null, '', '/games/number-game');
-  createPlayerMock.mockReset();
-  deleteSaveMock.mockReset();
-  listHighScoresMock.mockReset();
-  listPersonalBestsMock.mockReset();
-  listPlayerIdsMock.mockReset();
-  listSlotsMock.mockReset();
-  startGameMock.mockReset();
-  createPlayerMock.mockImplementation((playerId: string) => Promise.resolve(playerId));
-  listHighScoresMock.mockResolvedValue([]);
-  listPersonalBestsMock.mockResolvedValue([]);
-  listPlayerIdsMock.mockResolvedValue(['Sam']);
-  listSlotsMock.mockResolvedValue([READABLE_SAVE, { slotNumber: 2, save: null }]);
-  startGameMock.mockResolvedValue(NEW_SAVE);
+  startGameResponse = () => jsonResponse(NEW_SAVE, 201);
+  fetchStub = stubFetch((request) => {
+    if (request.method === 'GET' && request.pathname === '/api/players') {
+      return jsonResponse({ playerIds: ['Sam'] });
+    }
+    if (request.method === 'POST' && request.pathname === '/api/players') {
+      const { playerId } = request.body as { readonly playerId: string };
+      return jsonResponse({ playerId }, 201);
+    }
+    if (request.method === 'GET' && request.pathname === '/api/games/number-game/slots') {
+      return jsonResponse({ slots: [READABLE_SAVE, { slotNumber: 2, save: null }] });
+    }
+    if (request.method === 'POST' && request.pathname === '/api/games/number-game/slots/2') {
+      return startGameResponse();
+    }
+    if (
+      request.method === 'DELETE' &&
+      request.pathname.startsWith('/api/games/number-game/slots/')
+    ) {
+      return emptyResponse();
+    }
+    if (request.method === 'GET' && request.pathname === '/api/games/number-game/high-scores') {
+      return jsonResponse({ highScores: [] });
+    }
+    if (
+      request.method === 'GET' &&
+      request.pathname.startsWith('/api/games/number-game/personal-bests/')
+    ) {
+      return jsonResponse({ personalBests: [] });
+    }
+    throw new Error(`Unexpected request: ${request.method} ${request.url}`);
+  });
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe('pages/GamePage.svelte M2', () => {
   it('pages_GamePage_renders_the_title_description_leaderboard_and_slot_list', async () => {
@@ -93,24 +97,27 @@ describe('pages/GamePage.svelte M2', () => {
     render(GamePage, { props: { game: numberGameBrowserModule } });
     await fireEvent.click(await screen.findByRole('button', { name: 'New Game' }));
     expect(await screen.findByRole('heading', { name: 'Pick your player ID' })).toBeTruthy();
-    await fireEvent.click(screen.getByRole('button', { name: 'Sam' }));
+    await fireEvent.click(await screen.findByRole('button', { name: 'Sam' }));
     await fireEvent.click(await screen.findByRole('radio', { name: /Easy/ }));
     await fireEvent.click(screen.getByRole('button', { name: 'Start game' }));
-    expect(startGameMock).toHaveBeenCalledWith({
-      gameId: 'number-game',
-      slotNumber: 2,
+    await waitFor(() => {
+      expect(window.location.pathname).toBe(
+        '/games/number-game/slots/2/saves/323e4567-e89b-12d3-a456-426614174000',
+      );
+    });
+    const startRequest = fetchStub.requests.find(
+      (request) =>
+        request.method === 'POST' && request.pathname === '/api/games/number-game/slots/2',
+    );
+    expect(startRequest?.body).toEqual({
       playerId: 'Sam',
       options: { difficulty: 'easy' },
     });
-    expect(window.location.pathname).toBe(
-      '/games/number-game/slots/2/saves/323e4567-e89b-12d3-a456-426614174000',
-    );
+    expect(startRequest?.headers['x-device-id']).toMatch(/^[0-9a-f]{32}$/);
   });
 
   it('pages_GamePage_keeps_the_setup_open_with_the_server_message_when_a_slot_is_taken', async () => {
-    startGameMock.mockRejectedValueOnce(
-      new ApiError(409, 'slot-in-use', 'Slot 2 is already in use', null),
-    );
+    startGameResponse = () => apiErrorResponse(409, 'slot-in-use', 'Slot 2 is already in use');
     render(GamePage, { props: { game: numberGameBrowserModule } });
     await fireEvent.click(await screen.findByRole('button', { name: 'New Game' }));
     await fireEvent.click(await screen.findByRole('button', { name: 'Sam' }));

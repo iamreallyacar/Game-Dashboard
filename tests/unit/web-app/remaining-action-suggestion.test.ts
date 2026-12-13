@@ -1,6 +1,6 @@
 import type { GameState } from '@local/number-game';
 import { describe, expect, it } from 'vitest';
-import { remainingActionSuggestion } from '../../../apps/web/src/games/number-game/remaining-action-suggestion.js';
+import { remainingActionSuggestion } from '../../../apps/web/src/games/number-game/number-game-ui.js';
 import { cellsFromRows, makeTestState } from '../../../packages/number-game/src/test-support.js';
 
 const NO_PAIR_ROWS = ['1212121212', '3434343434'];

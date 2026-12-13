@@ -15,7 +15,7 @@ See [REQUIREMENTS.md](REQUIREMENTS.md) for observable user flows and acceptance 
 ## Running and Verifying
 
 - **Run:** `npm run build && npm start` (or `docker compose up -d --build` — see [GUIDE.md](GUIDE.md)).
-- **Verify:** `./verify` (runs no-comments/suppressions check, release check, build, typecheck, lint, format check, Vitest, and Playwright acceptance tests).
+- **Verify:** `./verify` (runs no-comments/suppressions check, build, typecheck, lint, format check, Vitest — including release checks — and Playwright acceptance tests).
 - **Diagrams:** `./generate_diagrams.py` (regenerates `DIAGRAMS/architecture.md` from source).
 
 ## Non-Goals

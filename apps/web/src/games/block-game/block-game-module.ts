@@ -1,6 +1,11 @@
-import { BLOCK_GAME_CATEGORY, BLOCK_GAME_ID } from '@local/block-game';
-import type { BrowserGame } from '../browser-game.js';
-import { describeBlockGameDetails } from './describe-block-game-details.js';
+import { BLOCK_GAME_CATEGORY, BLOCK_GAME_ID, parseSummaryDetails } from '@local/block-game';
+import type { SummaryDetails } from '@local/game-server-api';
+import type { BrowserGame, DetailField } from '../browser-game.js';
+
+export function describeBlockGameDetails(details: SummaryDetails): readonly DetailField[] {
+  const { linesCleared } = parseSummaryDetails(details);
+  return [{ label: 'Lines cleared', value: String(linesCleared) }];
+}
 
 export const blockGameBrowserModule: BrowserGame = {
   id: BLOCK_GAME_ID,

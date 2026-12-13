@@ -42,4 +42,34 @@ describe('routing/routes', () => {
       expect(parseRoute(path)).toEqual({ page: 'not-found' });
     }
   });
+
+  it('routing_routes_parses_a_play_path_and_maps_a_slot_only_path_to_outdated', () => {
+    const playSaveId = '0f8fad5b-d9cb-469f-a165-70867728950e';
+    expect(parseRoute(`/games/number-game/slots/2/saves/${playSaveId}`)).toEqual({
+      page: 'play',
+      gameId: 'number-game',
+      slotNumber: 2,
+      saveId: playSaveId,
+    });
+    expect(
+      routePath({ page: 'play', gameId: 'number-game', slotNumber: 2, saveId: playSaveId }),
+    ).toBe(`/games/number-game/slots/2/saves/${playSaveId}`);
+    expect(parseRoute('/games/number-game/slots/2')).toEqual({
+      page: 'outdated-play-link',
+      gameId: 'number-game',
+    });
+  });
+
+  it('routing_routes_maps_invalid_play_paths_to_not_found', () => {
+    const playSaveId = '0f8fad5b-d9cb-469f-a165-70867728950e';
+    for (const path of [
+      '/games/number-game/slots/0/saves/' + playSaveId,
+      '/games/number-game/slots/2/saves/0F8FAD5B-D9CB-469F-A165-70867728950E',
+      '/games/number-game/slots/two/saves/' + playSaveId,
+      '/other/path',
+      '/games/%E0%A4%A/slots/1/saves/' + playSaveId,
+    ]) {
+      expect(parseRoute(path), path).toEqual({ page: 'not-found' });
+    }
+  });
 });

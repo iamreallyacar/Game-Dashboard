@@ -23,6 +23,14 @@ export interface DropTarget {
 }
 
 export const TOUCH_LIFT_PX = 56;
+export const TAP_WOBBLE_PX = 8;
+
+export function isPastTapWobble(pointerStart: ScreenPoint, pointer: ScreenPoint): boolean {
+  return (
+    Math.abs(pointer.x - pointerStart.x) > TAP_WOBBLE_PX ||
+    Math.abs(pointer.y - pointerStart.y) > TAP_WOBBLE_PX
+  );
+}
 
 export function cellPitchOf(metrics: BoardMetrics): number {
   return (metrics.innerWidth + metrics.gridLinePx) / BOARD_SIZE;

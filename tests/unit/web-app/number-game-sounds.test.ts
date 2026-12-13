@@ -43,4 +43,14 @@ describe('number-game-sounds', () => {
     expect(NUMBER_GAME_PRELOADED_SOUNDS).toEqual(Object.values(NUMBER_GAME_SOUNDS));
     expect(oneOfSound([NUMBER_GAME_SOUNDS.select]).options).toHaveLength(1);
   });
+
+  it('number-game-sounds_maps_every_event_including_reshuffle_to_a_sound_and_lists_every_sound_for_preloading', () => {
+    expect(Object.keys(NUMBER_GAME_SOUNDS).sort()).toEqual([...SOUND_NAMES].sort());
+    const sounds = new Map(Object.entries(NUMBER_GAME_SOUNDS));
+    const reshuffle = sounds.get('reshuffle');
+    expect(reshuffle).toBeTypeOf('object');
+    expect(reshuffle?.kind).toBe('tones');
+    expect(NUMBER_GAME_PRELOADED_SOUNDS).toEqual(Object.values(NUMBER_GAME_SOUNDS));
+    expect(NUMBER_GAME_PRELOADED_SOUNDS).toHaveLength(SOUND_NAMES.length);
+  });
 });

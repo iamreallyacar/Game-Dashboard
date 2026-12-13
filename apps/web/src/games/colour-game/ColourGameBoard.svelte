@@ -8,7 +8,7 @@
     type ColourId,
   } from '@local/colour-game';
   import PointsPopUp from '../../components/PointsPopUp.svelte';
-  import type { PopEffect } from './pop-effect.js';
+  import type { PopEffect } from './colour-game-selection.js';
 
   interface Props {
     readonly cells: readonly (ColourId | null)[];
@@ -180,44 +180,6 @@
     opacity: 1;
   }
 
-  .over-cell {
-    --cell-pitch: calc((100cqi + var(--grid-line, 1px)) / var(--board-size));
-    position: absolute;
-    left: calc((var(--column) + 0.5) * var(--cell-pitch));
-    top: calc((var(--row) + 0.5) * var(--cell-pitch));
-    translate: -50% -50%;
-    pointer-events: none;
-  }
-
-  .burst {
-    width: var(--cell-pitch);
-    aspect-ratio: 1;
-    border: 3px solid var(--color-accent);
-    border-radius: 50%;
-    opacity: 0;
-    animation: burst 0.5s ease-out;
-  }
-
-  .static-highlight {
-    width: var(--cell-pitch);
-    aspect-ratio: 1;
-    border: 3px solid var(--color-accent);
-    border-radius: 8%;
-    background: color-mix(in srgb, var(--color-accent) 25%, transparent);
-  }
-
-  @keyframes burst {
-    from {
-      scale: 0.4;
-      opacity: 1;
-    }
-
-    to {
-      scale: 1.6;
-      opacity: 0;
-    }
-  }
-
   @keyframes shake {
     0%,
     100% {
@@ -236,10 +198,6 @@
   @media (prefers-reduced-motion: reduce) {
     .tile.rejected {
       animation: none;
-    }
-
-    .burst {
-      display: none;
     }
   }
 

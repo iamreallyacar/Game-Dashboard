@@ -92,6 +92,9 @@ export class SoundPlayer {
 
   preload(sounds: readonly Sound[]): void {
     for (const url of collectClipUrls(sounds)) {
+      if (this.#clipBuffers.has(url)) {
+        continue;
+      }
       this.#fetchClipBytes(url).catch((error: unknown) => {
         console.error(`Could not preload the sound clip ${url}.`, error);
       });

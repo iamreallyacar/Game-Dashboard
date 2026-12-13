@@ -1,6 +1,6 @@
 <script lang="ts">
   import PointsPopUp from '../../components/PointsPopUp.svelte';
-  import type { ClearEffect } from './clear-effect.js';
+  import type { ClearEffect } from './block-game-ui.js';
 
   interface Props {
     readonly effect: ClearEffect;
@@ -28,15 +28,6 @@
 </span>
 
 <style>
-  .over-cell {
-    --cell-pitch: calc((100cqi + var(--grid-line)) / var(--board-size));
-    position: absolute;
-    left: calc((var(--column) + 0.5) * var(--cell-pitch));
-    top: calc((var(--row) + 0.5) * var(--cell-pitch));
-    translate: -50% -50%;
-    pointer-events: none;
-  }
-
   .flash {
     width: var(--cell-pitch);
     aspect-ratio: 1;
@@ -58,9 +49,8 @@
     }
   }
 
-  .static-highlight {
-    width: var(--cell-pitch);
-    aspect-ratio: 1;
+  .over-cell.static-highlight {
+    border: 0;
     border-radius: 3px;
     background: var(--color-hint);
     box-shadow: 0 0 0 2px var(--color-hint-border);

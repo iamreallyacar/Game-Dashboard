@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getShape, type ShapeId } from '@local/block-game';
-  import { BLOCK_COLOURS } from './block-colours.js';
+  import { BLOCK_COLOURS } from './block-game-ui.js';
 
   interface Props {
     readonly shapeId: ShapeId;

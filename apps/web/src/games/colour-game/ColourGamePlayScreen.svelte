@@ -23,9 +23,8 @@
   import { DIFFICULTY_LABELS } from '../difficulty-labels.js';
   import ColourGameBoard from './ColourGameBoard.svelte';
   import ColourGameLegend from './ColourGameLegend.svelte';
-  import { selectTile } from './colour-game-selection.js';
+  import { selectTile, type PopEffect } from './colour-game-selection.js';
   import { COLOUR_GAME_PRELOADED_SOUNDS, COLOUR_GAME_SOUNDS } from './colour-game-sounds.js';
-  import type { PopEffect } from './pop-effect.js';
 
   const REFUSED_TILE_SHOW_MS = 400;
   const BIG_POP_MIN_TILES = 5;

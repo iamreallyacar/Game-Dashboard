@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import BlockGameBoard from '../../apps/web/src/games/block-game/BlockGameBoard.svelte';
-import type { ClearEffect } from '../../apps/web/src/games/block-game/clear-effect.js';
+import type { ClearEffect } from '../../apps/web/src/games/block-game/block-game-ui.js';
 import type { PlacementPreview } from '../../apps/web/src/games/block-game/placement-preview.js';
 import { cellsFromRows } from '../../packages/block-game/src/test-support.js';
 

@@ -1,20 +1,13 @@
 import { cleanup, render, screen } from '@testing-library/svelte';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { listHighScores } from '../../apps/web/src/api/game-server-api.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import TopResultsTable from '../../apps/web/src/components/TopResultsTable.svelte';
 import { numberGameBrowserModule } from '../../apps/web/src/games/number-game/number-game-module.js';
+import { jsonResponse, stubFetch } from './boundary-stubs.js';
 
-vi.mock('../../apps/web/src/api/game-server-api.js', () => ({
-  listHighScores: vi.fn(),
-}));
-
-const listHighScoresMock = vi.mocked(listHighScores);
-
-beforeEach(() => {
-  listHighScoresMock.mockReset();
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
 });
-
-afterEach(cleanup);
 
 const RESULTS = [
   {
@@ -35,7 +28,7 @@ const RESULTS = [
 
 describe('components/TopResultsTable.svelte', () => {
   it('components_TopResultsTable_renders_ranked_results_with_one_player_per_row', async () => {
-    listHighScoresMock.mockResolvedValue(RESULTS);
+    const fetchStub = stubFetch(() => jsonResponse({ highScores: RESULTS }));
     render(TopResultsTable, { props: { game: numberGameBrowserModule, category: null } });
     expect(await screen.findByText('Sam')).toBeTruthy();
     expect(screen.getByText('Ana')).toBeTruthy();
@@ -51,16 +44,25 @@ describe('components/TopResultsTable.svelte', () => {
     expect(bodyRows[1]?.querySelector('td')?.textContent).toBe('2');
     expect(bodyRows[1]?.textContent).toContain('Ana');
     expect(bodyRows[1]?.textContent).toContain('420');
-    expect(listHighScoresMock).toHaveBeenCalledWith('number-game', null);
+    expect(fetchStub.requests).toHaveLength(1);
+    expect(fetchStub.requests[0]?.method).toBe('GET');
+    expect(fetchStub.requests[0]?.pathname).toBe('/api/games/number-game/high-scores');
+    expect(fetchStub.requests[0]?.searchParams.get('category')).toBeNull();
   });
 
   it('components_TopResultsTable_shows_the_empty_message_and_an_error_alert', async () => {
-    listHighScoresMock.mockResolvedValueOnce([]);
+    let callCount = 0;
+    stubFetch(() => {
+      callCount += 1;
+      if (callCount === 1) {
+        return jsonResponse({ highScores: [] });
+      }
+      throw new TypeError('network down');
+    });
     render(TopResultsTable, { props: { game: numberGameBrowserModule, category: 'hard' } });
     expect(await screen.findByText(/No finished games yet/)).toBeTruthy();
     cleanup();
 
-    listHighScoresMock.mockRejectedValueOnce(new Error('network down'));
     render(TopResultsTable, { props: { game: numberGameBrowserModule, category: 'hard' } });
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Could not load the high scores');

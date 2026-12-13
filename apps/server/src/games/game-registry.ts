@@ -4,11 +4,11 @@ import type { Static, TSchema } from 'typebox';
 import { HttpError } from '../http-error.js';
 import {
   BROKEN_SAVE,
+  currentFormatVersion,
   readStoredJson,
   readStoredSummaryDetails,
   type StoredSummaryDetails,
-} from './read-stored-json.js';
-import { currentFormatVersion } from './stored-format.js';
+} from './stored-format.js';
 
 export type GameMoveOutcome<State> =
   | { readonly accepted: true; readonly state: State }
@@ -133,6 +133,16 @@ export function defineServerGame<
       );
     },
   };
+}
+
+type SameType<First, Second> = [First] extends [Second]
+  ? [Second] extends [First]
+    ? true
+    : false
+  : false;
+
+export function expectSameType<First, Second>(sameType: SameType<First, Second>): boolean {
+  return sameType;
 }
 
 export class GameRegistry {

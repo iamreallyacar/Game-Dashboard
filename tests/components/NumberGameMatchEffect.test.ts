@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import NumberGameMatchEffect from '../../apps/web/src/games/number-game/NumberGameMatchEffect.svelte';
-import type { MatchEffect } from '../../apps/web/src/games/number-game/match-effect.js';
+import type { MatchEffect } from '../../apps/web/src/games/number-game/number-game-ui.js';
 
 const EFFECT: MatchEffect = {
   id: 1,

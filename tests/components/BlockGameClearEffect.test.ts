@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import BlockGameClearEffect from '../../apps/web/src/games/block-game/BlockGameClearEffect.svelte';
-import type { ClearEffect } from '../../apps/web/src/games/block-game/clear-effect.js';
+import type { ClearEffect } from '../../apps/web/src/games/block-game/block-game-ui.js';
 
 const EFFECT: ClearEffect = {
   id: 1,

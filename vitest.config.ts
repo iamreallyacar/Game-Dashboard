@@ -7,7 +7,6 @@ const WEB_SVELTE_CONFIG = fileURLToPath(new URL('./apps/web/svelte.config.js', i
 const JSDOM_TESTS = [
   'tests/components/**/*.test.ts',
   'tests/unit/web-app/router.test.ts',
-  'tests/unit/web-app/game-server-api-m2.test.ts',
   'tests/unit/web-app/reduced-motion-preference.test.ts',
   'tests/unit/web-app/start-browser-app.test.ts',
 ];

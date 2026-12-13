@@ -1,16 +1,14 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { deleteSave, listSlots } from '../../apps/web/src/api/game-server-api.js';
 import SaveSlotList from '../../apps/web/src/components/SaveSlotList.svelte';
 import { numberGameBrowserModule } from '../../apps/web/src/games/number-game/number-game-module.js';
-
-vi.mock('../../apps/web/src/api/game-server-api.js', () => ({
-  listSlots: vi.fn(),
-  deleteSave: vi.fn(),
-}));
-
-const listSlotsMock = vi.mocked(listSlots);
-const deleteSaveMock = vi.mocked(deleteSave);
+import {
+  apiErrorResponse,
+  emptyResponse,
+  jsonResponse,
+  stubFetch,
+  type FetchStub,
+} from './boundary-stubs.js';
 
 const READABLE = {
   slotNumber: 1,
@@ -32,10 +30,25 @@ const BROKEN = {
   },
 };
 
+let listSlotsHandler: () => Response;
+let deleteSaveHandler: () => Response;
+let fetchStub: FetchStub;
+
 beforeEach(() => {
-  listSlotsMock.mockReset();
-  deleteSaveMock.mockReset();
-  deleteSaveMock.mockResolvedValue(undefined);
+  listSlotsHandler = () => jsonResponse({ slots: [] });
+  deleteSaveHandler = () => emptyResponse();
+  fetchStub = stubFetch((request) => {
+    if (request.method === 'GET' && request.pathname === '/api/games/number-game/slots') {
+      return listSlotsHandler();
+    }
+    if (
+      request.method === 'DELETE' &&
+      request.pathname.startsWith('/api/games/number-game/slots/')
+    ) {
+      return deleteSaveHandler();
+    }
+    throw new Error(`Unexpected request: ${request.method} ${request.url}`);
+  });
   vi.stubGlobal(
     'confirm',
     vi.fn(() => true),
@@ -49,7 +62,7 @@ afterEach(() => {
 
 describe('components/SaveSlotList.svelte', () => {
   it('components_SaveSlotList_lists_empty_and_readable_slots_in_order', async () => {
-    listSlotsMock.mockResolvedValue([READABLE, { slotNumber: 2, save: null }]);
+    listSlotsHandler = () => jsonResponse({ slots: [READABLE, { slotNumber: 2, save: null }] });
     const onPickEmptySlot = vi.fn();
     const onPickSave = vi.fn();
     render(SaveSlotList, {
@@ -66,11 +79,17 @@ describe('components/SaveSlotList.svelte', () => {
     expect(onPickSave).toHaveBeenCalledWith(1, READABLE.save.saveId);
     await fireEvent.click(screen.getByRole('button', { name: 'New Game' }));
     expect(onPickEmptySlot).toHaveBeenCalledWith(2);
-    expect(listSlotsMock).toHaveBeenCalledWith('number-game');
+    expect(
+      fetchStub.requests.some(
+        (request) =>
+          request.method === 'GET' && request.pathname === '/api/games/number-game/slots',
+      ),
+    ).toBe(true);
   });
 
   it('components_SaveSlotList_shows_a_broken_save_and_deletes_only_it', async () => {
-    listSlotsMock.mockResolvedValue([READABLE, BROKEN, { slotNumber: 3, save: null }]);
+    listSlotsHandler = () =>
+      jsonResponse({ slots: [READABLE, BROKEN, { slotNumber: 3, save: null }] });
     render(SaveSlotList, {
       props: { game: numberGameBrowserModule, onPickEmptySlot: vi.fn(), onPickSave: vi.fn() },
     });
@@ -93,16 +112,26 @@ describe('components/SaveSlotList.svelte', () => {
       throw new Error('The broken save must have a Delete control');
     }
     await fireEvent.click(brokenDeleteButton);
-    expect(deleteSaveMock).toHaveBeenCalledWith({
-      gameId: 'number-game',
-      slotNumber: 2,
-      saveId: BROKEN.save.saveId,
+    await waitFor(() => {
+      expect(
+        fetchStub.requests.some(
+          (request) =>
+            request.method === 'DELETE' &&
+            request.pathname === `/api/games/number-game/slots/2/saves/${BROKEN.save.saveId}`,
+        ),
+      ).toBe(true);
     });
   });
 
   it('components_SaveSlotList_shows_a_load_error_and_a_delete_error_alert', async () => {
-    listSlotsMock.mockRejectedValueOnce(new Error('network down'));
-    listSlotsMock.mockResolvedValueOnce([{ slotNumber: 1, save: null }]);
+    let loadCalls = 0;
+    listSlotsHandler = () => {
+      loadCalls += 1;
+      if (loadCalls === 1) {
+        throw new TypeError('network down');
+      }
+      return jsonResponse({ slots: [{ slotNumber: 1, save: null }] });
+    };
     render(SaveSlotList, {
       props: { game: numberGameBrowserModule, onPickEmptySlot: vi.fn(), onPickSave: vi.fn() },
     });
@@ -112,17 +141,21 @@ describe('components/SaveSlotList.svelte', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('heading', { name: 'Slot 1' })).toBeTruthy();
     cleanup();
-    listSlotsMock.mockClear();
+    fetchStub.clear();
 
-    listSlotsMock.mockResolvedValue([READABLE]);
-    deleteSaveMock.mockRejectedValueOnce(new Error('save-gone'));
+    listSlotsHandler = () => jsonResponse({ slots: [READABLE] });
+    deleteSaveHandler = () => apiErrorResponse(410, 'save-gone', 'The save is gone');
     render(SaveSlotList, {
       props: { game: numberGameBrowserModule, onPickEmptySlot: vi.fn(), onPickSave: vi.fn() },
     });
     await fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
     expect((await screen.findByRole('alert')).textContent).toContain('Could not delete the save');
     await waitFor(() => {
-      expect(listSlotsMock).toHaveBeenCalledTimes(2);
+      const slotListRequests = fetchStub.requests.filter(
+        (request) =>
+          request.method === 'GET' && request.pathname === '/api/games/number-game/slots',
+      );
+      expect(slotListRequests).toHaveLength(2);
     });
   });
 });
