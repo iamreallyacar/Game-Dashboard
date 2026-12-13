@@ -3,7 +3,6 @@ import { parseSummaryDetails } from '@local/number-game';
 import type { DetailField } from '../browser-game.js';
 import { DIFFICULTY_LABELS } from './difficulty-labels.js';
 
-/** Stage and difficulty, from the summary the rules package writes. */
 export function describeNumberGameDetails(details: SummaryDetails): readonly DetailField[] {
   const { stage, difficulty } = parseSummaryDetails(details);
   return [

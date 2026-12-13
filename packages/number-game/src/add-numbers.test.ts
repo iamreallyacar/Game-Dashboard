@@ -23,9 +23,7 @@ describe('countNumbersToAdd', () => {
   });
 
   it('adds one more when the count would leave a number with nothing to pair with', () => {
-    // Every pair group is even, so 15 new numbers would always leave one of them alone.
     expect(countNumbersToAdd(cellsFromRows(Array<string>(3).fill('1919191919')))).toBe(16);
-    // 1 new number evens out the 1 and 9 group, and the other 9 cannot all be paired.
     expect(countNumbersToAdd(cellsFromRows(['1.........']))).toBe(11);
     expect(countNumbersToAdd(cellsFromRows(['199.......']))).toBe(11);
   });
@@ -145,7 +143,6 @@ describe('applyAddNumbers', () => {
 const DIFFICULTIES = ['easy', 'normal', 'hard'] as const;
 const SEED_COUNT = 40;
 
-// A board with a few gaps and a stranded number, so Add Numbers has something to aim at.
 function randomBoardRows(width: number, seed: number): string[] {
   const digits = Array.from({ length: width * 3 }, (_, index) => {
     const value = (Math.imul(index + 1, 2654435761) ^ Math.imul(seed + 1, 40503)) >>> 0;
@@ -194,7 +191,6 @@ describe('applyAddNumbers on many boards', () => {
       expect(added.every((digit) => digitsBefore.has(digit))).toBe(true);
       expect(pressAddNumbers(state)).toEqual(result);
       if (result.addedCount > pairGroupsWithOddCount(cells).length) {
-        // NG-36: the first new number pairs with the last number on the board.
         const lastDigit = cells[lastNumberIndex];
         const firstAddedDigit = result.cells[lastNumberIndex + 1];
         if (lastDigit == null || firstAddedDigit == null) {

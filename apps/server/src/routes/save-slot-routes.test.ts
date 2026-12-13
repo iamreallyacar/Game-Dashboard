@@ -20,7 +20,6 @@ async function startServerWithPlayer() {
   return server;
 }
 
-/** Starts a counter game in a slot and returns its save id. */
 async function startGameInSlot(
   app: TypedFastify,
   slotNumber: number,
@@ -266,7 +265,6 @@ describe('save slot routes', () => {
     expect(stale.statusCode).toBe(410);
     expect(stale.json()).toMatchObject({ error: 'save-gone' });
 
-    // Had the lock moved to device A, this move from device B would be refused.
     const moveFromOwner = await app.inject({
       method: 'POST',
       url: `${saveUrl(1, newSaveId)}/moves`,

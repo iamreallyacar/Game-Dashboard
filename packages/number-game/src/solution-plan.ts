@@ -10,17 +10,12 @@ import {
   type RandomState,
 } from '@local/seeded-random';
 
-// Locked matches between cells this close on the starting board are preferred. Cells that are far
-// apart have different neighbours, which leaves too few pair groups to keep every neighbour apart.
 const LOCKED_PAIR_REACH = 2;
 
-/** The planned matches in the order they are played. Indexes are positions on the starting board. */
 export type SolutionPlan = readonly CellPair[];
 
-// Digits do not exist while a solution is planned, so every cell that will hold a number holds this.
 const PLACEHOLDER_DIGIT: Digit = 1;
 
-/** The starting board with a placeholder in every cell. Numbers are cleared in pairs, so the count of cells must be even. */
 export function createPlaceholderBoard(width: number): Cell[] {
   const cellCount = width * width;
   if (cellCount % 2 !== 0) {
@@ -29,7 +24,6 @@ export function createPlaceholderBoard(width: number): Cell[] {
   return Array<Cell>(cellCount).fill(PLACEHOLDER_DIGIT);
 }
 
-/** How many planned matches can already see each other on the starting board, before any match is made. */
 export function countPlannedPairsOpenAtStart(width: number, plan: SolutionPlan): number {
   const startingBoard = createPlaceholderBoard(width);
   return plan.filter((pair) =>
@@ -71,13 +65,6 @@ function indexOfOriginal(originalIndexes: readonly CellIndex[], index: CellIndex
   return originalIndex;
 }
 
-/**
- * Plans an order of matches that clears the whole starting board by playing forward on placeholders.
- * Each step picks a match between two numbers that see each other on the board as it is by then.
- * A match is locked when its two cells cannot see each other on the starting board, so it only
- * opens up after earlier matches. The chain chance is the chance that a locked match is preferred
- * over an open one at each step.
- */
 export function planSolution(
   width: number,
   startingBoardChainChance: number,
@@ -92,7 +79,6 @@ export function planSolution(
   );
 
   let cells = startingBoard;
-  // Rows are the only thing that ever gets removed, so one start index per cell and one count per row suffice.
   let originalIndexes = startingBoard.map((_, index) => index);
   let numbersPerRow = Array.from({ length: cellCount / width }, (_, row) =>
     startingBoard

@@ -4,7 +4,6 @@ import { applyHint, type HintRefusal } from './hint.js';
 import { applyMatch, type MatchRefusal } from './match.js';
 import { applyReshuffle } from './reshuffle.js';
 
-/** Every move a player can make. The server receives these and applies them with `applyMove`. */
 export type NumberGameMove =
   | { readonly type: 'match'; readonly firstIndex: CellIndex; readonly secondIndex: CellIndex }
   | { readonly type: 'add-numbers' }
@@ -17,7 +16,6 @@ export type MoveResult =
   | { readonly accepted: true; readonly state: GameState }
   | { readonly accepted: false; readonly reason: MoveRefusal };
 
-/** Applies any move with the rule it belongs to. */
 export function applyMove(state: GameState, move: NumberGameMove): MoveResult {
   switch (move.type) {
     case 'match':

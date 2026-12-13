@@ -1,4 +1,3 @@
-// Public entry point of the Number Game rules. Only what the server and the browser use is exported here.
 export type { Cell, Digit } from './cell.js';
 export {
   DIFFICULTY_IDS,

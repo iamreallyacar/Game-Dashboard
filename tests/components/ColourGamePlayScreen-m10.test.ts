@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ColourGamePlayScreen from '../../apps/web/src/games/colour-game/ColourGamePlayScreen.svelte';
@@ -164,25 +163,25 @@ beforeEach(() => {
   soundPlayerMock.preload.mockReset();
 });
 
-// eslint-disable-next-line @typescript-eslint/unbound-method
-const originalMatchMedia = window.matchMedia;
-
 function installReducedMotion(): void {
-  window.matchMedia = vi.fn(() => ({
-    matches: true,
-    media: '(prefers-reduced-motion: reduce)',
-    onchange: null,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-    addListener: () => undefined,
-    removeListener: () => undefined,
-    dispatchEvent: () => true,
-  }));
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => ({
+      matches: true,
+      media: '(prefers-reduced-motion: reduce)',
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => true,
+    })),
+  );
 }
 
 afterEach(() => {
   cleanup();
-  window.matchMedia = originalMatchMedia;
+  vi.unstubAllGlobals();
 });
 
 describe('games/colour-game/ColourGamePlayScreen.svelte selection', () => {

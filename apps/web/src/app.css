@@ -1,4 +1,3 @@
-/* Shared look of every page. Phone portrait screens come first, wider screens get more room. */
 :root {
   --color-background: #f4f0e8;
   --color-surface: #fcfaf5;
@@ -87,7 +86,6 @@ h2 {
   background: var(--color-surface);
 }
 
-/* Buttons are at least 44px high so they are easy to tap. */
 .button {
   display: inline-flex;
   align-items: center;

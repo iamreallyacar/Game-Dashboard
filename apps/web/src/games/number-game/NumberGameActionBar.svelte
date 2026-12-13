@@ -5,9 +5,7 @@
     readonly addNumbersLeft: number;
     readonly reshuffleLeft: number;
     readonly hintsLeft: HintAllowance;
-    /** False when the difficulty gives no hints at all, which hides the hint button. */
     readonly hintsAllowed: boolean;
-    /** True while a hint is on screen, so a second press does not use up another hint. */
     readonly hintShown: boolean;
     readonly onAddNumbers: () => void;
     readonly onReshuffle: () => void;
@@ -30,7 +28,6 @@
   );
 </script>
 
-<!-- Each action keeps its own note, so the reset rules read next to the control they belong to. -->
 <div class="action-bar">
   <div class="action">
     <button

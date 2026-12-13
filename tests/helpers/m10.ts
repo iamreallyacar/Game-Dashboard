@@ -22,7 +22,6 @@ const COLOUR_LETTERS: Readonly<Record<ColourId, string>> = {
   purple: 'P',
 };
 
-/** Reads ten 10-character rows into a reading-order Colour Game board, with '.' for empty cells. */
 export function colourCellsFromRows(rows: readonly string[]): readonly (ColourId | null)[] {
   if (rows.length !== 10) {
     throw new Error(`A Colour Game board needs 10 rows, got ${String(rows.length)}`);
@@ -49,7 +48,6 @@ export interface ColourStateFromRowsOptions {
   readonly randomState?: number;
 }
 
-/** Builds a valid Colour Game state from rows, with tiles left matching the filled cells. */
 export function colourStateFromRows(
   rows: readonly string[],
   options: ColourStateFromRowsOptions = {},
@@ -64,7 +62,6 @@ export function colourStateFromRows(
   };
 }
 
-/** The accessible name of one board cell, matching the board's own label rule. */
 export function colourTileLabel(cells: readonly (ColourId | null)[], index: number): string {
   const row = Math.floor(index / 10) + 1;
   const column = (index % 10) + 1;
@@ -79,12 +76,10 @@ export function colourTileLabel(cells: readonly (ColourId | null)[], index: numb
   return `${definition.name} ${definition.symbolLabel}, row ${String(row)} column ${String(column)}`;
 }
 
-/** The labels of every board cell, in reading order. */
 export function colourTileLabels(cells: readonly (ColourId | null)[]): readonly string[] {
   return cells.map((_, index) => colourTileLabel(cells, index));
 }
 
-/** A letter row for a colour, so a test can write an expectation one row at a time. */
 export function colourLetter(colour: ColourId): string {
   return COLOUR_LETTERS[colour];
 }

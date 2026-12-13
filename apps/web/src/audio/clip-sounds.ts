@@ -69,7 +69,6 @@ import gameOverMafanCmnUrl from './clips/game-over-mafan-cmn.mp3';
 import wrongMatchFanshuCmnUrl from './clips/wrong-match-fanshu-cmn.mp3';
 import woodKnockUrl from './clips/wood-knock.mp3';
 
-/** A comic groan or a word of regret in Chinese, picked at random, for when any game ends. */
 export const GAME_OVER_SOUND: OneOfSound = oneOfSound([
   clipSound(caoUrl),
   clipSound(aiyoUrl),
@@ -100,16 +99,6 @@ export const GAME_OVER_SOUND: OneOfSound = oneOfSound([
   clipSound(gameOverMafanCmnUrl),
 ]);
 
-/**
- * A cheer in Chinese, picked at random, for every good event in every game: a cleared pair, cleared
- * lines, or a cleared stage. The pool holds a Cantonese "maan seoi" (long live) and "faat", Mandarin
- * shouts of "fa" and "fa cai", Hokkien and Teochew shouts of "huat", "ong lai", "chin ho", "ho", and
- * "chai sin", Mandarin shouts of "li hai", "gong xi", and "bang", and Cantonese shouts of
- * "gung hei faat coi" and "zeng". It also holds Cantonese, Mandarin, and Hokkien blessings of two
- * or more words, such as "san nin faai lok", "yat faan fung seon", "cheng gong", and "sin chhun". Each clip carries its words in Chinese, written in simplified
- * characters for Mandarin and traditional characters for the other languages, so a screen can show
- * them beside the points.
- */
 export const CHEER_SOUND: OneOfSound = oneOfSound([
   spokenClipSound(wanSuiUrl, '萬歲'),
   spokenClipSound(huatFaatUrl, '發'),
@@ -147,8 +136,6 @@ export const CHEER_SOUND: OneOfSound = oneOfSound([
   spokenClipSound(cheerPoUnNanUrl, '補運'),
 ]);
 
-/** A Mandarin "fan shu" (sweet potato, after the Cantonese slang for a dummy), for a move the rules refuse. */
 export const WRONG_MATCH_SOUND: ClipSound = clipSound(wrongMatchFanshuCmnUrl);
 
-/** A wooden knock, for a piece set down. */
 export const WOOD_KNOCK_SOUND: ClipSound = clipSound(woodKnockUrl, 1);

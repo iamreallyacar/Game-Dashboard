@@ -1,7 +1,3 @@
-/**
- * State of a Mulberry32 generator: an unsigned 32-bit integer. A game keeps it in its game state
- * so the browser and the server draw exactly the same values from the same state.
- */
 export type RandomState = number;
 
 export interface RandomDraw<Value> {
@@ -17,7 +13,6 @@ export function isRandomState(value: unknown): value is RandomState {
   );
 }
 
-/** Turns any integer seed into a valid generator state. */
 export function createRandomState(seed: number): RandomState {
   if (!Number.isSafeInteger(seed)) {
     throw new RangeError(`Random seed must be a safe integer, got ${String(seed)}`);
@@ -25,9 +20,7 @@ export function createRandomState(seed: number): RandomState {
   return seed >>> 0;
 }
 
-/** Draws a number in the range [0, 1). */
 export function drawRandomFraction(randomState: RandomState): RandomDraw<number> {
-  // Mulberry32: small, fast, and identical on every JavaScript engine.
   const nextState = (randomState + 0x6d2b79f5) >>> 0;
   let mixed = Math.imul(nextState ^ (nextState >>> 15), nextState | 1);
   mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
@@ -35,7 +28,6 @@ export function drawRandomFraction(randomState: RandomState): RandomDraw<number>
   return { value: fraction, randomState: nextState };
 }
 
-/** Draws one item, each item having the same chance. */
 export function drawRandomItem<Item>(
   randomState: RandomState,
   items: readonly Item[],
@@ -48,10 +40,6 @@ export function drawRandomItem<Item>(
   return { value: item, randomState: draw.randomState };
 }
 
-/**
- * Returns a new list holding every item once in a seeded order. The Number Game uses it to arrange
- * its remaining digits, so the browser and the server build the same board from the same state.
- */
 export function shuffleRandomItems<Item>(
   randomState: RandomState,
   items: readonly Item[],
@@ -77,10 +65,6 @@ export function shuffleRandomItems<Item>(
   return { value: shuffled, randomState: currentState };
 }
 
-/**
- * Draws one item, where an item's chance is its weight divided by the total of all weights.
- * Weights must be whole numbers of 1 or more, so the running total never loses precision.
- */
 export function drawWeightedItem<Item>(
   randomState: RandomState,
   items: readonly Item[],

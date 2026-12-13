@@ -12,25 +12,16 @@ import {
 
 const IMPROVEMENT_STEP_COUNT = 50000;
 
-// The search starts hot, so it often accepts a move that adds unplanned pairs and can leave a dead
-// end, and cools step by step until it almost only accepts moves that do not add any.
 const START_TEMPERATURE = 2;
 const END_TEMPERATURE = 0.1;
 
-// No pair group may take more than this share of the planned pairs, so every number keeps appearing.
 const MAX_GROUP_SHARE = 0.3;
 
 const GROUP_COUNT = PAIR_GROUP_LEADERS.length;
 
 interface GroupAssignment {
-  /** The group of each planned pair, as an index into the pair group leaders. Indexed like the plan. */
   readonly groupOfPlannedPair: number[];
-  /** Per planned pair, the other planned pairs that own a cell it sees at the start, once per visible cell. */
   readonly visiblePlannedPairsOf: readonly (readonly number[])[];
-  /**
-   * Per planned pair and group, at plannedPairIndex * GROUP_COUNT + group: how many of the cells
-   * it sees at the start belong to planned pairs in that group.
-   */
   readonly visibleCellsInGroup: number[];
   readonly useOfGroup: number[];
   readonly groupLimit: number;
@@ -75,11 +66,6 @@ function hasRoom(assignment: GroupAssignment, group: number): boolean {
   return (assignment.useOfGroup[group] ?? 0) < assignment.groupLimit;
 }
 
-/**
- * Every number in one pair group pairs with every other, so two cells of different planned pairs
- * that see each other in the same group are an unplanned pair at the start. Each one is seen from
- * both of its planned pairs, so the sum over all planned pairs counts it twice.
- */
 function countUnplannedPairs(assignment: GroupAssignment): number {
   const twiceTheCount = assignment.groupOfPlannedPair.reduce(
     (total, group, plannedPairIndex) =>
@@ -112,7 +98,6 @@ function listVisiblePlannedPairs(plan: SolutionPlan, width: number): (readonly n
   );
 }
 
-/** Gives every planned pair a random group that still has room. */
 function drawStartingAssignment(
   plan: SolutionPlan,
   width: number,
@@ -138,11 +123,6 @@ function drawStartingAssignment(
   return { value: assignment, randomState: currentState };
 }
 
-/**
- * Moves planned pairs between groups by simulated annealing until at most the allowed count of
- * unplanned pairs is left, or the steps run out. A move that adds unplanned pairs is still taken
- * with a chance that shrinks as the temperature cools.
- */
 function improveGroups(
   assignment: GroupAssignment,
   allowedUnplannedPairCount: number,
@@ -180,12 +160,6 @@ function improveGroups(
   return currentState;
 }
 
-/**
- * Gives the two cells of every planned pair numbers that pair, choosing the pair group of
- * each planned pair so that few unplanned pairs see each other on the starting board. The search
- * stops once at most the allowed count of unplanned pairs is left, which lets the caller aim for a
- * count of opening pairs.
- */
 export function assignPlannedPairDigits(
   width: number,
   plan: SolutionPlan,

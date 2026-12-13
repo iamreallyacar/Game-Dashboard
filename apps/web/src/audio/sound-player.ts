@@ -1,38 +1,28 @@
-/** One plain tone inside a sound cue. Tones played together make richer sounds, such as a bell. */
 export interface Tone {
   readonly frequencyHz: number;
   readonly waveform: OscillatorType;
-  /** Loudness right after the tone starts, from 0 to 1. */
   readonly peakGain: number;
-  /** When the tone starts, counted from the moment the cue is played. */
   readonly startSeconds: number;
-  /** How long the tone takes to fade away after it starts. */
   readonly fadeSeconds: number;
 }
 
-/** A sound built from tones, such as the ring when a pair is cleared. */
 export interface ToneSound {
   readonly kind: 'tones';
   readonly tones: readonly Tone[];
 }
 
-/** A recorded audio file. The file is fetched and decoded once, then played from memory. */
 export interface ClipSound {
   readonly kind: 'clip';
   readonly url: string;
-  /** Loudness of the clip from 0 up, where 1 plays the file as it is. */
   readonly gain: number;
-  /** The words a voice says in the clip, written as they are spoken, or null for a clip without words. */
   readonly spokenWords: string | null;
 }
 
-/** One of several sounds, picked at random each time it plays, so a frequent sound stays fresh. */
 export interface OneOfSound {
   readonly kind: 'one-of';
   readonly options: readonly Sound[];
 }
 
-/** Sounds that start together, such as a shout over a run of bells. */
 export interface LayeredSound {
   readonly kind: 'layered';
   readonly layers: readonly Sound[];
@@ -63,26 +53,17 @@ export function layeredSound(layers: readonly Sound[]): LayeredSound {
   return { kind: 'layered', layers };
 }
 
-/** What a sound player needs from the browser, so tests can replace it. */
 export interface SoundPlayerEnvironment {
   readonly storage: Storage;
   readonly createAudioContext: () => AudioContext;
   readonly fetchClipBytes: (url: string) => Promise<ArrayBuffer>;
-  /** Returns a whole number from 0 up to, but not including, optionCount. */
   readonly chooseOptionIndex: (optionCount: number) => number;
 }
 
 const SOUND_MUTED_STORAGE_KEY = 'game-dashboard.sound-muted';
-// A very fast start makes a click, so each tone swells in over a short moment instead.
 const TONE_ATTACK_SECONDS = 0.015;
-// A fade that shrinks by a fixed share each moment never reaches 0, so it ends at this
-// gain, which is too quiet to hear.
 const SILENT_GAIN = 0.0001;
 
-/**
- * Plays tones made in the browser and recorded clips. The mute choice is kept in local
- * storage, so it stays on this device only.
- */
 export class SoundPlayer {
   readonly #environment: SoundPlayerEnvironment;
   readonly #clipBytes = new Map<string, Promise<ArrayBuffer>>();
@@ -109,10 +90,6 @@ export class SoundPlayer {
     }
   }
 
-  /**
-   * Starts fetching every clip inside the sounds, so the first play is not silent. Fetching needs
-   * no audio context, so it is safe before the first tap. Decoding waits for the first play.
-   */
   preload(sounds: readonly Sound[]): void {
     for (const url of collectClipUrls(sounds)) {
       this.#fetchClipBytes(url).catch((error: unknown) => {
@@ -121,16 +98,10 @@ export class SoundPlayer {
     }
   }
 
-  /**
-   * Returns the words spoken in the clips that were picked to play, or null when the sound has no
-   * spoken words or sound is muted, so a screen can show the words it is playing.
-   */
   play(sound: Sound): string | null {
     if (this.#muted) {
       return null;
     }
-    // The audio context is made on the first sound, which always comes from a tap. Browsers only
-    // allow sound to start after the player has interacted with the page.
     this.#audioContext ??= this.#environment.createAudioContext();
     const audioContext = this.#audioContext;
     if (audioContext.state === 'suspended') {
@@ -174,7 +145,6 @@ export class SoundPlayer {
   #playClip(audioContext: AudioContext, clip: ClipSound): void {
     this.#decodeClip(audioContext, clip.url)
       .then((buffer) => {
-        // The player may have been muted while the clip was still loading.
         if (buffer === null || this.#muted) {
           return;
         }
@@ -194,7 +164,6 @@ export class SoundPlayer {
       });
   }
 
-  /** Stops everything still playing or waiting to start, so muting is immediate. */
   #stopAllSounds(): void {
     for (const source of this.#playingClips) {
       try {
@@ -214,7 +183,6 @@ export class SoundPlayer {
     this.#scheduledTones.clear();
   }
 
-  /** Resolves to null when the clip cannot be loaded; the reason has been logged once. */
   #decodeClip(audioContext: AudioContext, url: string): Promise<AudioBuffer | null> {
     let buffer = this.#clipBuffers.get(url);
     if (buffer === undefined) {
@@ -222,7 +190,6 @@ export class SoundPlayer {
         .then((bytes) => audioContext.decodeAudioData(bytes))
         .catch((error: unknown) => {
           console.error(`Could not load the sound clip ${url}.`, error);
-          // Forgetting the failure lets the next play retry once the network is back.
           this.#clipBytes.delete(url);
           this.#clipBuffers.delete(url);
           return null;
@@ -236,7 +203,6 @@ export class SoundPlayer {
     let bytes = this.#clipBytes.get(url);
     if (bytes === undefined) {
       bytes = this.#environment.fetchClipBytes(url).catch((error: unknown) => {
-        // A failed preload must not stay cached, or the first play after it would be silent too.
         this.#clipBytes.delete(url);
         throw error;
       });
@@ -297,7 +263,6 @@ async function fetchClipBytesFromNetwork(url: string): Promise<ArrayBuffer> {
 
 let sharedSoundPlayer: SoundPlayer | null = null;
 
-/** The one sound player of the page, shared by the mute button and every game. */
 export function getSoundPlayer(): SoundPlayer {
   sharedSoundPlayer ??= new SoundPlayer({
     storage: window.localStorage,

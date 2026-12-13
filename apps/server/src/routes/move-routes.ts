@@ -17,11 +17,6 @@ export interface MoveRouteDependencies {
   readonly saveSlotsPerGame: number;
 }
 
-/**
- * Applies one move to a saved game with the game's own rules and saves the result right away
- * When the move ends the game, the result goes into the high scores and the slot is
- * emptied in the same transaction.
- */
 export function registerMoveRoutes(app: TypedFastify, dependencies: MoveRouteDependencies): void {
   const { database, saves, highScores } = dependencies;
 
@@ -46,8 +41,6 @@ export function registerMoveRoutes(app: TypedFastify, dependencies: MoveRouteDep
         );
       }
 
-      // The browser sends a move again when the answer to it was lost, so a move that was already
-      // applied is answered as done instead of being applied a second time.
       const { moveNumber } = request.body;
       if (moveNumber === save.moveCount - 1) {
         return { gameOver: false };

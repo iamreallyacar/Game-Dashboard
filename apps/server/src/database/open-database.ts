@@ -5,15 +5,12 @@ import { runMigrations } from './migrations.js';
 
 const DATABASE_FILE_NAME = 'number-game-dashboard.sqlite';
 
-/** Opens the database file in the data folder, creating both if needed, and runs migrations. */
 export function openDatabase(dataDir: string): DatabaseSync {
   mkdirSync(dataDir, { recursive: true });
   checkDataDirIsWritable(dataDir);
   return prepareDatabase(new DatabaseSync(join(dataDir, DATABASE_FILE_NAME)));
 }
 
-// SQLite only says 'unable to open database file' when it cannot write, which hides the usual cause:
-// a data folder owned by another user, such as one Docker created as root for a mounted volume.
 function checkDataDirIsWritable(dataDir: string): void {
   try {
     accessSync(dataDir, constants.W_OK);
@@ -25,7 +22,6 @@ function checkDataDirIsWritable(dataDir: string): void {
   }
 }
 
-/** A database that lives only in memory, for tests. */
 export function openInMemoryDatabase(): DatabaseSync {
   return prepareDatabase(new DatabaseSync(':memory:'));
 }

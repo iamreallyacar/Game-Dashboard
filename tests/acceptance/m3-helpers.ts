@@ -14,7 +14,6 @@ export function cellName(index: number, digit: number): string {
   return `Row ${String(Math.floor(index / 10) + 1)}, column ${String((index % 10) + 1)}: ${String(digit)}`;
 }
 
-/** Reads the numbered board cells back into a reading-order board, with null for empty cells. */
 export async function readNumberBoard(page: Page): Promise<BoardState> {
   const labels = await page
     .locator('.board button.cell')
@@ -132,7 +131,6 @@ export async function expectBoardAndScores(
   await expect(page.locator('.status-bar dd').first()).toHaveText(score);
 }
 
-/** Replaces the browser audio so an acceptance test can count the sounds a move starts. */
 export async function installAudioRecorder(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const starts: string[] = [];
@@ -161,7 +159,7 @@ export async function installAudioRecorder(page: Page): Promise<void> {
       }
 
       stop(): void {
-        // The fake envelope ends the tone.
+        return;
       }
     }
 

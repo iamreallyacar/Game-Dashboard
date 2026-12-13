@@ -8,7 +8,6 @@ export const numberGameBrowserModule: SavedBrowserGame = {
   name: 'Number Game',
   description:
     'Clear pairs of numbers that are equal or add up to 10. Clear the board to reach the next stage.',
-  // High scores are filtered by difficulty.
   categories: DIFFICULTY_IDS.map((difficulty) => ({
     id: difficulty,
     label: DIFFICULTY_LABELS[difficulty],

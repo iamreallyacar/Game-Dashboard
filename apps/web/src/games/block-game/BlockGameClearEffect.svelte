@@ -4,16 +4,13 @@
 
   interface Props {
     readonly effect: ClearEffect;
-    /** Whether the device asks for reduced motion, so the flash becomes a static highlight (SYS-24). */
     readonly reducedMotion: boolean;
   }
 
   const { effect, reducedMotion }: Props = $props();
 </script>
 
-<!-- Placed over the board cells, which must be its nearest size container. -->
 {#each effect.clearedCells as cell (`${String(cell.row)}-${String(cell.column)}`)}
-  <!-- Under reduced motion the cleared cells hold a still highlight instead of a moving flash. -->
   <span
     class={`over-cell ${reducedMotion ? 'static-highlight' : 'flash'}`}
     data-reduced-motion={reducedMotion}
@@ -32,8 +29,6 @@
 
 <style>
   .over-cell {
-    /* The distance from one cell to the next: the board width plus the grid lines between
-       cells, shared out between the columns. */
     --cell-pitch: calc((100cqi + var(--grid-line)) / var(--board-size));
     position: absolute;
     left: calc((var(--column) + 0.5) * var(--cell-pitch));
@@ -72,7 +67,6 @@
     animation: fade 0.45s ease-out;
   }
 
-  /* Without movement the cells only fade out. */
   @media (prefers-reduced-motion: reduce) {
     .flash {
       animation-name: fade;

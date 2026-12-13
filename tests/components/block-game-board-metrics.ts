@@ -1,5 +1,3 @@
-// The board has no layout in jsdom, so drag tests stub a square board whose cells are wide enough
-// for a pointer to move beyond TAP_WOBBLE_PX and still land on the top-left cell.
 const BOARD_SIZE_PX = 1000;
 
 export function stubBlockBoardMetrics(): void {

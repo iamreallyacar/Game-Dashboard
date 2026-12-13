@@ -42,7 +42,6 @@
 
   const { storedState, saveMove, newGamePath, dashboardPath }: PlayScreenProps = $props();
 
-  // The shared play page builds a new screen for every load, so only the first state is read.
   function readStoredState(): GameState {
     return parseGameState(storedState);
   }
@@ -59,7 +58,6 @@
   const reducedMotion = createReducedMotionPreference();
 
   const gameOver = $derived(isGameOver(gameState));
-  // Score and stage stay on screen during play.
   const statusFields: readonly DetailField[] = $derived([
     { label: 'Score', value: String(gameState.score) },
     { label: 'Stage', value: String(gameState.stage) },
@@ -69,7 +67,6 @@
   const stuckMessage: Feedback | null = $derived(
     remainingActionMessage === null ? null : { text: remainingActionMessage, tone: 'info' },
   );
-  // The stuck warning stays until the player acts on it. Other messages show over it.
   const shownMessage = $derived(feedback.current ?? stuckMessage);
   const hintsAllowed = $derived(DIFFICULTY_PRESETS[gameState.difficulty].hintsPerStage !== 0);
 
@@ -88,7 +85,6 @@
     return { row: rowOf(index, BOARD_WIDTH), column: columnOf(index, BOARD_WIDTH) };
   }
 
-  /** Must be called before the match is shown, while the cells are still where they were tapped. */
   function showMatchEffect(
     firstIndex: CellIndex,
     secondIndex: CellIndex,
@@ -104,15 +100,10 @@
     }));
   }
 
-  /**
-   * Plays the sound of a move, or the game over sound alone when the move ended the game, so two
-   * sounds never play on top of each other. Returns the Chinese words spoken in the sound, if any.
-   */
   function playMoveSound(nextState: GameState, moveSound: Sound): string | null {
     return soundPlayer.play(isGameOver(nextState) ? NUMBER_GAME_SOUNDS.gameOver : moveSound);
   }
 
-  /** Shows a move right away, then sends it to the server to be saved. */
   function playMove(nextState: GameState, move: NumberGameMove): void {
     gameState = nextState;
     selectedIndex = null;
@@ -201,7 +192,6 @@
 <div class="play-screen">
   <div class="sticky-top">
     <StatusBar fields={statusFields} />
-    <!-- Always takes up its line, so a message coming and going does not move the board under a tap. -->
     <p
       class="feedback"
       class:shown={shownMessage !== null}
@@ -225,7 +215,6 @@
   />
 
   {#if gameOver}
-    <!-- Shown when no pair is left and Add Numbers is used up. -->
     <GameOverPanel
       reason="No pairs are left and Add Numbers and Reshuffle are both used up."
       finalResult={`Final score ${String(gameState.score)} on stage ${String(gameState.stage)}`}

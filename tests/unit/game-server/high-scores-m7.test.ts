@@ -125,11 +125,7 @@ class FakeLeaderboardStore {
     readonly playerResults: readonly StoredGameResult[],
   ) {}
 
-  /* eslint-disable @typescript-eslint/no-unused-vars -- the fake keeps the store signature */
-  *iterateTopResults(
-    _gameId: string,
-    _category: string | null,
-  ): IterableIterator<StoredGameResult> {
+  *iterateTopResults(): IterableIterator<StoredGameResult> {
     for (const result of this.results) {
       this.pulls += 1;
       yield result;

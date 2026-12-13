@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { createReducedMotionPreference } from '../../../apps/web/src/games/reduced-motion-preference.svelte.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -10,10 +9,6 @@ interface MatchMediaSetup {
   readonly list: MediaQueryList;
   readonly matchMedia: ReturnType<typeof vi.fn>;
 }
-
-// jsdom may leave matchMedia undefined, so the tests replace it and restore the stored value.
-// eslint-disable-next-line @typescript-eslint/unbound-method
-const originalMatchMedia = window.matchMedia;
 
 function installMatchMedia(matches: boolean): MatchMediaSetup {
   let currentMatches = matches;
@@ -39,7 +34,7 @@ function installMatchMedia(matches: boolean): MatchMediaSetup {
     dispatchEvent: vi.fn(),
   } as unknown as MediaQueryList;
   const matchMedia = vi.fn(() => list);
-  window.matchMedia = matchMedia;
+  vi.stubGlobal('matchMedia', matchMedia);
   return {
     list,
     matchMedia,
@@ -54,7 +49,7 @@ function installMatchMedia(matches: boolean): MatchMediaSetup {
 }
 
 afterEach(() => {
-  window.matchMedia = originalMatchMedia;
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 

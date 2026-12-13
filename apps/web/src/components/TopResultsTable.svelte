@@ -6,7 +6,6 @@
 
   interface Props {
     readonly game: BrowserGame;
-    /** Null shows the results of every category. */
     readonly category: string | null;
   }
 

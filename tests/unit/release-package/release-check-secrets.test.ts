@@ -105,7 +105,6 @@ describe('release-check tracked secrets (SYS-40)', () => {
     expect(keyProblem).toHaveLength(1);
     expect(keyProblem[0] ?? '').toContain('config/key.pem');
 
-    // Kept as base64 so the tracked test source never contains a credential URL that the scan under test would flag.
     const credentialUrl = Buffer.from(
       'Y29uc3QgdXJsID0gInBvc3RncmVzOi8vYXBwOnJlYWxwYXNzd29yZEBkYi5leGFtcGxlLnRlc3QvZ2FtZXMiOw==',
       'base64',

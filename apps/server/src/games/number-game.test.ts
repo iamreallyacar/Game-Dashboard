@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import type { StoredGameState } from './game-registry.js';
 import { numberGameServerModule } from './number-game.js';
 
-/** A Hard game with one match left (the two 5s) and no Add Numbers, so that match ends it. */
 const ONE_MATCH_FROM_GAME_OVER: GameState = {
   cells: [5, 5, 1, 2, 1, 2, 1, 2, 1, 2],
   score: 120,

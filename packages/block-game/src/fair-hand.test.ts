@@ -16,7 +16,6 @@ const DIAGONAL_GAP_BOARD = {
   ),
 };
 
-// One 3 x 3 gap that no line leaves empty, so placing a shape there clears nothing.
 const SINGLE_SQUARE_GAP_BOARD = {
   cells: cellsFromRows([
     '...00.0000',
@@ -57,8 +56,6 @@ describe('canPlaceWholeHand', () => {
   });
 
   it('counts a hand as not fair when the search limit runs out before a way is found', () => {
-    // Found in simulated play: the 4 x 4 square only fits after the right lines are cleared, and
-    // the search uses up its tried placements on other orders first.
     const boardWhereTheWayIsFoundLate = {
       cells: cellsFromRows([
         '..........',

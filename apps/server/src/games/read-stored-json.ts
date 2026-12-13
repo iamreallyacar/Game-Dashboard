@@ -3,18 +3,15 @@ import type { StoredFormatUpgrade } from '@local/stored-values';
 import { HttpError } from '../http-error.js';
 import { upgradeStoredValue } from './stored-format.js';
 
-/** Marks summary details that cannot be read, so the high score route can omit that one result. */
 export class BrokenStoredValueError extends Error {
   override readonly name = 'BrokenStoredValueError';
 }
 
-/** Summary details as they are kept with a high score. */
 export interface StoredSummaryDetails {
   readonly detailsJson: string;
   readonly detailsVersion: number;
 }
 
-/** Reads stored JSON, upgrades it to the newest format, and checks it, failing with a 500 error. */
 export function readStoredJson<Parsed>(
   json: string,
   version: number,
@@ -35,10 +32,6 @@ export const BROKEN_SAVE = {
   description: 'This save is broken and cannot be used',
 };
 
-/**
- * Reads summary details stored with a high score, upgraded and checked by the game. Broken details
- * are a non-HTTP error so the high score route can omit just that result instead of failing all.
- */
 export function readStoredSummaryDetails(
   stored: StoredSummaryDetails,
   upgrades: readonly StoredFormatUpgrade[],

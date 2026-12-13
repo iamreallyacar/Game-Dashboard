@@ -1,4 +1,3 @@
-// Public entry point of the Block Game rules. Only what the server and the browser use is exported here.
 export type { BoardCell, ShapeColour } from './board-cell.js';
 export { getShape, type BlockShape, type ShapeId } from './shape-catalogue.js';
 export {

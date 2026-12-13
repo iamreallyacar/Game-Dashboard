@@ -28,7 +28,6 @@ export function uniquePlayerId(testInfo: TestInfo, prefix: string): string {
   return `${prefix}${project}${String(Date.now()).slice(-5)}`;
 }
 
-/** Clears saves and results between acceptance tests, leaving player IDs alone. */
 export function resetGameData(): void {
   withDatabase((database) => {
     database.exec('DELETE FROM high_scores');
@@ -38,7 +37,6 @@ export function resetGameData(): void {
 
 export function withDatabase<T>(work: (database: DatabaseSync) => T): T {
   const database = openDatabase(DATA_DIR);
-  // The running acceptance server also writes this file, so wait for its short write locks.
   database.exec('PRAGMA busy_timeout = 5000');
   try {
     return work(database);
@@ -225,14 +223,12 @@ export function seedBlockSave(
   );
 }
 
-/** The aria-label of every numbered board cell, in reading order. */
 export async function numberBoardLabels(page: Page): Promise<(string | null)[]> {
   return page
     .locator('.board button.cell')
     .evaluateAll((cells) => cells.map((cell) => cell.getAttribute('aria-label')));
 }
 
-/** Asserts that the Number Game board shows exactly the numbers in the given text rows. */
 export async function expectNumberBoard(page: Page, rows: readonly string[]): Promise<void> {
   const expected = rows
     .flatMap((row, rowIndex) =>
@@ -247,7 +243,6 @@ export async function expectNumberBoard(page: Page, rows: readonly string[]): Pr
   expect(await numberBoardLabels(page)).toEqual(expected);
 }
 
-/** Drags the first shape in the hand onto the top-left board cell with real touch events. */
 export async function dragFirstShapeToBoard(page: Page): Promise<void> {
   const slot = page.locator('li.slot').first();
   const board = page.locator('[role="img"][aria-label^="Board"]');
@@ -258,7 +253,6 @@ export async function dragFirstShapeToBoard(page: Page): Promise<void> {
     throw new Error('The Block Game slot and board must be on screen');
   }
   const start = { x: slotBox.x + slotBox.width / 2, y: slotBox.y + slotBox.height / 2 };
-  // A finger holds a one-cell shape 56 px above the touch, so the drop point is lower.
   const isTouch = await page.evaluate(() => navigator.maxTouchPoints > 0);
   const end = isTouch
     ? { x: boardBox.x + 16, y: boardBox.y + 96 }

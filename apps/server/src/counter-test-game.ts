@@ -1,6 +1,3 @@
-// A tiny game for the tests of shared server code, so they do not depend on the rules of a real
-// game. The count goes up by the amount of each move, and the game ends when it hits the target.
-// Excluded from the build in tsconfig.build.json.
 import { Type, type Static, type TSchema } from 'typebox';
 import { Value } from 'typebox/value';
 import { defineServerGame } from './games/game-registry.js';
@@ -18,7 +15,6 @@ const counterDetailsSchema = Type.Object(
 
 type CounterState = Static<typeof counterStateSchema>;
 
-/** Format version 1 of the state and the details called the count `value`. */
 function renameValueToCount(stored: unknown): unknown {
   if (typeof stored !== 'object' || stored === null) {
     return stored;

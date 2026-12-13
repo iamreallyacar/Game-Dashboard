@@ -1,9 +1,7 @@
-/** Reports whether the device asks for reduced motion. */
 export function createReducedMotionPreference(): {
   readonly reduced: boolean;
   dispose(): void;
 } {
-  // Environments without matchMedia, such as jsdom, have no device setting to read.
   const mediaQuery =
     typeof window.matchMedia === 'function'
       ? window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -17,7 +15,6 @@ export function createReducedMotionPreference(): {
     get reduced() {
       return reduced;
     },
-    /** Removes the device listener, so nothing changes after the screen is gone. */
     dispose() {
       mediaQuery?.removeEventListener('change', handleChange);
     },

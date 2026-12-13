@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { cleanup, render } from '@testing-library/svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import BlockGameShape from '../../apps/web/src/games/block-game/BlockGameShape.svelte';

@@ -2,11 +2,6 @@ import { clearPair, countNumbers } from './board.js';
 import type { Cell } from './cell.js';
 import { findAllValidPairs } from './find-pair.js';
 
-/**
- * Tries orders of matches and returns the fewest numbers any of them leaves on the board, where 0
- * means the board can be cleared completely. The search stops after looking at the given count of
- * different boards, so on a large board the result can be higher than the true fewest.
- */
 export function findFewestNumbersLeft(
   cells: readonly Cell[],
   width: number,

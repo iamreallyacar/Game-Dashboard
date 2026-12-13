@@ -30,7 +30,6 @@ const moveSchema = Type.Object(
   { additionalProperties: false },
 );
 
-// The schema checks moves at run time and the rules package owns the move type.
 expectSameType<Static<typeof moveSchema>, ColourGameMove>(true);
 
 export const colourGameServerModule = defineServerGame({

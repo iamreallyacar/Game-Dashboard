@@ -2,9 +2,6 @@ import type { SQLOutputValue } from 'node:sqlite';
 
 type Row = Record<string, SQLOutputValue>;
 
-// node:sqlite returns loosely typed rows. These readers check each column so a schema mismatch
-// fails loudly instead of passing a wrong type further into the server.
-
 export function readTextColumn(row: Row, column: string): string {
   const value = row[column];
   if (typeof value !== 'string') {

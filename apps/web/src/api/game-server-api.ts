@@ -1,4 +1,3 @@
-// One function per server route. The request and answer shapes are shared with the server.
 import {
   createPlayerRequestSchema,
   createPlayerResponseSchema,
@@ -26,10 +25,6 @@ function slotPath(gameId: string, slotNumber: number): string {
   return `${gamePath(gameId)}/slots/${String(slotNumber)}`;
 }
 
-/**
- * Names one game in one slot. The server refuses a save id that no longer matches the slot with
- * the error 'save-gone', so a stale page never reaches a newer game in the same slot.
- */
 export interface SaveAddress {
   readonly gameId: string;
   readonly slotNumber: number;
@@ -48,7 +43,6 @@ export async function listPlayerIds(): Promise<readonly string[]> {
   return response.playerIds;
 }
 
-/** Creates a player ID and returns it as the server stored it. */
 export async function createPlayer(playerId: string): Promise<string> {
   const response = await requestJson(
     {
@@ -90,7 +84,6 @@ export async function startGame(request: StartGameRequest): Promise<OpenedSave> 
   );
 }
 
-/** Loads a save and moves its lock to this device. */
 export async function openSave(address: SaveAddress): Promise<OpenedSave> {
   return requestJson(
     { method: 'POST', path: `${savePath(address)}/open`, deviceId: getDeviceId() },
@@ -119,7 +112,6 @@ export async function sendMove(
   );
 }
 
-/** Top results, either across every category or for one category. */
 export async function listHighScores(
   gameId: string,
   category: string | null,
@@ -132,7 +124,6 @@ export async function listHighScores(
   return response.highScores;
 }
 
-/** A player's best result in each category. */
 export async function listPersonalBests(
   gameId: string,
   playerId: string,

@@ -7,7 +7,6 @@ export interface AudioEvent {
   readonly url?: string;
 }
 
-/** Writes one finished Colour Game result through the real high score store. */
 export function seedColourResult(
   playerId: string,
   score: number,
@@ -28,7 +27,6 @@ export function seedColourResult(
   });
 }
 
-/** Makes one seeded Colour Game save unreadable while leaving its slot row in place. */
 export function corruptColourSave(saveId: string): void {
   withDatabase((database) => {
     database
@@ -37,10 +35,6 @@ export function corruptColourSave(saveId: string): void {
   });
 }
 
-/**
- * Records every started tone and every started clip with the clip's own file name. The M3
- * recorder only records the kind, which cannot tell the pop clip from the game-over clip.
- */
 export async function installAudioUrlRecorder(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const events: AudioEvent[] = [];
@@ -53,7 +47,6 @@ export async function installAudioUrlRecorder(page: Page): Promise<void> {
       if (!url.endsWith('.mp3')) {
         return response;
       }
-      // The clip loader reads only the status, ok, and bytes, so the rest of Response is unused.
       return {
         ok: response.ok,
         status: response.status,
@@ -88,7 +81,7 @@ export async function installAudioUrlRecorder(page: Page): Promise<void> {
       }
 
       stop(): void {
-        // The fake envelope ends the tone.
+        return;
       }
     }
 

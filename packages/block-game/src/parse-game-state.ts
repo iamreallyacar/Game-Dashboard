@@ -71,10 +71,6 @@ function readSlots(value: unknown): ShapeSlots {
   return [first, second, third];
 }
 
-/**
- * Checks that a stored value is a well formed game state and returns it typed. Throws an
- * InvalidGameStateError naming the first problem found, so a broken save is never loaded.
- */
 export function parseGameState(value: unknown): GameState {
   const record = readStoredFields(value) ?? fail('expected an object');
   const unknownField = findUnknownField(record, GAME_STATE_KEYS);

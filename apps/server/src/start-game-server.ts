@@ -5,13 +5,6 @@ import { openDatabase } from './database/open-database.js';
 import { createGameRegistry } from './games/create-game-registry.js';
 import type { TypedFastify } from './typed-fastify.js';
 
-/**
- * Game Server release startup path (CON-12, SYS-34).
- *
- * Reads the release settings, opens the data folder and database, builds the HTTP server, and
- * listens. A listen failure releases both the app and the database before the error is rethrown.
- */
-
 export interface StartGameServerOptions {
   readonly env: NodeJS.ProcessEnv;
   readonly webAppDir: string;
@@ -25,10 +18,6 @@ export interface RunningGameServer {
   readonly close: () => Promise<void>;
 }
 
-/**
- * Builds the one-shot signal handler that logs the signal, closes the server once, and exits 0
- * after a clean close or 1 when closing fails, without an unhandled rejection (SYS-34).
- */
 export function createShutdownHandler(
   server: RunningGameServer,
   exit: (code: number) => void,

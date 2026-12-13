@@ -45,7 +45,6 @@ function numbersOn(cells: readonly Cell[]): readonly number[] {
   return cells.filter((cell): cell is Exclude<Cell, null> => cell !== null);
 }
 
-/** The largest number of pairs the digits can form, ignoring where they sit on the board. */
 function largestPairCount(cells: readonly Cell[]): number {
   const counts = digitCounts(cells);
   let total = 0;
@@ -57,7 +56,6 @@ function largestPairCount(cells: readonly Cell[]): number {
   return total;
 }
 
-/** The largest number of visible pairs that share no cell. */
 function largestDisjointVisiblePairCount(cells: readonly Cell[]): number {
   const pairs = findAllValidPairs(cells, BOARD_WIDTH);
   let best = 0;

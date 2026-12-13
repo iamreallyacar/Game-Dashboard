@@ -4,13 +4,37 @@ import { defineConfig } from 'vitest/config';
 
 const WEB_SVELTE_CONFIG = fileURLToPath(new URL('./apps/web/svelte.config.js', import.meta.url));
 
+const JSDOM_TESTS = [
+  'tests/components/**/*.test.ts',
+  'tests/unit/web-app/router.test.ts',
+  'tests/unit/web-app/game-server-api-m2.test.ts',
+  'tests/unit/web-app/reduced-motion-preference.test.ts',
+  'tests/unit/web-app/start-browser-app.test.ts',
+];
+
 export default defineConfig({
-  // Compiles the runes in .svelte.ts files, such as the timed state of the play screens.
   plugins: [svelte({ configFile: WEB_SVELTE_CONFIG })],
-  // Component tests mount the browser build of Svelte, not its server renderer.
   resolve: { conditions: ['browser'] },
   test: {
-    include: ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', 'tests/**/*.test.ts'],
     testTimeout: 20_000,
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'jsdom',
+          environment: 'jsdom',
+          include: JSDOM_TESTS,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'node',
+          environment: 'node',
+          include: ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', 'tests/**/*.test.ts'],
+          exclude: JSDOM_TESTS,
+        },
+      },
+    ],
   },
 });

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DIFFICULTY_PRESETS, type DifficultyId, type HintAllowance } from './difficulty.js';
 
-// Copied from the table in REQUIREMENTS/number-game/difficulty.md (DF-01), so a changed value fails here.
 const DF_01_TABLE: readonly (readonly [DifficultyId, number, HintAllowance, number, number])[] = [
   ['easy', 8, 'unlimited', 5, 6],
   ['normal', 5, 3, 3, 4],

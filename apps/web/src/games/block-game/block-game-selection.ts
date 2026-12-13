@@ -11,19 +11,16 @@ import {
 import type { BoardPosition } from '../board-position.js';
 import { buildPlacementPreview, type PlacementPreview } from './placement-preview.js';
 
-/** The slot a player has chosen, with the shape it held when it was chosen. */
 export interface SlotSelection {
   readonly slotIndex: number;
   readonly shapeId: ShapeId;
 }
 
-/** What activating a slot does: select it, clear the selection, or refuse. */
 export type SlotChoice =
   | { readonly kind: 'selected'; readonly selection: SlotSelection }
   | { readonly kind: 'deselected' }
   | { readonly kind: 'refused'; readonly reason: 'slot-empty' | 'slot-out-of-range' };
 
-/** Turns a slot activation into a new selection, a deselection, or a refusal (SYS-17, SYS-20). */
 export function chooseSlot(
   slots: ShapeSlots,
   current: SlotSelection | null,
@@ -42,7 +39,6 @@ export function chooseSlot(
   return { kind: 'selected', selection: { slotIndex, shapeId } };
 }
 
-/** Builds the landing and line-clear preview when the chosen cell is a destination (SYS-20). */
 export function previewPlacementForCell(
   board: BoardGrid,
   shapeId: ShapeId,
@@ -58,7 +54,6 @@ export function previewPlacementForCell(
       isInside(position.row + cell.rowOffset) && isInside(position.column + cell.columnOffset),
   );
   if (!onBoard) {
-    // The shape would stick out, so only the cells still on the board are previewed.
     const coveredCellIndexes = shape.cells.flatMap((cell) => {
       const row = position.row + cell.rowOffset;
       const column = position.column + cell.columnOffset;
@@ -78,7 +73,6 @@ export function previewPlacementForCell(
   });
 }
 
-/** Builds the place-shape move for the selected slot and chosen destination cell (SYS-5, SYS-29). */
 export function placementMoveFor(selection: SlotSelection, position: BoardPosition): BlockGameMove {
   return {
     type: 'place-shape',
@@ -88,7 +82,6 @@ export function placementMoveFor(selection: SlotSelection, position: BoardPositi
   };
 }
 
-/** Names a destination cell for assistive technology (SYS-20). */
 export function describeDestination(position: BoardPosition): string {
   return `Row ${String(position.row + 1)}, column ${String(position.column + 1)}`;
 }

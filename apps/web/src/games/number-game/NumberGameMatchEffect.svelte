@@ -13,7 +13,6 @@
   const effectCells: readonly BoardPosition[] = $derived([effect.firstCell, effect.secondCell]);
 </script>
 
-<!-- Placed over the board cells, which must be its nearest size container. -->
 {#each effectCells as cell, effectIndex (effectIndex)}
   {#if reducedMotion}
     <span
@@ -41,8 +40,6 @@
 
 <style>
   .over-cell {
-    /* The distance from one cell to the next: the board width plus the grid lines between
-       cells, shared out between the columns. */
     --cell-pitch: calc((100cqi + var(--grid-line)) / var(--board-width));
     position: absolute;
     left: calc((var(--column) + 0.5) * var(--cell-pitch));
@@ -71,7 +68,6 @@
     }
   }
 
-  /* Without movement both cleared cells keep a still highlight for the effect's time. */
   .static-highlight {
     width: var(--cell-pitch);
     aspect-ratio: 1;
@@ -80,7 +76,6 @@
     background: color-mix(in srgb, var(--color-accent) 25%, transparent);
   }
 
-  /* A device setting that changes between renders still leaves the bursts out. */
   @media (prefers-reduced-motion: reduce) {
     .burst {
       display: none;

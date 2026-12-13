@@ -19,7 +19,6 @@ export const BLOCK_SAVE_ID = '223e4567-e89b-12d3-a456-426614174000';
 
 const EMPTY_BLOCK_CELLS: readonly null[] = Array.from({ length: 100 }, () => null);
 
-/** A valid Number Game state. By default it has one pair with line of sight on the top row. */
 export function numberGameState(overrides: Partial<NumberGameState> = {}): NumberGameState {
   return {
     cells: numberCellsFromRows(['11........']),
@@ -34,7 +33,6 @@ export function numberGameState(overrides: Partial<NumberGameState> = {}): Numbe
   };
 }
 
-/** A valid Block Game state with an empty board and one single-block shape in each slot. */
 export function blockGameState(overrides: Partial<BlockGameState> = {}): BlockGameState {
   return {
     cells: [...EMPTY_BLOCK_CELLS],
@@ -60,7 +58,6 @@ export interface InsertSaveOptions {
   readonly moveCount?: number;
 }
 
-/** Puts one hand-made save in a slot and returns its save id. */
 export function insertSave(database: DatabaseSync, options: InsertSaveOptions): string {
   const saveId = options.saveId ?? randomUUID();
   const save: StoredSave = {
@@ -90,7 +87,6 @@ export interface InsertResultOptions {
   readonly detailsVersion?: number;
 }
 
-/** Writes one finished result through the real high score store. */
 export function insertResult(database: DatabaseSync, options: InsertResultOptions): void {
   new HighScoresStore(database).insertResult({
     gameId: options.gameId,

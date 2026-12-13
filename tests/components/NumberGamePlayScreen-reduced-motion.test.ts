@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { cleanup, fireEvent, render } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameState } from '@local/number-game';
@@ -39,10 +38,6 @@ interface MatchMediaSetup {
   change(matches: boolean): void;
 }
 
-// jsdom may leave matchMedia undefined, so the tests replace it and restore the stored value.
-// eslint-disable-next-line @typescript-eslint/unbound-method
-const originalMatchMedia = window.matchMedia;
-
 function installReducedMotion(): MatchMediaSetup {
   let matches = true;
   const listeners = new Set<(event: MediaQueryListEvent) => void>();
@@ -66,7 +61,10 @@ function installReducedMotion(): MatchMediaSetup {
     removeListener: () => undefined,
     dispatchEvent: () => true,
   } as unknown as MediaQueryList;
-  window.matchMedia = vi.fn(() => list);
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => list),
+  );
   return {
     change(nextMatches: boolean) {
       matches = nextMatches;
@@ -93,7 +91,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  window.matchMedia = originalMatchMedia;
+  vi.unstubAllGlobals();
 });
 
 describe('games/number-game/NumberGamePlayScreen.svelte reduced motion', () => {

@@ -8,7 +8,6 @@
   const { fields }: Props = $props();
 </script>
 
-<!-- The values a game keeps on screen during play, such as the score, side by side. -->
 <dl class="status-bar" style:--field-count={fields.length}>
   {#each fields as field (field.label)}
     <div>

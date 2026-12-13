@@ -7,7 +7,6 @@ export interface ColourDefinition {
   readonly symbolLabel: string;
 }
 
-// The symbol is part of the colour identity, so colour-blind players never rely on hue alone.
 export const COLOUR_DEFINITIONS = {
   red: { id: 'red', name: 'Red', symbol: '●', symbolLabel: 'filled circle' },
   blue: { id: 'blue', name: 'Blue', symbol: '▲', symbolLabel: 'filled triangle' },

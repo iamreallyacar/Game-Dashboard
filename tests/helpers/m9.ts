@@ -12,7 +12,6 @@ export const OTHER_COLOUR_SAVE_ID = '523e4567-e89b-12d3-a456-426614174000';
 
 const FULL_COLOUR_BOARD: readonly ColourId[] = Array.from({ length: 100 }, () => 'red');
 
-/** A valid M9 Colour Game state: a full 100-tile board and 100 tiles left. */
 export function colourGameState(overrides: Partial<ColourGameState> = {}): ColourGameState {
   return {
     cells: FULL_COLOUR_BOARD,
@@ -35,7 +34,6 @@ export interface InsertColourSaveOptions {
   readonly moveCount?: number;
 }
 
-/** Puts one hand-made Colour Game save in a slot and returns its save id. */
 export function insertColourSave(database: DatabaseSync, options: InsertColourSaveOptions): string {
   const saveId = options.saveId ?? randomUUID();
   const save: StoredSave = {

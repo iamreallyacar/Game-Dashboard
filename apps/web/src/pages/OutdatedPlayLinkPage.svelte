@@ -9,7 +9,6 @@
   const { game }: Props = $props();
 </script>
 
-<!-- A link that names only the slot could open whichever game is in it now, so it opens none. -->
 <div class="stack" role="alert">
   <h1>This link no longer opens a game</h1>
   <SaveGoneNotice

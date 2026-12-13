@@ -20,7 +20,6 @@
     try {
       onPick(await createPlayer(newPlayerId));
     } catch (error) {
-      // The server explains what is wrong, such as a taken ID or a character that is not allowed.
       createError = describeError(error);
     } finally {
       isCreating = false;
@@ -28,7 +27,6 @@
   }
 </script>
 
-<!-- pick an existing player ID or create a new one. -->
 <section class="stack">
   <h3>Pick your player ID</h3>
   {#await playersRequest}

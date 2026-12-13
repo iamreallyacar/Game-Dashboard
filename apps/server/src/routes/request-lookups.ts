@@ -1,5 +1,3 @@
-// Lookups that several routes start with. Each one throws the matching error when the thing
-// named in the request does not exist.
 import type { PlayersStore } from '../database/players-store.js';
 import type { SaveSlotsStore, StoredSave } from '../database/save-slots-store.js';
 import type { GameRegistry, RegisteredGame } from '../games/game-registry.js';
@@ -25,7 +23,6 @@ export interface SlotLookupDependencies {
   readonly saveSlotsPerGame: number;
 }
 
-/** Finds the game and checks the slot number is within the configured number of slots. */
 export function findGameSlot(
   { games, saveSlotsPerGame }: SlotLookupDependencies,
   params: SlotParams,
@@ -41,11 +38,6 @@ export function findGameSlot(
   return { game, slotNumber: params.slotNumber };
 }
 
-/**
- * Finds the game, the slot, and the save named in the request. A slot that is empty, or that
- * now holds a different game, is refused with 'save-gone', so an old link or a stale tab never
- * reaches someone else's game.
- */
 export function findGameSave(
   dependencies: SlotLookupDependencies,
   params: SaveParams,
@@ -66,7 +58,6 @@ export function findGameSave(
   return { ...gameSlot, save };
 }
 
-/** Finds a player ID in any letter case and returns it as it was created. */
 export function requirePlayerId(players: PlayersStore, requestedPlayerId: string): string {
   const playerId = players.findPlayerId(requestedPlayerId);
   if (playerId === null) {

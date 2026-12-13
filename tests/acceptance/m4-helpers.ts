@@ -4,7 +4,6 @@ import { seedBlockSave } from './m2-helpers.js';
 
 const BOARD_GRID_LINE_PX = 1;
 const TOUCH_LIFT_PX = 56;
-// Drop just inside the wanted cell instead of exactly on its border, so rounding is stable.
 const DROP_BIAS_CELLS = 0.01;
 
 export function blockCellName(row: number, column: number): string {
@@ -44,7 +43,6 @@ export async function openSeededBlockGame(
   return saveId;
 }
 
-/** Reads the colour of every filled board cell, with null for an empty cell. */
 export async function readBlockBoard(page: Page): Promise<readonly (string | null)[]> {
   return page
     .locator('.board .cell')
@@ -118,7 +116,6 @@ async function boardMetrics(page: Page): Promise<BoardMetrics> {
   });
 }
 
-/** Drags a shape from its slot so the top-left of its bounding box lands on the chosen cell. */
 export async function dragBlockSlotToCell(
   page: Page,
   slotIndex: number,

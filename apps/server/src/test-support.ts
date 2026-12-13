@@ -1,4 +1,3 @@
-// Builders shared by the test files. Excluded from the build in tsconfig.build.json.
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
@@ -16,7 +15,6 @@ export const DEVICE_B = { 'x-device-id': 'device-bbbb' };
 export const COUNTER_URL = `/api/games/${COUNTER_GAME_ID}`;
 export const SLOTS_URL = `${COUNTER_URL}/slots`;
 
-/** The URL of one save of the counter test game. Open and moves are added after it. */
 export function saveUrl(slotNumber: number, saveId: string): string {
   return `${SLOTS_URL}/${String(slotNumber)}/saves/${saveId}`;
 }
@@ -33,13 +31,10 @@ function createTestGameRegistry(): GameRegistry {
 }
 
 export interface TestServerOptions {
-  /** The folder of the built browser app. Left out, the server has no browser app to serve. */
   readonly webAppDir?: string;
-  /** The games the server offers. Left out, it offers the counter test game. */
   readonly games?: GameRegistry;
 }
 
-/** A server with an in-memory database. */
 export async function startTestServer(options: TestServerOptions = {}): Promise<TestServer> {
   const webAppDir = options.webAppDir ?? join(tmpdir(), 'no-web-app-here');
   const games = options.games ?? createTestGameRegistry();
@@ -75,7 +70,6 @@ export interface HandMadeSave {
   readonly stateVersion?: number;
 }
 
-/** Puts a hand-made counter game state into a slot, locked to device A. Returns its save id. */
 export function storeSave(database: DatabaseSync, save: HandMadeSave): string {
   const saveId = randomUUID();
   const inserted = new SaveSlotsStore(database).insertSave({

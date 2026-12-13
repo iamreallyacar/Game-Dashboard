@@ -16,7 +16,6 @@ export interface SeedColourBoardOptions {
   readonly saveId?: string;
 }
 
-/** Seeds a Colour Game save with an exact board and returns its save id. */
 export function seedColourBoard(
   playerId: string,
   rows: readonly string[],
@@ -33,7 +32,6 @@ export function seedColourBoard(
   });
 }
 
-/** Seeds a board, opens it, and waits for the board to be on screen. */
 export async function openColourBoard(
   page: Page,
   playerId: string,
@@ -48,7 +46,6 @@ export async function openColourBoard(
   return { saveId, path };
 }
 
-/** Clicks one cell by its exact accessible name. */
 export async function clickColourCell(
   page: Page,
   cells: readonly (ColourId | null)[],
@@ -57,7 +54,6 @@ export async function clickColourCell(
   await page.getByRole('button', { name: colourTileLabel(cells, index), exact: true }).click();
 }
 
-/** Taps on a phone or clicks with a mouse, whichever the browser supports. */
 export async function activateColourCell(
   page: Page,
   cells: readonly (ColourId | null)[],
@@ -72,21 +68,18 @@ export async function activateColourCell(
   }
 }
 
-/** The accessible names of every board button, in reading order. */
 export async function colourBoardLabels(page: Page): Promise<readonly (string | null)[]> {
   return page
     .locator('.board button')
     .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label')));
 }
 
-/** Asserts that the board shows exactly the given rows, including empty cells. */
 export async function expectColourBoard(page: Page, rows: readonly string[]): Promise<void> {
   const cells = colourCellsFromRows(rows);
   await expect(page.locator('.board button')).toHaveCount(100);
   expect(await colourBoardLabels(page)).toEqual(colourTileLabels(cells));
 }
 
-/** Asserts the three status values the Colour Game keeps on screen. */
 export async function expectColourStatus(
   page: Page,
   score: number,
@@ -99,7 +92,6 @@ export async function expectColourStatus(
   await expect(fields.nth(2)).toHaveText(difficulty);
 }
 
-/** Reads one saved Colour Game state straight from the acceptance database. */
 export function readColourSaveState(saveId: string): unknown {
   return withDatabase((database) => {
     const row = database.prepare('SELECT state_json FROM save_slots WHERE save_id = ?').get(saveId);
@@ -110,7 +102,6 @@ export function readColourSaveState(saveId: string): unknown {
   });
 }
 
-/** A full board whose only same-colour side group is the top-left run of the given size. */
 export function boardWithSingleGroup(size: number, target: ColourId = 'red'): readonly string[] {
   const palette = (['red', 'blue', 'green', 'yellow', 'purple'] as const).filter(
     (colour) => colour !== target,

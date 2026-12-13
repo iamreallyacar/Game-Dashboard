@@ -27,7 +27,6 @@ describe('openDatabase', () => {
     database.close();
   });
 
-  // Root can write to any folder, so this case cannot be shown when the tests run as root.
   it.skipIf(process.getuid?.() === 0)('names the folder when it is not writable', () => {
     const dataDir = makeTempFolder();
     chmodSync(dataDir, 0o500);

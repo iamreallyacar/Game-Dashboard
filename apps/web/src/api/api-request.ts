@@ -2,7 +2,6 @@ import { apiErrorBodySchema, checkContractValue, deviceIdSchema } from '@local/g
 import type { Static, TSchema } from 'typebox';
 import { Value } from 'typebox/value';
 
-/** The server answered with an error body: `{ error, message, reason? }`. */
 export class ApiError extends Error {
   override readonly name = 'ApiError';
 
@@ -16,7 +15,6 @@ export class ApiError extends Error {
   }
 }
 
-/** The request never got an answer, for example because the server or the network is down. */
 export class NetworkError extends Error {
   override readonly name = 'NetworkError';
 }
@@ -88,7 +86,6 @@ function checkOutgoingRequest(request: ApiRequest): void {
   }
 }
 
-/** Sends a request and checks the answer against the schema, so a wrong answer fails loudly. */
 export async function requestJson<ResponseSchema extends TSchema>(
   request: ApiRequest,
   responseSchema: ResponseSchema,
@@ -107,7 +104,6 @@ export async function requestJson<ResponseSchema extends TSchema>(
   return body.value;
 }
 
-/** Sends a request whose successful answer has no body. */
 export async function requestWithoutBody(request: ApiRequest): Promise<void> {
   checkOutgoingRequest(request);
   const response = await sendRequest(request);
@@ -116,7 +112,6 @@ export async function requestWithoutBody(request: ApiRequest): Promise<void> {
   }
 }
 
-/** A message for the player that explains any error from a request. */
 export function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }

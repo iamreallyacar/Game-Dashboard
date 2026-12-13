@@ -1,4 +1,3 @@
-// Public entry point of the seeded random generator shared by the game rules packages.
 export {
   createRandomState,
   drawRandomFraction,

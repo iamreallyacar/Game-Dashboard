@@ -3,10 +3,6 @@ import { placeAndClearLines } from './place-and-clear.js';
 import type { ShapeId } from './shape-catalogue.js';
 import { shapeFitsAnywhere, shapeFitsAt } from './shape-fit.js';
 
-/**
- * How many placements the search may try for one hand before it gives up and calls the hand not
- * fair. A count and not a time limit, so the browser and the server always agree.
- */
 const MAX_FAIR_HAND_SEARCH_PLACEMENTS = 1000;
 
 interface SearchBudget {
@@ -51,12 +47,6 @@ function canPlaceRemainingShapes(
   return false;
 }
 
-/**
- * Whether a way was found to place every shape of the hand on the board in some order, with each
- * placement clearing its full lines before the next shape goes down. True always means the
- * hand can be placed. False means it cannot, or that no way was found within
- * `MAX_FAIR_HAND_SEARCH_PLACEMENTS` tried placements.
- */
 export function canPlaceWholeHand(board: BoardGrid, shapeIds: readonly ShapeId[]): boolean {
   return canPlaceRemainingShapes(board, shapeIds, {
     placementsLeft: MAX_FAIR_HAND_SEARCH_PLACEMENTS,

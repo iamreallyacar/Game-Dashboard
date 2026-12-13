@@ -1,5 +1,3 @@
-// Public entry point of the Colour Game rules. Only what the server and the browser use is
-// exported here.
 export type { ColourDefinition, ColourId } from './colour-set.js';
 export { COLOUR_DEFINITIONS, isColourId } from './colour-set.js';
 export type { DifficultyId, DifficultyPreset } from './difficulty.js';

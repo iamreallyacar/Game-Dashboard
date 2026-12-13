@@ -1,20 +1,15 @@
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 import { readChangedRowCount, readIntegerColumn, readTextColumn } from './row-values.js';
 
-/** A used save slot. Empty slots have no row in the database. */
 export interface StoredSave {
   readonly gameId: string;
   readonly slotNumber: number;
-  /** Tells this game apart from earlier and later games in the same slot. */
   readonly saveId: string;
   readonly playerId: string;
   readonly stateJson: string;
-  /** The game's format version of `stateJson`, so older states can be upgraded. */
   readonly stateVersion: number;
-  /** The device that opened the save most recently. Only it may change the save. */
   readonly lockedDeviceId: string;
   readonly lastPlayedAt: string;
-  /** How many moves were applied. A move is applied only when it carries this number. */
   readonly moveCount: number;
 }
 
@@ -57,7 +52,6 @@ export class SaveSlotsStore {
     return row === undefined ? null : toStoredSave(row);
   }
 
-  /** Returns false when the slot is already in use. */
   insertSave(save: StoredSave): boolean {
     const result = this.database
       .prepare(
@@ -102,7 +96,6 @@ export class SaveSlotsStore {
     }
   }
 
-  /** Moves only the device lock, so opening a save leaves its state and last played time alone. */
   lockSave(saveId: string, lockedDeviceId: string): void {
     const result = this.database
       .prepare('UPDATE save_slots SET locked_device_id = ? WHERE save_id = ?')

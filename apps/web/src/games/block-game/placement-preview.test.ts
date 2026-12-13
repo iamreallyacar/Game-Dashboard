@@ -2,7 +2,6 @@ import { BOARD_SIZE, type BoardCell, type BoardGrid } from '@local/block-game';
 import { describe, expect, it } from 'vitest';
 import { buildPlacementPreview } from './placement-preview.js';
 
-/** A 10 x 10 board with the top row filled except its last two cells. */
 function boardWithAlmostFullTopRow(): BoardGrid {
   const cells: BoardCell[] = Array.from({ length: BOARD_SIZE * BOARD_SIZE }, (_, index) =>
     index < BOARD_SIZE - 2 ? 0 : null,

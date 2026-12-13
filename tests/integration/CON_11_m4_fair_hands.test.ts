@@ -4,7 +4,6 @@ import { dealHand } from '../../packages/block-game/src/deal-shapes.js';
 import { canPlaceWholeHand } from '../../packages/block-game/src/fair-hand.js';
 import { makeTestState } from '../../packages/block-game/src/test-support.js';
 
-// SYS-19's crowded board: no full row or column, and the only empty cells are these ten.
 const EMPTY_CELLS = new Set([0, 13, 26, 39, 41, 54, 67, 72, 85, 98]);
 const CROWDED_CELLS = Array.from({ length: 100 }, (_, index): 0 | null =>
   EMPTY_CELLS.has(index) ? null : 0,

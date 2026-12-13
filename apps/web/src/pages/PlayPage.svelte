@@ -26,10 +26,8 @@
 
   let saveStatus = $state<SaveStatus>({ kind: 'saved' });
   let currentSync: MoveSync | null = null;
-  // Every open gets a number, so an earlier answer that arrives late cannot replace a newer one.
   let openRequestSequence = 0;
 
-  /** Loads the save from the server, which also locks it to this device. */
   async function openGame(): Promise<OpenedGame | null> {
     const sequence = ++openRequestSequence;
     currentSync?.stop();
@@ -39,7 +37,6 @@
     if (sequence !== openRequestSequence) {
       return null;
     }
-    // Made after the open answer, because the first move is numbered from the save's move count.
     const sync = new MoveSync(
       (move, moveNumber) => sendMove(saveAddress, move, moveNumber),
       save.moveCount,
@@ -62,8 +59,6 @@
     return error instanceof ApiError && error.errorCode === 'save-gone';
   }
 
-  // Leaving through a link inside the app does not unload the page, so there is no leave warning.
-  // The moves still queued are sent anyway, so they are not lost.
   onDestroy(() => {
     currentSync?.finishPendingMoves();
   });

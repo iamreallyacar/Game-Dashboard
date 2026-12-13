@@ -36,7 +36,6 @@ function describeResult(game: RegisteredGame, result: StoredGameResult): GameRes
   };
 }
 
-/** Reads the readable results in order, leaving out any whose stored details cannot be read. */
 function describeReadableResults(
   game: RegisteredGame,
   storedResults: readonly StoredGameResult[],
@@ -54,7 +53,6 @@ function describeReadableResults(
   return readable;
 }
 
-/** Streams readable results in order and stops at the limit, leaving later stored rows unread. */
 function describeBoundedResults(
   game: RegisteredGame,
   storedResults: IterableIterator<StoredGameResult>,
@@ -87,7 +85,6 @@ function checkCategory(game: RegisteredGame, category: string): void {
   }
 }
 
-/** Keeps the best readable result in each category, in the game's own category order. */
 function bestPerCategory(game: RegisteredGame, results: readonly GameResult[]): GameResult[] {
   const bestByCategory = new Map<string, GameResult>();
   for (const result of results) {

@@ -57,7 +57,7 @@ class FakeOscillatorNode {
   }
 
   stop(): void {
-    // The envelope ends the tone.
+    return;
   }
 }
 

@@ -17,18 +17,13 @@
 
   interface Props {
     readonly cells: readonly BoardCell[];
-    /** Where the dragged or selected shape would land, or null when nothing is previewed. */
     readonly preview: PlacementPreview | null;
-    /** The colour of the dragged or selected shape, used for its preview. */
     readonly previewColour: ShapeColour | null;
     readonly clearEffects: readonly ClearEffect[];
-    /** Whether a slot is selected, so the cells are destination buttons (SYS-20). */
     readonly selecting: boolean;
-    /** Whether the device asks for reduced motion (SYS-24). */
     readonly reducedMotion: boolean;
     readonly onPreviewCell: (position: BoardPosition | null) => void;
     readonly onChooseCell: (position: BoardPosition) => void;
-    /** The grid element, so the play screen can measure where the cells are on the screen. */
     boardElement?: HTMLElement | undefined;
   }
 
@@ -74,15 +69,11 @@
     if (event.key !== 'Enter' && event.key !== ' ') {
       return;
     }
-    // Keeps the browser from also turning the key press into a click.
     event.preventDefault();
     onChooseCell(position);
   }
 </script>
 
-<!-- A square board that is always fully on screen. The lines between cells are the
-     board background showing through the gaps. While a shape is selected, every cell is a
-     destination button; otherwise the board is one labelled image for screen readers. -->
 <div
   class="board"
   style:--board-size={BOARD_SIZE}
@@ -144,8 +135,6 @@
     display: grid;
     grid-template-columns: repeat(var(--board-size), minmax(0, 1fr));
     gap: var(--grid-line);
-    /* Wide enough to play comfortably, but never wider than the screen, and short enough on a
-       phone that the slots still fit below it. */
     width: min(100%, 30rem, 58svh);
     margin: 0 auto;
     border: 1px solid var(--color-border);
@@ -171,7 +160,6 @@
     outline-offset: -2px;
   }
 
-  /* Filled cells are drawn raised, so they differ from empty cells by more than colour. */
   .cell.filled {
     border-radius: 3px;
     background: var(--block-colour);
@@ -185,7 +173,6 @@
     box-shadow: inset 0 0 0 2px var(--ghost-colour);
   }
 
-  /* Stripes as well as the error colour, so a shape that does not fit is clear without colour. */
   .cell.blocked {
     background: repeating-linear-gradient(
       45deg,
@@ -194,7 +181,6 @@
     );
   }
 
-  /* A thick inner frame marks the cells of the lines that would clear. */
   .cell.clearing {
     box-shadow: inset 0 0 0 3px var(--color-hint-border);
   }

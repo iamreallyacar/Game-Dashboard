@@ -53,37 +53,29 @@
   const RETURNED_SLOT_SHOW_MS = 400;
   const CLEAR_EFFECT_SHOW_MS = POP_UP_LONGEST_MS;
 
-  /** A shape on its way from a slot to the board. */
   interface ActiveDrag {
     readonly slotIndex: number;
     readonly shapeId: ShapeId;
     readonly pointerId: number;
-    /** Where the pointer holds the shape, from the shape's top-left corner. */
     readonly grabOffset: ScreenPoint;
-    /** The board cell pitch when the shape was picked up, so it is drawn at board size. */
     readonly cellPitchPx: number;
     readonly shapeTopLeft: ScreenPoint;
-    /** Where the shape would land if dropped now, or null when it is not over the board. */
     readonly target: DropTarget | null;
-    /** Where the pointer first went down, so a touch jitter is not mistaken for a drag. */
     readonly pointerStart: ScreenPoint;
   }
 
   const { storedState, saveMove, newGamePath, dashboardPath }: PlayScreenProps = $props();
 
-  // The shared play page builds a new screen for every load, so only the first state is read.
   function readStoredState(): GameState {
     return parseGameState(storedState);
   }
 
   let gameState: GameState = $state.raw(readStoredState());
-  // A press starts a drag only once the pointer moves past the tap wobble, so a tap still selects.
   let pendingDrag: ActiveDrag | null = null;
   let drag: ActiveDrag | null = $state.raw(null);
   let selectedSlot = $state.raw<SlotSelection | null>(null);
   let focusedCell: BoardPosition | null = $state.raw(null);
   let focusBoardAfterSelection = $state(false);
-  // Set by the capture handler when the slot was activated with Enter or Space.
   let keyboardSlotSelection = false;
   const returnedSlotIndex = createTimedValue<number>(RETURNED_SLOT_SHOW_MS);
   const feedback = createTimedValue<string>(FEEDBACK_SHOW_MS);
@@ -95,7 +87,6 @@
   const reducedMotion = createReducedMotionPreference();
 
   const gameOver = $derived(isGameOver(gameState));
-  // Score and streak stay on screen during play.
   const statusFields: readonly DetailField[] = $derived([
     { label: 'Score', value: String(gameState.score) },
     { label: 'Streak', value: String(gameState.streak) },
@@ -129,7 +120,6 @@
     clearEffects.dispose();
   });
 
-  // Moves focus to the first destination cell so a keyboard player can choose it right away.
   $effect(() => {
     if (!focusBoardAfterSelection || selectedSlot === null || boardElement === undefined) {
       return;
@@ -164,7 +154,6 @@
     };
   }
 
-  /** Must be called before the placement is shown, while the cells still match. */
   function showClearEffect(
     clearedCellIndexes: readonly CellIndex[],
     placedCellIndexes: readonly CellIndex[],
@@ -180,8 +169,6 @@
     }));
   }
 
-  /** Where the board cells are on the screen right now. Measured again on every move, since the
-   *  page may have scrolled since the shape was picked up. */
   function measureBoard(): BoardMetrics {
     if (boardElement === undefined) {
       throw new Error('The board must be on screen before a shape can be dragged');
@@ -261,13 +248,11 @@
       return;
     }
     if (drag === null) {
-      // The press stayed inside the tap wobble, so BlockGameSlots answers it as its own tap.
       return;
     }
     const droppedDrag = dragTo(pressedDrag, pointerOf(event));
     drag = null;
     if (droppedDrag.target === null) {
-      // Released away from the board, so the drag is cancelled without selecting the slot (SYS-20).
       return;
     }
     const placed = placeShape(
@@ -279,7 +264,6 @@
     }
   }
 
-  /** A cancelled pointer, or the window losing focus, puts the shape back in its slot. */
   function cancelDrag(): void {
     pendingDrag = null;
     drag = null;
@@ -294,10 +278,6 @@
     }
   }
 
-  /**
-   * Plays the game over sound alone when the placement ended the game, so two sounds never play on
-   * top of each other. Returns the Chinese words of the line clear cheer, or null when none played.
-   */
   function playPlacementSound(clearedLineCount: number, nextState: GameState): string | null {
     if (isGameOver(nextState)) {
       return soundPlayer.play(BLOCK_GAME_SOUNDS.gameOver);
@@ -309,11 +289,9 @@
     );
   }
 
-  /** Shows a placement right away, then sends it to the server to be saved. */
   function placeShape(selection: SlotSelection, position: BoardPosition): boolean {
     const result = applyPlacement(gameState, selection.slotIndex, position.row, position.column);
     if (!result.accepted) {
-      // The shape goes back to its slot.
       returnedSlotIndex.show(selection.slotIndex);
       feedback.show(PLACEMENT_REFUSAL_MESSAGES[result.reason]);
       soundPlayer.play(BLOCK_GAME_SOUNDS.invalidDrop);
@@ -399,7 +377,6 @@
 
 <div class="play-screen" onkeydowncapture={handleScreenKeyDownCapture}>
   <StatusBar fields={statusFields} />
-  <!-- Always takes up its line, so a message coming and going does not move the board mid-drag. -->
   <p class="feedback" class:shown={feedback.current !== null} role="status">
     {feedback.current ?? ''}
   </p>
@@ -417,7 +394,6 @@
   />
 
   {#if gameOver}
-    <!-- Shown when none of the shapes left in the hand fits on the board. -->
     <GameOverPanel
       reason="None of your remaining shapes fits on the board."
       finalResult={`Final score ${String(gameState.score)} with ${String(gameState.linesCleared)} lines cleared`}
@@ -440,8 +416,6 @@
 </div>
 
 {#if drag !== null}
-  <!-- The shape follows the pointer at board size. It ignores the pointer, so it never gets in the
-       way of the drop. -->
   <div
     class="dragged-shape"
     style:left={`${String(drag.shapeTopLeft.x)}px`}

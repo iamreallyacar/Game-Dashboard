@@ -82,7 +82,6 @@ describe('board', () => {
     expect(hasLineOfSight(readingOrder, 10, 6, 11)).toBe(true);
     expect(hasLineOfSight(cellsFromRows(['1111113.1.', '.7........']), 10, 6, 11)).toBe(false);
 
-    // A diagonal that would leave the board stops at the edge and never wraps to the next row.
     const noWrap = cellsFromRows(['.........3', '..1.......', '.7........']);
     expect(hasLineOfSight(noWrap, 10, 9, 21)).toBe(false);
     const forward: readonly Cell[] = [3, null, 7];

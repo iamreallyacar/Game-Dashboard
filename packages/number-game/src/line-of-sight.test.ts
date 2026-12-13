@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { findBackwardVisibleCells, hasLineOfSight } from './line-of-sight.js';
 import { cellsFromRows } from './test-support.js';
 
-// Width 10 board where every cell is filled unless a test clears a path.
 const FULL_ROW = '1111111111';
 
 function indexAt(row: number, column: number): number {
@@ -47,8 +46,6 @@ describe('hasLineOfSight', () => {
   });
 
   it('sees along reading order into the next row (the 3 and 7 example from the rules)', () => {
-    // Row 1 column 7 holds a 3, row 2 column 2 holds a 7, and row 1 columns 8 to 10 and row 2
-    // column 1 are empty.
     const cells = cellsFromRows(['1111113...', '.711111111']);
     expect(hasLineOfSight(cells, 10, indexAt(1, 7), indexAt(2, 2))).toBe(true);
   });
@@ -59,8 +56,6 @@ describe('hasLineOfSight', () => {
   });
 
   it('does not wrap diagonals around the board edge', () => {
-    // Wrapping down-right from row 1 column 10 would pass the empty row 2 column 1 and reach
-    // row 3 column 2. Reading order is blocked by the rest of row 2.
     const cells = cellsFromRows(['1111111113', '.111111111', '1711111111']);
     expect(hasLineOfSight(cells, 10, indexAt(1, 10), indexAt(3, 2))).toBe(false);
   });
@@ -78,7 +73,6 @@ describe('findBackwardVisibleCells', () => {
 
   it('sees straight up and up both diagonals, stopping at the first number in each', () => {
     const cells = cellsFromRows(['12345', '.6.7.', '.....', '.....']);
-    // Reading order sees the 7, up crosses an empty cell to the 2, then up-right and up-left.
     expect(findBackwardVisibleCells(cells, 5, 12)).toEqual([8, 2, 8, 6]);
   });
 

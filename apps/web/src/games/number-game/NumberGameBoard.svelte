@@ -16,7 +16,6 @@
     readonly width: number;
     readonly selectedIndex: CellIndex | null;
     readonly hintPair: CellPair | null;
-    /** The two cells of a wrong match, which shake briefly. */
     readonly rejectedPair: CellPair | null;
     readonly matchEffects: readonly MatchEffect[];
     readonly reducedMotion: boolean;
@@ -47,8 +46,6 @@
   }
 </script>
 
-<!-- The board grows downwards without a limit and the page scrolls with it.
-     The lines between cells are the board background showing through the gaps. -->
 <div class="board" style:--board-width={width} style:--grid-line="{String(BOARD_GRID_LINE_PX)}px">
   {#each cells as cell, index (index)}
     {#if cell === null}
@@ -97,7 +94,6 @@
     border-radius: 0;
     background: var(--color-surface);
     color: var(--color-text);
-    /* The font follows the cell size, which follows the board width on any screen. */
     font-size: calc(100cqi / var(--board-width) * 0.55);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
@@ -111,7 +107,6 @@
     cursor: default;
   }
 
-  /* Inset outlines mark a cell without changing its size or covering the grid lines. */
   .cell.hinted {
     background: var(--color-hint);
     box-shadow: inset 0 0 0 2px var(--color-hint-border);

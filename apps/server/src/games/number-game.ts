@@ -34,7 +34,6 @@ const moveSchema = Type.Union([
   Type.Object({ type: Type.Literal('reshuffle') }, { additionalProperties: false }),
 ]);
 
-// The schema checks moves at run time and the rules package owns the move type.
 expectSameType<Static<typeof moveSchema>, NumberGameMove>(true);
 
 export const numberGameServerModule = defineServerGame({

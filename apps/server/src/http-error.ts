@@ -1,7 +1,6 @@
 import type { ApiErrorBody } from '@local/game-server-api';
 import type { FastifyInstance } from 'fastify';
 
-/** An error the client caused or should know about. The error handler turns it into a response. */
 export class HttpError extends Error {
   override readonly name = 'HttpError';
 
@@ -43,7 +42,6 @@ export function registerErrorHandler(app: FastifyInstance): void {
   });
 }
 
-/** Fastify marks requests it refuses itself, such as a broken JSON body, with a 4xx status code. */
 function readClientErrorStatusCode(error: unknown): number | null {
   if (typeof error !== 'object' || error === null || !('statusCode' in error)) {
     return null;

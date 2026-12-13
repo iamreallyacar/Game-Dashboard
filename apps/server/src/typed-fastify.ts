@@ -7,7 +7,6 @@ import type {
   RawServerDefault,
 } from 'fastify';
 
-/** A Fastify instance whose route schemas also give the handlers their types. */
 export type TypedFastify = FastifyInstance<
   RawServerDefault,
   RawRequestDefaultExpression,

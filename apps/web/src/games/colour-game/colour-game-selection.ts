@@ -7,7 +7,6 @@ import {
   type TileGroup,
 } from '@local/colour-game';
 
-/** What one tile selection did to the pending group. */
 export type SelectionOutcome =
   | { readonly kind: 'cleared' }
   | { readonly kind: 'highlighted'; readonly group: TileGroup; readonly points: number }
@@ -19,13 +18,11 @@ export type SelectionOutcome =
     }
   | { readonly kind: 'refused'; readonly reason: 'isolated-tile'; readonly index: CellIndex };
 
-/** Turns one tile selection into a highlight, a pop move, a cleared preview, or a refusal. */
 export function selectTile(
   state: GameState,
   selectedGroup: readonly CellIndex[] | null,
   index: CellIndex,
 ): SelectionOutcome {
-  // findTileGroup also rejects an index the board cannot have, so a bad index never pops.
   const group = findTileGroup(state.cells, index);
   if (group === null) {
     return { kind: 'cleared' };

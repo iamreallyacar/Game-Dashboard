@@ -1,11 +1,9 @@
 import type { Static, TSchema } from 'typebox';
 import { Value } from 'typebox/value';
 
-/** Either the validated value or the reason it does not match the contract schema. */
 export type ContractCheckResult<T> =
   { readonly ok: true; readonly value: T } | { readonly ok: false; readonly problem: string };
 
-/** Checks a value against a contract schema, naming the failing JSON pointer when it does not match. */
 export function checkContractValue<Schema extends TSchema>(
   schema: Schema,
   value: unknown,

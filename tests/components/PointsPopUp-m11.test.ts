@@ -1,27 +1,26 @@
-// @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import PointsPopUp from '../../apps/web/src/components/PointsPopUp.svelte';
 
-// eslint-disable-next-line @typescript-eslint/unbound-method
-const originalMatchMedia = window.matchMedia;
-
 function installReducedMotion(): void {
-  window.matchMedia = vi.fn(() => ({
-    matches: true,
-    media: '(prefers-reduced-motion: reduce)',
-    onchange: null,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-    addListener: () => undefined,
-    removeListener: () => undefined,
-    dispatchEvent: () => true,
-  }));
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => ({
+      matches: true,
+      media: '(prefers-reduced-motion: reduce)',
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => true,
+    })),
+  );
 }
 
 afterEach(() => {
   cleanup();
-  window.matchMedia = originalMatchMedia;
+  vi.unstubAllGlobals();
 });
 
 describe('components/PointsPopUp.svelte M11', () => {

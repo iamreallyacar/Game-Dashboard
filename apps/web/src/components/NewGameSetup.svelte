@@ -8,16 +8,13 @@
 
   interface Props {
     readonly game: SavedBrowserGame;
-    /** The empty slot the new game starts in. */
     readonly slotNumber: number;
     readonly onStarted: (saveId: string) => void;
-    /** Goes back to the save slots without starting a game. */
     readonly onCancel: () => void;
   }
 
   const { game, slotNumber, onStarted, onCancel }: Props = $props();
 
-  // A new game asks for a player ID, then the game's options.
   type Step =
     | { readonly kind: 'player' }
     | { readonly kind: 'options'; readonly playerId: string }
@@ -30,7 +27,6 @@
     return game.loadNewGameOptionsForm();
   }
 
-  // The options form is downloaded only once the player is picked, so the page loads fast.
   let optionsFormRequest: Promise<Component<NewGameOptionsFormProps>> | null = $state(null);
 
   function pickPlayer(playerId: string): void {

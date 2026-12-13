@@ -26,7 +26,6 @@ export interface InMemoryServerOptions {
   readonly saveSlotsPerGame?: number;
 }
 
-/** The real server with its real game registry and an isolated in-memory database. */
 export async function startInMemoryServer(
   options: InMemoryServerOptions = {},
 ): Promise<InMemoryServer> {
@@ -52,7 +51,6 @@ export interface HttpServer extends InMemoryServer {
   readonly baseUrl: string;
 }
 
-/** The real server behind a real network socket, for browser and HTTP client tests. */
 export async function startHttpServer(options: InMemoryServerOptions = {}): Promise<HttpServer> {
   const server = await startInMemoryServer(options);
   await server.app.listen({ host: '127.0.0.1', port: 0 });
@@ -63,7 +61,6 @@ export async function startHttpServer(options: InMemoryServerOptions = {}): Prom
   return { ...server, baseUrl: `http://127.0.0.1:${String(address.port)}` };
 }
 
-/** A temporary folder holding a tiny built browser app. */
 export function makeWebAppDir(): string {
   const webAppDir = mkdtempSync(join(tmpdir(), 'game-dashboard-web-app-'));
   writeFileSync(join(webAppDir, 'index.html'), '<html><body>Game Dashboard</body></html>');
@@ -71,7 +68,6 @@ export function makeWebAppDir(): string {
   return webAppDir;
 }
 
-/** A port that was free a moment ago, so a spawned server can listen on it. */
 export async function reservePort(): Promise<number> {
   const server = createServer();
   await new Promise<void>((resolve, reject) => {
@@ -107,7 +103,6 @@ export interface SpawnServerOptions {
   readonly extraEnv?: NodeJS.ProcessEnv;
 }
 
-/** Starts the built server entry point the same way the host starts it. */
 export async function startBuiltServer(options: SpawnServerOptions): Promise<SpawnedServer> {
   const port = options.port ?? (await reservePort());
   const child = spawn(process.execPath, ['apps/server/dist/index.js'], {
@@ -149,7 +144,6 @@ export async function startBuiltServer(options: SpawnServerOptions): Promise<Spa
   };
 }
 
-/** Runs the built entry point with invalid settings and returns its exit code and output. */
 export async function runBuiltServerUntilExit(
   env: NodeJS.ProcessEnv,
 ): Promise<{ readonly exitCode: number | null; readonly output: string }> {
@@ -185,7 +179,8 @@ async function waitForHealth(
         return;
       }
     } catch {
-      // The server is still starting.
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      continue;
     }
     await new Promise((resolve) => setTimeout(resolve, 100));
   }

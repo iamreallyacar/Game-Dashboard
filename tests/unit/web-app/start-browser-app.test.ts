@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6,7 +5,6 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { startBrowserApp } from '../../../apps/web/src/start-browser-app.js';
 
-// Read from the working directory because jsdom replaces the global URL class the test helper uses.
 const REPO_ROOT = process.cwd();
 
 const tempFolders: string[] = [];

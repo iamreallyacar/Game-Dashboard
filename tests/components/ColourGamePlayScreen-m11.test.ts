@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GAME_OVER_SOUND } from '../../apps/web/src/audio/clip-sounds.js';
@@ -7,8 +6,6 @@ import ColourGamePlayScreen from '../../apps/web/src/games/colour-game/ColourGam
 import { COLOUR_GAME_SOUNDS } from '../../apps/web/src/games/colour-game/colour-game-sounds.js';
 import { colourStateFromRows } from '../helpers/m10.js';
 
-// M11 adds the big-pop and game-over sounds. This view keeps the M10 code compiling while the
-// new names are missing, so every new assertion fails on the missing sound or words behavior.
 const SOUNDS = COLOUR_GAME_SOUNDS as Readonly<Record<string, Sound>>;
 
 const soundPlayerMock = vi.hoisted(() => {
@@ -103,20 +100,20 @@ function tile(name: string): HTMLElement {
   return screen.getByRole('button', { name });
 }
 
-// eslint-disable-next-line @typescript-eslint/unbound-method
-const originalMatchMedia = window.matchMedia;
-
 function installReducedMotion(): void {
-  window.matchMedia = vi.fn(() => ({
-    matches: true,
-    media: '(prefers-reduced-motion: reduce)',
-    onchange: null,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-    addListener: () => undefined,
-    removeListener: () => undefined,
-    dispatchEvent: () => true,
-  }));
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => ({
+      matches: true,
+      media: '(prefers-reduced-motion: reduce)',
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => true,
+    })),
+  );
 }
 
 function installSoundWords(): void {
@@ -138,7 +135,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  window.matchMedia = originalMatchMedia;
+  vi.unstubAllGlobals();
 });
 
 describe('games/colour-game/ColourGamePlayScreen.svelte M11 sounds and words', () => {

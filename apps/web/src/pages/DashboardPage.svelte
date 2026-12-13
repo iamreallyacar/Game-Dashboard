@@ -9,7 +9,6 @@
   const { games }: Props = $props();
 </script>
 
-<!-- every registered game with its name and description. -->
 <h1>Games</h1>
 <ul class="game-list">
   {#each games as game (game.id)}

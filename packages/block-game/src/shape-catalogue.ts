@@ -1,39 +1,28 @@
 import type { ShapeColour } from './board-cell.js';
 
-/** Position of one block inside a shape, counted from the top-left corner of its bounding box. */
 export interface ShapeCell {
   readonly rowOffset: number;
   readonly columnOffset: number;
 }
 
-/** One entry of the shape catalogue, in the fixed orientation it is dealt in. */
 export interface BlockShape {
   readonly id: ShapeId;
   readonly cells: readonly ShapeCell[];
-  /** Rows of the bounding box, from 1 to 5. */
   readonly height: number;
-  /** Columns of the bounding box, from 1 to 5. */
   readonly width: number;
   readonly colour: ShapeColour;
-  /** Chance of being dealt at the start of a game, relative to the other shapes. A whole number of 1 or more. */
   readonly startingWeight: number;
-  /** Chance of being dealt once the weights have finished moving. A whole number of 1 or more. */
   readonly lateWeight: number;
 }
 
 interface ShapeDefinition {
   readonly id: string;
-  /** Rows of the bounding box written as text, where '#' is a block and '.' is a gap. */
   readonly pattern: readonly string[];
   readonly colour: ShapeColour;
   readonly startingWeight: number;
   readonly lateWeight: number;
 }
 
-// Every shape the game can deal, each orientation as its own entry. The two weights are the one
-// place to tune how often each shape appears: a game starts on the starting weights
-// and moves to the late weights over the first placements.
-// Ids are stored in saved games, so never rename or remove one that has shipped.
 const SHAPE_DEFINITIONS = [
   { id: 'single', pattern: ['#'], colour: 0, startingWeight: 4, lateWeight: 1 },
 
@@ -135,7 +124,6 @@ const SHAPE_DEFINITIONS = [
     lateWeight: 4,
   },
 
-  // The L names say where the long arm is and which way its foot points.
   {
     id: 'l-tall-left-foot-right',
     pattern: ['#.', '#.', '##'],
@@ -193,13 +181,11 @@ const SHAPE_DEFINITIONS = [
     lateWeight: 2,
   },
 
-  // The T names say which way the middle bump points.
   { id: 't-up', pattern: ['.#.', '###'], colour: 0, startingWeight: 2, lateWeight: 2 },
   { id: 't-down', pattern: ['###', '.#.'], colour: 0, startingWeight: 2, lateWeight: 2 },
   { id: 't-left', pattern: ['.#', '##', '.#'], colour: 0, startingWeight: 2, lateWeight: 2 },
   { id: 't-right', pattern: ['#.', '##', '#.'], colour: 0, startingWeight: 2, lateWeight: 2 },
 
-  // The big T names say which way the stem points.
   { id: 't-big-down', pattern: ['###', '.#.', '.#.'], colour: 0, startingWeight: 1, lateWeight: 3 },
   { id: 't-big-up', pattern: ['.#.', '.#.', '###'], colour: 0, startingWeight: 1, lateWeight: 3 },
   {
@@ -211,7 +197,6 @@ const SHAPE_DEFINITIONS = [
   },
   { id: 't-big-left', pattern: ['..#', '###', '..#'], colour: 0, startingWeight: 1, lateWeight: 3 },
 
-  // The U names say which way the opening faces.
   { id: 'u-open-up', pattern: ['#.#', '###'], colour: 6, startingWeight: 1, lateWeight: 3 },
   { id: 'u-open-down', pattern: ['###', '#.#'], colour: 6, startingWeight: 1, lateWeight: 3 },
   { id: 'u-open-right', pattern: ['##', '#.', '##'], colour: 6, startingWeight: 1, lateWeight: 3 },
@@ -222,7 +207,6 @@ const SHAPE_DEFINITIONS = [
   { id: 'z-wide', pattern: ['##.', '.##'], colour: 2, startingWeight: 2, lateWeight: 3 },
   { id: 'z-tall', pattern: ['.#', '##', '#.'], colour: 2, startingWeight: 2, lateWeight: 3 },
 
-  // Down diagonals run from the top-left to the bottom-right, up diagonals the other way.
   { id: 'diagonal-2-down', pattern: ['#.', '.#'], colour: 3, startingWeight: 1, lateWeight: 2 },
   { id: 'diagonal-2-up', pattern: ['.#', '#.'], colour: 3, startingWeight: 1, lateWeight: 2 },
   {
@@ -251,7 +235,6 @@ function failDefinition(id: string, problem: string): never {
   throw new Error(`Shape '${id}' in the catalogue is invalid: ${problem}`);
 }
 
-/** Turns a text pattern into cells, and checks that its bounding box is tight and at most 5 x 5. */
 function buildShape(definition: ShapeDefinition & { readonly id: ShapeId }): BlockShape {
   const { id, pattern } = definition;
   const height = pattern.length;

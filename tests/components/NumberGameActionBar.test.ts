@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import NumberGameActionBar from '../../apps/web/src/games/number-game/NumberGameActionBar.svelte';

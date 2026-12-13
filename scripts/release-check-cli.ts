@@ -12,13 +12,6 @@ import {
 } from './release-check.js';
 import { findRetiredContentProblems } from './release-hygiene.js';
 
-/**
- * Release Package command-line verification (SYS-34, SYS-37, SYS-38, SYS-40).
- *
- * Loads the shipped release files and the tracked file list, then returns every readable problem
- * with the exit code the command should use. The command entry point prints the result.
- */
-
 export interface ReleaseCheckCliResult {
   readonly exitCode: number;
   readonly output: string;

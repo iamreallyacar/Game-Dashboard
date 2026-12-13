@@ -4,7 +4,6 @@
 
   interface Props {
     readonly shapeId: ShapeId;
-    /** Any CSS length, so the slots and the dragged shape can draw it at different sizes. */
     readonly cellSize: string;
     readonly gap: string;
   }
@@ -14,7 +13,6 @@
   const shape = $derived(getShape(shapeId));
 </script>
 
-<!-- Only draws the shape. Labels are given by whatever holds it. -->
 <span
   class="shape"
   style:--shape-width={shape.width}
@@ -40,7 +38,6 @@
     grid-template-rows: repeat(var(--shape-height), var(--shape-cell-size));
   }
 
-  /* The same raised look as the filled board cells. */
   .block {
     border-radius: 3px;
     box-shadow:

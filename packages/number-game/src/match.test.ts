@@ -23,7 +23,6 @@ describe('applyMatch', () => {
     expect(result.accepted && result.state.cells).toEqual(
       cellsFromRows(['1111111111', '2222222222']),
     );
-    // NG-23: 10 for the match plus 50 for the removed row.
     expect(result.accepted && result.state.score).toBe(60);
     expect(result.accepted && result.removedRowCount).toBe(1);
   });
@@ -43,7 +42,6 @@ describe('applyMatch', () => {
     expect(result.stageCleared).toBe(true);
     expect(result.removedRowCount).toBe(2);
     expect(result.state.stage).toBe(3);
-    // 100 + 10 for the match + 2 rows of 50 + 500 * stage 2
     expect(result.state.score).toBe(1210);
     expect(result.state.cells).toHaveLength(100);
     expect(result.state.addNumbersLeft).toBe(DIFFICULTY_PRESETS.normal.addNumbersUsesPerStage);

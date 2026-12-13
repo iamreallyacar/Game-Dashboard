@@ -1,6 +1,5 @@
 import type { ColourId } from './colour-set.js';
 
-/** Position of a cell in reading order, starting at 0 for the top-left cell. */
 export type CellIndex = number;
 
 export const BOARD_WIDTH = 10;
@@ -15,10 +14,6 @@ export function columnOf(index: CellIndex, width: number): number {
   return index % width;
 }
 
-/**
- * Collapses a board after a pop: every remaining tile falls to the bottom of its column in
- * top-to-bottom order, then fully empty columns close and the columns to their right move left.
- */
 export function collapseBoard(
   cells: readonly (ColourId | null)[],
   width: number,
@@ -35,7 +30,6 @@ export function collapseBoard(
   }
   const rowCount = cells.length / width;
 
-  // First fall within each column, so the tiles keep their top-to-bottom order.
   const fallen: (ColourId | null)[] = Array.from({ length: cells.length }, () => null);
   const columnsWithTiles: number[] = [];
   for (let column = 0; column < width; column += 1) {
@@ -55,7 +49,6 @@ export function collapseBoard(
     });
   }
 
-  // Then close every fully empty column and move the columns to its right left.
   const collapsed: (ColourId | null)[] = Array.from({ length: cells.length }, () => null);
   columnsWithTiles.forEach((sourceColumn, targetColumn) => {
     for (let row = 0; row < rowCount; row += 1) {

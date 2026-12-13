@@ -29,7 +29,6 @@ interface ColourResultOptions {
   readonly details?: Record<string, unknown>;
 }
 
-/** Writes one Colour Game result through the real high score store. */
 function insertColourResult(database: DatabaseSync, options: ColourResultOptions): void {
   new HighScoresStore(database).insertResult({
     gameId: 'colour-game',

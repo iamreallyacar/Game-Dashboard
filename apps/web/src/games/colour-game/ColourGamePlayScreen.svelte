@@ -32,7 +32,6 @@
 
   const { storedState, saveMove, newGamePath, dashboardPath }: PlayScreenProps = $props();
 
-  // The shared play page builds a new screen for every load, so the saved state is read once.
   function readStoredState(): GameState {
     return parseGameState(storedState);
   }
@@ -49,7 +48,6 @@
   const reducedMotion = createReducedMotionPreference();
 
   const gameOver = $derived(isGameOver(gameState));
-  // Score, tiles left, and difficulty stay on screen during play.
   const statusFields: readonly DetailField[] = $derived([
     { label: 'Score', value: String(gameState.score) },
     { label: 'Tiles left', value: String(gameState.tilesLeft) },
@@ -90,7 +88,6 @@
     return { row: rowOf(index, BOARD_WIDTH), column: columnOf(index, BOARD_WIDTH) };
   }
 
-  /** The cell above the group's top centre, so the points float up from above the group. */
   function pointsAboveGroup(indexes: readonly CellIndex[]): BoardPosition {
     const positions = indexes.map(positionOf);
     const topRow = Math.min(...positions.map((position) => position.row));
@@ -124,7 +121,6 @@
     endsGame: boolean,
   ): Sound {
     if (endsGame) {
-      // A cleared board celebrates over bells, while an ordinary ending gets the shared groan alone.
       return clearBonusPoints > 0 ? COLOUR_GAME_SOUNDS.clearBonusPop : COLOUR_GAME_SOUNDS.gameOver;
     }
     return poppedTileCount >= BIG_POP_MIN_TILES
@@ -160,7 +156,6 @@
       case 'popped': {
         const result = applyPop(gameState, outcome.move.index);
         if (!result.accepted) {
-          // selectTile and applyPop share the same group rule, so this cannot happen.
           throw new Error(`The selection was accepted but the pop was refused: ${result.reason}`);
         }
         const popSound = choosePopSound(
@@ -168,7 +163,6 @@
           result.clearBonus,
           result.gameOver,
         );
-        // The player returns the chosen cheer's words, or null when muted or no cheer plays.
         const cheerWords = soundPlayer.play(popSound);
         showPopEffect(result.poppedIndexes, result.pointsEarned, result.clearBonus, cheerWords);
         gameState = result.state;
@@ -186,7 +180,6 @@
 
 <div class="colour-play stack">
   <StatusBar fields={statusFields} />
-  <!-- Always takes up its line, so a message coming and going does not move the board mid-selection. -->
   <p
     class="feedback"
     class:shown={shownMessage !== null}
@@ -197,8 +190,6 @@
   </p>
 
   {#if gameOver}
-    <!-- Takes the legend's place above the board, so the result and the final pop share a phone
-         screen without scrolling. The legend moves below the board. -->
     <GameOverPanel
       reason="No two matching colours touch on a side."
       {finalResult}

@@ -43,10 +43,6 @@ function readDifficulty(value: unknown): DifficultyId {
   return value;
 }
 
-/**
- * Checks that a stored value is a well formed Colour Game state and returns it typed. Throws an
- * InvalidGameStateError naming the first problem found, so a broken save is never loaded.
- */
 export function parseGameState(value: unknown): GameState {
   const record = readStoredFields(value) ?? fail('expected an object');
   const unknownField = findUnknownField(record, GAME_STATE_KEYS);

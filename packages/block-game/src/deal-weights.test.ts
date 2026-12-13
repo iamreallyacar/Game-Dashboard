@@ -5,7 +5,6 @@ import { getShape, SHAPE_CATALOGUE } from './shape-catalogue.js';
 const SQUARE_3 = getShape('square-3');
 const SINGLE = getShape('single');
 
-// Copied from the BG-09 table, one row per orientation, so a changed weight fails here.
 const BG_09_WEIGHTS: readonly (readonly [string, number, number])[] = [
   ['single', 4, 1],
   ['line-2-horizontal', 5, 1],
@@ -93,13 +92,11 @@ describe('deal weights', () => {
   });
 
   it('moves halfway at 100 placements', () => {
-    // The 3 x 3 square goes from 1 to 4: 1 * 100 + 4 * 100. The single goes from 4 to 1: 4 * 100 + 1 * 100.
     expect(dealWeightOf(SQUARE_3, 100)).toBe(500);
     expect(dealWeightOf(SINGLE, 100)).toBe(500);
   });
 
   it('works out a quarter way value by hand', () => {
-    // 50 placements: 1 * 150 + 4 * 50 = 350
     expect(dealWeightOf(SQUARE_3, 50)).toBe(350);
   });
 

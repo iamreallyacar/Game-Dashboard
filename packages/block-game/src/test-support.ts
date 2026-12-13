@@ -1,8 +1,6 @@
-// Builders shared by the test files. Excluded from the build in tsconfig.build.json.
 import { isShapeColour, type BoardCell } from './board-cell.js';
 import { BOARD_SIZE, type GameState } from './game-state.js';
 
-/** Builds cells from rows written as text, where '.' is empty and '0' to '7' is a colour. */
 export function cellsFromRows(rows: readonly string[]): BoardCell[] {
   return rows.flatMap((row) =>
     Array.from(row, (character): BoardCell => {
@@ -18,7 +16,6 @@ export function cellsFromRows(rows: readonly string[]): BoardCell[] {
   );
 }
 
-/** A full size board where filled and empty cells alternate, so no two empty cells touch sideways. */
 export const CHECKERBOARD_ROWS: readonly string[] = Array.from({ length: BOARD_SIZE }, (_, row) =>
   row % 2 === 0 ? '0.0.0.0.0.' : '.0.0.0.0.0',
 );

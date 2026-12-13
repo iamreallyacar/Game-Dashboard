@@ -7,10 +7,6 @@ import type { TypedFastify } from '../typed-fastify.js';
 const API_PATH = '/api';
 const WEB_APP_ENTRY_FILE = 'index.html';
 
-/**
- * Serves the built browser app from the same port as the API. Unknown paths outside the
- * API get the app's index page, so the browser app can handle its own page routing.
- */
 export async function registerWebAppRoutes(app: TypedFastify, webAppDir: string): Promise<void> {
   const hasWebApp = existsSync(join(webAppDir, WEB_APP_ENTRY_FILE));
   if (hasWebApp) {
@@ -33,7 +29,6 @@ export async function registerWebAppRoutes(app: TypedFastify, webAppDir: string)
   });
 }
 
-/** Matches /api, /api?query, and /api/... so an unknown API path never gets the browser page. */
 function isApiUrl(url: string): boolean {
   return url === API_PATH || url.startsWith(`${API_PATH}/`) || url.startsWith(`${API_PATH}?`);
 }

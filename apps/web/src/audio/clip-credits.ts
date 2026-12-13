@@ -3,11 +3,6 @@ const COMMONS_URL_PATTERN = /commons\.wikimedia\.org/i;
 const TABLE_SEPARATOR_PATTERN = /^:?-{3,}:?$/;
 const REQUIRED_CREDIT_COLUMNS = ['Source', 'Author', 'Licence', 'Change'] as const;
 
-/**
- * Checks a sound credits document against the recorded clip files and reports every missing or
- * incomplete credit (SYS-39). Returns one readable problem per missing row, per blank required
- * column, and for a document that never names Wikimedia Commons; it never throws.
- */
 export function findClipCreditProblems(
   markdown: string,
   clipFileNames: readonly string[],

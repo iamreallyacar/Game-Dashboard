@@ -2,7 +2,6 @@ import { bellTones } from '../../audio/bell-tones.js';
 import { layeredSound, toneSound, type Sound } from '../../audio/sound-player.js';
 import { CHEER_SOUND, GAME_OVER_SOUND, WRONG_MATCH_SOUND } from '../../audio/clip-sounds.js';
 
-// Notes from the C major chord, so every sound fits with the others when they overlap.
 const NOTE_C4_HZ = 261.63;
 const NOTE_G4_HZ = 392.0;
 const NOTE_C5_HZ = 523.25;
@@ -22,7 +21,6 @@ export type NumberGameSoundName =
   | 'stageClear'
   | 'gameOver';
 
-/** The Number Game sound for each event. */
 export const NUMBER_GAME_SOUNDS: Readonly<Record<NumberGameSoundName, Sound>> = {
   select: toneSound([
     { frequencyHz: 440, waveform: 'sine', peakGain: 0.15, startSeconds: 0, fadeSeconds: 0.07 },
@@ -83,5 +81,4 @@ export const NUMBER_GAME_SOUNDS: Readonly<Record<NumberGameSoundName, Sound>> = 
   gameOver: GAME_OVER_SOUND,
 };
 
-/** Every sound the game can play, for the play screen to preload. */
 export const NUMBER_GAME_PRELOADED_SOUNDS: readonly Sound[] = Object.values(NUMBER_GAME_SOUNDS);

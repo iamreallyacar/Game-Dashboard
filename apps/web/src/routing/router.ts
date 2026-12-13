@@ -1,6 +1,3 @@
-// Page routing with the browser history, so plain <a href> links switch pages without a reload.
-// The server answers every unknown path with index.html, so a reload on any page still works.
-
 type PathListener = (path: string) => void;
 
 const pathListeners = new Set<PathListener>();
@@ -44,7 +41,6 @@ function handleDocumentClick(event: MouseEvent): void {
   }
 }
 
-/** Calls the listener on every page change until the returned stop function is called. */
 export function startRouter(listener: PathListener): () => void {
   pathListeners.add(listener);
   if (pathListeners.size === 1) {

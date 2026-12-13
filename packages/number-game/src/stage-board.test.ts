@@ -25,7 +25,6 @@ function countOpeningPairs(width: number, difficulty: DifficultyId, seed: number
   return findAllValidPairs(generateStageBoard(width, preset, seed).value, width).length;
 }
 
-/** Plays the planned matches with the real rules, following cells by their starting row through removed rows. */
 function clearBoardWithPlan(
   cells: readonly Cell[],
   width: number,

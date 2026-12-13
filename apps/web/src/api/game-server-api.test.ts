@@ -32,7 +32,6 @@ describe('save routes in the browser', () => {
   let storage: MemoryStorage;
 
   beforeEach(() => {
-    // The device ID lives in local storage, which the tests keep in memory.
     storage = new MemoryStorage();
     vi.stubGlobal('window', { localStorage: storage });
   });

@@ -6,9 +6,7 @@
 
   interface Props {
     readonly game: BrowserGame;
-    /** An empty slot starts a new game. */
     readonly onPickEmptySlot: (slotNumber: number) => void;
-    /** A used slot continues its game, named by its save id. */
     readonly onPickSave: (slotNumber: number, saveId: string) => void;
   }
 

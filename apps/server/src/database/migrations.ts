@@ -3,9 +3,6 @@ import { foldPlayerId } from './fold-player-id.js';
 import { readTextColumn } from './row-values.js';
 import { runInTransaction } from './run-in-transaction.js';
 
-// Each entry upgrades the schema by one version. Never edit an entry that has shipped; add a new
-// one instead, because existing databases have already run the old ones. Exported so the tests
-// can build a database at an older version and check the upgrade.
 export const MIGRATIONS: readonly string[] = [
   `
   CREATE TABLE players (
@@ -35,15 +32,10 @@ export const MIGRATIONS: readonly string[] = [
 
   CREATE INDEX high_scores_by_game_and_score ON high_scores (game_id, category, score DESC);
   `,
-  // Each game numbers the formats of its stored states and summary details, so old ones can be
-  // upgraded when a game changes. Rows written before this migration used format version 1.
   `
   ALTER TABLE save_slots ADD COLUMN state_version INTEGER NOT NULL DEFAULT 1;
   ALTER TABLE high_scores ADD COLUMN details_version INTEGER NOT NULL DEFAULT 1;
   `,
-  // Each save gets its own id, so a link to a game that ended cannot open the next game started
-  // in the same slot. SQLite cannot add a NOT NULL column without a fixed default, so the table
-  // is rebuilt, and saves that already exist get a random id in the same shape as the server's.
   `
   CREATE TABLE save_slots_with_save_ids (
     game_id TEXT NOT NULL,
@@ -69,9 +61,6 @@ export const MIGRATIONS: readonly string[] = [
   DROP TABLE save_slots;
   ALTER TABLE save_slots_with_save_ids RENAME TO save_slots;
   `,
-  // The Number Game board is always 10 wide now, and its stored format version 2 no longer holds
-  // the width. Saves and high scores made on width 11 or 12 cannot be loaded any more, so they are
-  // deleted. Rows with no width field, or width 10, stay.
   `
   DELETE FROM save_slots
   WHERE game_id = 'number-game' AND json_extract(state_json, '$.width') <> 10;
@@ -79,22 +68,14 @@ export const MIGRATIONS: readonly string[] = [
   DELETE FROM high_scores
   WHERE game_id = 'number-game' AND json_extract(details_json, '$.width') <> 10;
   `,
-  // The Block Game rules changed a lot (hands of 3, a weight ramp, fair hands), and old results
-  // were earned under much easier rules, so every Block Game save and high score is deleted.
   `
   DELETE FROM save_slots WHERE game_id = 'block-game';
   DELETE FROM high_scores WHERE game_id = 'block-game';
   `,
-  // The Disk Game was removed from the dashboard, so no code is left that can read its saves and
-  // high scores.
   `
   DELETE FROM save_slots WHERE game_id = 'disk-game';
   DELETE FROM high_scores WHERE game_id = 'disk-game';
   `,
-  // A result can name several players, so who is on a result moves to its own table, with
-  // one row for each player in the order they joined. Every existing result gets one row for its
-  // player. The player column is dropped by rebuilding high_scores. The players are staged first
-  // because dropping the old table must happen before the new table can hold the foreign key.
   `
   CREATE TABLE high_scores_without_player (
     high_score_id INTEGER PRIMARY KEY,
@@ -132,22 +113,14 @@ export const MIGRATIONS: readonly string[] = [
 
   DROP TABLE staged_result_players;
   `,
-  // SQLite's NOCASE only folds ASCII letters, so 'Émile' and 'émile' could both exist. Players
-  // get a key folded in TypeScript, and the unique index on it decides if an ID is taken. The
-  // column cannot be NOT NULL or UNIQUE when added to a table with rows, so the index is made
-  // after the keys are filled. fold_player_id is registered by runMigrations.
   `
   ALTER TABLE players ADD COLUMN player_key TEXT;
   UPDATE players SET player_key = fold_player_id(player_id);
   CREATE UNIQUE INDEX players_by_player_key ON players (player_key);
   `,
-  // Saves that exist already have had their moves applied without numbers, and 0 is where the
-  // next numbered move starts, so a browser that opens one begins counting from there.
   `
   ALTER TABLE save_slots ADD COLUMN move_count INTEGER NOT NULL DEFAULT 0;
   `,
-  // The Survivor Game moved to its own project. It had no save slots, but its team results were
-  // stored here, and no code in this project can read them any more.
   `
   DELETE FROM save_slots WHERE game_id = 'survivor-game';
   DELETE FROM high_scores WHERE game_id = 'survivor-game';
@@ -156,9 +129,6 @@ export const MIGRATIONS: readonly string[] = [
 
 const PLAYER_KEY_MIGRATION_VERSION = 8;
 
-// Fails before the migration changes anything, so the message can name every clash instead of
-// the database reporting only the first broken constraint. Nothing is merged or deleted, since
-// the owner of the data has to decide which player keeps the ID.
 function assertNoPlayerIdsDifferingOnlyInCase(database: DatabaseSync): void {
   const idsByKey = new Map<string, string[]>();
   for (const row of database.prepare('SELECT player_id FROM players').all()) {
@@ -184,7 +154,6 @@ function readSchemaVersion(database: DatabaseSync): number {
   return version;
 }
 
-/** Brings the database schema up to the latest version. Runs every time the server starts. */
 export function runMigrations(database: DatabaseSync): void {
   const currentVersion = readSchemaVersion(database);
   if (currentVersion > MIGRATIONS.length) {

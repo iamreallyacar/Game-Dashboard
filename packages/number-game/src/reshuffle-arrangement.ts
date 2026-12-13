@@ -4,11 +4,6 @@ import { BOARD_WIDTH } from './game-state.js';
 import { PAIR_GROUP_LEADERS, pairGroupNumberOf } from './pair.js';
 import { shuffleRandomItems, type RandomDraw, type RandomState } from '@local/seeded-random';
 
-/**
- * Arranges the digits still on the board in reading order from row 1 column 1, with no empty cells
- * between them. The seeded shuffle decides the order, and each pair group's digits are then placed
- * two at a time, so those pairs sit beside each other and keep line of sight.
- */
 export function arrangeRemainingDigits(
   randomState: RandomState,
   digits: readonly Digit[],

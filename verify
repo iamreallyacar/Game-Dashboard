@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import io
+import json
 import os
 import shutil
 import subprocess
@@ -32,6 +33,15 @@ const rootDir = process.argv[1];
 const files = JSON.parse(fs.readFileSync(0, 'utf8'));
 const violations = [];
 
+const LITERAL_KINDS = new Set([
+  ts.SyntaxKind.StringLiteral,
+  ts.SyntaxKind.NoSubstitutionTemplateLiteral,
+  ts.SyntaxKind.TemplateHead,
+  ts.SyntaxKind.TemplateMiddle,
+  ts.SyntaxKind.TemplateTail,
+  ts.SyntaxKind.RegularExpressionLiteral,
+]);
+
 function lineOf(text, offset) {
   let line = 1;
   for (let i = 0; i < offset; i += 1) {
@@ -42,23 +52,59 @@ function lineOf(text, offset) {
   return line;
 }
 
+function collectTsComments(fileName, segment) {
+  const sourceFile = ts.createSourceFile(fileName, segment, ts.ScriptTarget.Latest, true);
+  const literalRanges = [];
+
+  function visit(node) {
+    if (LITERAL_KINDS.has(node.kind)) {
+      literalRanges.push([node.getStart(sourceFile), node.getEnd()]);
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(sourceFile);
+  literalRanges.sort((a, b) => a[0] - b[0]);
+
+  const comments = [];
+  let litIndex = 0;
+  let i = 0;
+  if (segment.startsWith('#!')) {
+    const nl = segment.indexOf('\n');
+    i = nl === -1 ? segment.length : nl + 1;
+  }
+
+  while (i < segment.length) {
+    while (litIndex < literalRanges.length && literalRanges[litIndex][1] <= i) {
+      litIndex += 1;
+    }
+    if (litIndex < literalRanges.length && i >= literalRanges[litIndex][0]) {
+      i = literalRanges[litIndex][1];
+      continue;
+    }
+    const ch = segment[i];
+    const next = segment[i + 1];
+    if (ch === '/' && next === '/') {
+      const nl = segment.indexOf('\n', i + 2);
+      const end = nl === -1 ? segment.length : nl;
+      comments.push([i, end]);
+      i = end;
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      const close = segment.indexOf('*/', i + 2);
+      const end = close === -1 ? segment.length : close + 2;
+      comments.push([i, end]);
+      i = end;
+      continue;
+    }
+    i += 1;
+  }
+  return comments;
+}
+
 function scanTsLike(relPath, fullText, segment, baseOffset) {
-  const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.Standard, segment);
-  while (true) {
-    const token = scanner.scan();
-    if (token === ts.SyntaxKind.EndOfFileToken) {
-      break;
-    }
-    if (
-      token === ts.SyntaxKind.SingleLineCommentTrivia ||
-      token === ts.SyntaxKind.MultiLineCommentTrivia
-    ) {
-      const start = baseOffset + scanner.getTokenStart();
-      if (start === 0 && scanner.getTokenText().startsWith('#!')) {
-        continue;
-      }
-      violations.push(`${relPath}:${lineOf(fullText, start)}: comment or suppression forbidden`);
-    }
+  for (const [start] of collectTsComments(relPath, segment)) {
+    violations.push(`${relPath}:${lineOf(fullText, baseOffset + start)}: comment or suppression forbidden`);
   }
 }
 
@@ -221,8 +267,6 @@ def check_shell_no_comments(path: Path, text: str) -> list[str]:
 
 
 def check_no_comments(env: dict[str, str]) -> bool:
-    import json
-
     violations: list[str] = []
     js_files: list[str] = []
     for path in iter_project_code_files():

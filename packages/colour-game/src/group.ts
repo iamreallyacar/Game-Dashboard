@@ -1,7 +1,6 @@
 import { BOARD_WIDTH, type CellIndex } from './board.js';
 import type { ColourId } from './colour-set.js';
 
-/** One group of same-colour tiles that touch on a side, in reading order. */
 export interface TileGroup {
   readonly colour: ColourId;
   readonly indexes: readonly CellIndex[];
@@ -26,7 +25,6 @@ function neighboursOf(index: CellIndex, cellCount: number): readonly CellIndex[]
   return neighbours;
 }
 
-/** Returns the side-connected same-colour group that contains a cell, or null for an empty cell. */
 export function findTileGroup(
   cells: readonly (ColourId | null)[],
   index: CellIndex,
@@ -57,6 +55,5 @@ export function findTileGroup(
     }
   }
 
-  // The board is read left to right and top to bottom, so the group is reported in that order.
   return { colour, indexes: [...visited].sort((left, right) => left - right) };
 }

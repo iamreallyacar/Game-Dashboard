@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { CHEER_SOUND } from '../../audio/clip-sounds.js';
 import { lineClearSound } from './block-game-sounds.js';
 
-// Each bell is a main tone plus a quiet overtone.
 const TONES_PER_BELL = 2;
 
 function bellToneCount(clearedLineCount: number, streak: number): number {

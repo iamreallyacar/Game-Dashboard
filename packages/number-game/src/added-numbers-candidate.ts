@@ -34,7 +34,6 @@ function toggleGroup(oddGroupNumbers: Set<number>, digit: Digit): void {
   }
 }
 
-/** A number that sees no partner in any direction on the board as it is now. */
 function isStranded(cells: readonly Cell[], width: number, index: number): boolean {
   const ownDigit = digitAt(cells, index);
   return ![
@@ -43,10 +42,6 @@ function isStranded(cells: readonly Cell[], width: number, index: number): boole
   ].some((seenIndex) => isPair(ownDigit, digitAt(cells, seenIndex)));
 }
 
-/**
- * Narrows the choices to digits that pair with a number the next cell will see, preferring a seen
- * number that is stranded. Keeps every choice when none of them can pair with a seen number.
- */
 function aimChoices(
   choices: readonly Digit[],
   placedCells: readonly Cell[],
@@ -77,13 +72,6 @@ function assertCanEvenOut(oddGroupCount: number, slotsLeft: number): void {
   }
 }
 
-/**
- * Builds one set of numbers to add after the last number of the board. Numbers are chosen
- * in placement order from the digits still on the board. Once the odd pair groups need
- * every number left, only digits from odd groups are allowed, which leaves every group even
- * without a fix-up pass. Each number is aimed with the given chance. When the set is
- * larger than the count of odd groups, the first number pairs with the last number of the board.
- */
 export function buildAddedNumbersCandidate(
   randomState: RandomState,
   boardCells: readonly Cell[],

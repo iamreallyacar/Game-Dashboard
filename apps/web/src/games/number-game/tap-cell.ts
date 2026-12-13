@@ -23,10 +23,6 @@ export type TapOutcome =
       readonly reason: MatchRefusal;
     };
 
-/**
- * What tapping a cell does: the first number is selected, tapping it again
- * deselects it, and a second number tries a match with the first.
- */
 export function tapCell(
   state: GameState,
   selectedIndex: CellIndex | null,

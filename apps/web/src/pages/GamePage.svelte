@@ -12,7 +12,6 @@
 
   const { game }: Props = $props();
 
-  /** The empty slot whose new game is being set up, or null when no setup is open. */
   let setupSlotNumber: number | null = $state(null);
 
   function openPlayPage(slotNumber: number, saveId: string): void {

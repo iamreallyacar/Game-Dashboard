@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -55,7 +54,6 @@ function slotButton(slotNumber: number): HTMLElement {
   return screen.getByRole('button', { name: new RegExp(`^Slot ${String(slotNumber)}:`) });
 }
 
-/** The button takes its accessible name from the list item it points at with aria-labelledby. */
 function slotAriaLabel(button: HTMLElement): string {
   const labelledBy = button.getAttribute('aria-labelledby');
   expect(labelledBy).not.toBeNull();

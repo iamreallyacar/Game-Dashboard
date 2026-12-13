@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,20 +25,20 @@ vi.mock('../../apps/web/src/audio/sound-player.js', () => ({
   layeredSound: (layers: unknown) => ({ kind: 'layered', layers }),
 }));
 
-// eslint-disable-next-line @typescript-eslint/unbound-method
-const originalMatchMedia = window.matchMedia;
-
 function installReducedMotion(): void {
-  window.matchMedia = vi.fn(() => ({
-    matches: true,
-    media: '(prefers-reduced-motion: reduce)',
-    onchange: null,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-    addListener: () => undefined,
-    removeListener: () => undefined,
-    dispatchEvent: () => true,
-  }));
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => ({
+      matches: true,
+      media: '(prefers-reduced-motion: reduce)',
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => true,
+    })),
+  );
 }
 
 function state(rows: readonly string[], overrides: Partial<GameState> = {}): GameState {
@@ -102,7 +101,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  window.matchMedia = originalMatchMedia;
+  vi.unstubAllGlobals();
 });
 
 describe('games/block-game/BlockGamePlayScreen.svelte reduced motion', () => {

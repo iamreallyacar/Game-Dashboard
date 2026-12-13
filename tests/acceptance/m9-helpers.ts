@@ -14,7 +14,6 @@ export interface StartedColourSave {
   readonly state: ColourGameState;
 }
 
-/** Starts a Colour Game through the real API and returns its opened save. */
 export async function startColourGame(
   page: Page,
   playerId: string,
@@ -31,7 +30,6 @@ export async function startColourGame(
   return (await response.json()) as StartedColourSave;
 }
 
-/** Clears a Colour Game slot directly, so it works before the colour routes exist. */
 export function clearColourSlot(slotNumber: number): void {
   withDatabase((database) => {
     database

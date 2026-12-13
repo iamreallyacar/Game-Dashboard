@@ -40,7 +40,6 @@
     if (event.key !== 'Enter' && event.key !== ' ') {
       return;
     }
-    // Keeping the native activation from also firing a click avoids selecting the tile twice.
     event.preventDefault();
     onSelect(index);
   }
@@ -78,7 +77,6 @@
   {/each}
   {#each popEffects as effect (effect.id)}
     {#each effect.poppedCells as cell (`${String(effect.id)}-${String(cell.row)}-${String(cell.column)}`)}
-      <!-- Under reduced motion the popped cells keep a still highlight instead of a moving burst. -->
       <span
         class={`over-cell ${reducedMotion ? 'static-highlight' : 'burst'}`}
         data-reduced-motion={reducedMotion}
@@ -157,7 +155,6 @@
     box-shadow: inset 0 0 0 3px var(--color-error);
   }
 
-  /* The native title attribute is not shown on keyboard focus, so a focused tile gets its own. */
   .tile::after {
     content: attr(data-colour-name);
     position: absolute;
@@ -185,8 +182,6 @@
   }
 
   .over-cell {
-    /* The distance from one cell to the next: the board width plus the grid lines between
-       cells, shared out between the columns. */
     --cell-pitch: calc((100cqi + var(--grid-line, 1px)) / var(--board-size));
     position: absolute;
     left: calc((var(--column) + 0.5) * var(--cell-pitch));

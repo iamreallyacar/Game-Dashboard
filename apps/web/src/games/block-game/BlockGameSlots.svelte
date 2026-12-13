@@ -8,24 +8,16 @@
 
   interface Props {
     readonly slots: ShapeSlots;
-    /** For each slot, whether its shape fits anywhere on the board right now. */
     readonly slotFits: readonly boolean[];
-    /** The slot whose shape is being dragged, which is drawn empty while it is away. */
     readonly draggedSlotIndex: number | null;
-    /** The slot whose shape just came back from a drop where it did not fit, which shakes briefly. */
     readonly returnedSlotIndex: number | null;
-    /** The slot chosen for a two-selection placement, or null when none is chosen (SYS-20). */
     readonly selectedSlotIndex: number | null;
-    /** True at game over, so no drag or selection starts (SYS-22). */
     readonly disabled: boolean;
-    /** Whether the device asks for reduced motion (SYS-24). */
     readonly reducedMotion: boolean;
     readonly onSelect: (slotIndex: number) => void;
     readonly onPickUp: (slotIndex: number, event: PointerEvent) => void;
   }
 
-  // The room a shape gets inside a slot on each axis, whichever is smaller: the row height or the
-  // slot width. The slot is a size container, so 100cqw is the slot width.
   const SLOT_ROOM = 'min(5rem, 100cqw - 1rem)';
   const SLOT_GAP_PX = 2;
   const LARGEST_CELL_SIZE = '1.3rem';
@@ -49,7 +41,6 @@
   }
 
   let press: SlotPress | null = null;
-  // A click follows the pointer release of a mouse press, so it must not select a second time.
   let clickHandledByPress = false;
   let clickResetTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -74,7 +65,6 @@
       : description;
   }
 
-  /** Shrinks a cell so the longest side of the shape fits the room of a slot. */
   function cellSizeFor(shapeId: ShapeId): string {
     const shape = getShape(shapeId);
     const longestSide = Math.max(shape.width, shape.height);
@@ -83,13 +73,10 @@
   }
 
   function handlePointerDown(slotIndex: number, event: PointerEvent): void {
-    // A click belongs to the press that just started, so an older release cannot swallow it.
     clickHandledByPress = false;
-    // Only the main mouse button, a finger, or a pen tip picks a shape up.
     if (disabled || slots[slotIndex] === null || draggedSlotIndex !== null || event.button !== 0) {
       return;
     }
-    // Keeps every later event of this pointer coming here, even once it is over the board.
     const target = event.currentTarget;
     if (target instanceof HTMLElement && typeof target.setPointerCapture === 'function') {
       target.setPointerCapture(event.pointerId);
@@ -107,7 +94,6 @@
     if (event.pointerId !== press?.pointerId) {
       return;
     }
-    // A press that wobbles past the tap limit is a drag, so the play screen answers its release.
     press = {
       ...press,
       isDrag:
@@ -125,12 +111,10 @@
     }
     const { slotIndex, isDrag } = press;
     press = null;
-    // A click follows a mouse release, so it must never select a second time or undo a drag.
     clickHandledByPress = true;
     if (clickResetTimer !== null) {
       clearTimeout(clickResetTimer);
     }
-    // A release without a following click must not swallow a later screen-reader activation.
     clickResetTimer = setTimeout(() => {
       clickResetTimer = null;
       clickHandledByPress = false;
@@ -161,7 +145,6 @@
     if (disabled || (event.key !== 'Enter' && event.key !== ' ')) {
       return;
     }
-    // Keeps the browser from also turning the key press into a click.
     event.preventDefault();
     onSelect(slotIndex);
   }
@@ -173,7 +156,6 @@
   onpointercancel={handleWindowPointerCancel}
 />
 
-<!-- The three shapes waiting to be placed sit under the board. -->
 <ul
   class="slots"
   aria-label="Shapes to place"
@@ -263,7 +245,6 @@
     color: inherit;
     font: inherit;
     cursor: grab;
-    /* Without these, a drag on touch would scroll the page or select text. */
     touch-action: none;
     user-select: none;
     -webkit-touch-callout: none;
@@ -277,7 +258,6 @@
     cursor: default;
   }
 
-  /* A shape that fits nowhere is faded and drawn dashed, so the hint does not rely on colour. */
   .slot.no-fit,
   .slot-button.no-fit {
     border-style: dashed;

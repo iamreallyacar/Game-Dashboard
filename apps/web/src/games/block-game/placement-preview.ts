@@ -10,16 +10,12 @@ import {
 } from '@local/block-game';
 import type { DropTarget } from './drop-target.js';
 
-/** What the board shows while a shape is dragged over it. */
 export interface PlacementPreview {
-  /** The cells the shape's blocks would land on. */
   readonly coveredCellIndexes: readonly CellIndex[];
   readonly fits: boolean;
-  /** Every cell in the rows and columns the placement would clear. Empty when it does not fit. */
   readonly clearingCellIndexes: readonly CellIndex[];
 }
 
-/** Builds the preview for a drop target, which must keep the whole shape on the board. */
 export function buildPlacementPreview(
   board: BoardGrid,
   shapeId: ShapeId,

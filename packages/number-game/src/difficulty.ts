@@ -1,23 +1,15 @@
 export const DIFFICULTY_IDS = ['easy', 'normal', 'hard'] as const;
 export type DifficultyId = (typeof DIFFICULTY_IDS)[number];
 
-/** Hints left in the current stage. Easy never runs out, so it uses 'unlimited' instead of a count. */
 export type HintAllowance = number | 'unlimited';
 
 export interface DifficultyPreset {
   readonly addNumbersUsesPerStage: number;
   readonly hintsPerStage: HintAllowance;
-  /** The count of pairs with line of sight a starting board aims for. */
   readonly startingOpenPairsRange: { readonly min: number; readonly max: number };
-  /**
-   * Chance that each step of a planned solution prefers a match that is blocked on the starting
-   * board. A higher chance gives fewer opening pairs and longer chains.
-   */
   readonly startingBoardChainChance: number;
 }
 
-// The values from REQUIREMENTS/number-game/difficulty.md. Lowering one needs a stored state upgrade,
-// see Changing the Stored Format in the package README.
 export const DIFFICULTY_PRESETS: Readonly<Record<DifficultyId, DifficultyPreset>> = {
   easy: {
     addNumbersUsesPerStage: 8,

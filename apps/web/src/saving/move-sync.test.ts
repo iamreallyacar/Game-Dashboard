@@ -9,7 +9,6 @@ interface PendingSend {
   fail(error: unknown): void;
 }
 
-/** A fake server where the test decides when and how each send finishes. */
 function createFakeSender() {
   const sends: PendingSend[] = [];
   const sendMove = (move: unknown, moveNumber: number): Promise<unknown> =>

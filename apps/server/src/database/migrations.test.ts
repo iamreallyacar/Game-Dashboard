@@ -308,7 +308,6 @@ describe('runMigrations', () => {
 
   it('gives every save that existed before move numbers a move count of 0', () => {
     const database = new DatabaseSync(':memory:');
-    // Migration 8 calls this function, which runMigrations registers when it runs them itself.
     database.function('fold_player_id', (playerId) => String(playerId).toLowerCase());
     for (const migration of MIGRATIONS.slice(0, 8)) {
       database.exec(migration);

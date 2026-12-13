@@ -4,10 +4,6 @@ import { BOARD_WIDTH, type GameState } from './game-state.js';
 import { stageClearBonus } from './scoring.js';
 import { generateStageBoard } from './stage-board.js';
 
-/**
- * Called once the board has no numbers left: adds the stage clear bonus, moves up a stage, fills a
- * new board, and resets Add Numbers and hints.
- */
 export function advanceStage(clearedState: GameState): GameState {
   const numbersLeft = countNumbers(clearedState.cells);
   if (numbersLeft > 0) {

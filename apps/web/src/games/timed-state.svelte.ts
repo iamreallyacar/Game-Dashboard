@@ -1,8 +1,5 @@
-/** How long a message about a refused move stays on a play screen. */
 export const FEEDBACK_SHOW_MS = 2500;
 
-/** One value shown for a while: a message, or a highlight on the board. A newer value replaces the
- * older one and restarts the time, so the older timer never clears it early. */
 export function createTimedValue<Value>(showMs: number): {
   readonly current: Value | null;
   show(value: Value): void;
@@ -21,14 +18,12 @@ export function createTimedValue<Value>(showMs: number): {
         current = null;
       }, showMs);
     },
-    /** Stops the timer, so nothing changes after the screen is gone. */
     dispose() {
       clearTimeout(timer);
     },
   };
 }
 
-/** Effects that can be on screen together, each removed after its own time. */
 export function createTimedList<Item extends { readonly id: number }>(
   showMs: number,
 ): {
@@ -53,7 +48,6 @@ export function createTimedList<Item extends { readonly id: number }>(
       }, showMs);
       timers = [...timers, timer];
     },
-    /** Stops every timer, so nothing changes after the screen is gone. */
     dispose() {
       for (const timer of timers) {
         clearTimeout(timer);

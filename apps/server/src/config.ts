@@ -9,7 +9,6 @@ export class ConfigError extends Error {
   override readonly name = 'ConfigError';
 }
 
-// Defaults match the Configuration table in GUIDE.md and .env.example.
 const DEFAULT_SETTINGS = {
   HOST: '0.0.0.0',
   PORT: '3000',
@@ -48,7 +47,6 @@ function readWholeNumberSetting(
   return value;
 }
 
-/** Reads every setting from the environment. Unset settings use the default, invalid ones throw. */
 export function readConfig(env: NodeJS.ProcessEnv): ServerConfig {
   return {
     host: readSetting(env, 'HOST'),

@@ -6,7 +6,6 @@
   interface Props {
     readonly status: SaveStatus;
     readonly gameId: string;
-    /** Loads the save from the server again, which also takes the lock back to this device. */
     readonly onReload: () => void;
   }
 
@@ -14,7 +13,6 @@
   const dashboardPath = routePath({ page: 'dashboard' });
 </script>
 
-<!-- Saving problems are always shown and never hidden away. -->
 {#if status.kind === 'retrying'}
   <div class="banner warning" role="alert">
     <p>Your last move could not be saved: {status.message}</p>

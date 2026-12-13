@@ -1,16 +1,8 @@
-/**
- * Release Package verification (SYS-34, SYS-37, SYS-38, SYS-40).
- *
- * Every check reads the shipped release files as text and returns readable problems instead of
- * throwing, so the command can report every broken part of the release in one run.
- */
-
 export interface TrackedFile {
   readonly path: string;
   readonly content: string;
 }
 
-/** Reads CRLF text the same as LF text, so a Windows checkout is checked the same way. */
 function normalizeLineEndings(text: string): string {
   return text.replaceAll('\r\n', '\n');
 }
@@ -68,7 +60,6 @@ function readInstructionText(dockerfile: string, instruction: string): string {
     .join('\n');
 }
 
-/** The HEALTHCHECK instruction together with its continuation lines, or null when absent. */
 function readHealthCheckText(dockerfile: string): string | null {
   const lines = dockerfileLines(dockerfile);
   const start = lines.findIndex((line) => /^HEALTHCHECK\b/i.test(line));
@@ -90,7 +81,6 @@ function indentOf(line: string): number {
   return line.length - line.trimStart().length;
 }
 
-/** The trimmed lines under a YAML key whose value is a block on the following lines. */
 function yamlSection(text: string, key: string): readonly string[] {
   const lines = text.split('\n');
   const start = lines.findIndex((line) => new RegExp(`^\\s*${key}:\\s*$`).test(line));
@@ -213,7 +203,6 @@ function findGuideProblems(guide: string): readonly string[] {
   return problems;
 }
 
-/** Checks the container image, compose mapping, and hosting guide against the container route. */
 export function checkContainerRelease(
   dockerfile: string,
   composeFile: string,
@@ -305,7 +294,6 @@ function requiresNode24(engineRange: string): boolean {
   return major !== undefined && Number(major) >= 24;
 }
 
-/** Checks the root package and guide against the direct-install route. */
 export function checkDirectInstallRelease(packageJson: string, guide: string): readonly string[] {
   packageJson = normalizeLineEndings(packageJson);
   guide = normalizeLineEndings(guide);
@@ -340,7 +328,6 @@ export function checkDirectInstallRelease(packageJson: string, guide: string): r
   return problems;
 }
 
-/** Checks the licence file for the MIT grant, warranty disclaimer, and copyright holder. */
 export function checkLicence(licence: string): readonly string[] {
   licence = normalizeLineEndings(licence);
   const problems: string[] = [];
@@ -363,7 +350,6 @@ const PRIVATE_KEY_BLOCK = /-----BEGIN [A-Z ]*PRIVATE KEY-----/;
 const CREDENTIAL_URL = /\b[a-z][a-z0-9+.-]*:\/\/[^\s/:@]+:[^\s/@]+@/i;
 const SECRET_ASSIGNMENT = /^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*[:=]\s*(.+?)\s*$/;
 
-/** Checks the tracked example settings for the four documented non-secret settings. */
 export function checkExampleSettings(exampleSettings: string): readonly string[] {
   exampleSettings = normalizeLineEndings(exampleSettings);
   const problems: string[] = [];
@@ -432,7 +418,6 @@ function findSecretProblemsInFile(file: TrackedFile): readonly string[] {
     problems.push(`Tracked environment file ${file.path} may contain passwords or secrets`);
   }
   const content = normalizeLineEndings(file.content);
-  // Binary files cannot hold a readable assignment, and decoding them as text would only add noise.
   if (content.includes('\u0000')) {
     return problems;
   }
@@ -458,7 +443,6 @@ function findSecretProblemsInFile(file: TrackedFile): readonly string[] {
   return problems;
 }
 
-/** Scans every tracked file for a committed environment file, private key, secret, or credential URL. */
 export function findTrackedSecretProblems(files: readonly TrackedFile[]): readonly string[] {
   return files.flatMap(findSecretProblemsInFile);
 }

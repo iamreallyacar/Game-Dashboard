@@ -5,7 +5,6 @@ import { generateStageBoard } from './stage-board.js';
 
 export interface NewGameOptions {
   readonly difficulty: DifficultyId;
-  /** Any integer. The caller picks it, so the rules stay free of hidden randomness. */
   readonly seed: number;
 }
 

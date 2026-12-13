@@ -42,8 +42,6 @@ describe('routes/web-app-routes', () => {
   });
 
   it('routes_web-app-routes_warns_and_keeps_the_api_when_the_build_is_missing', async () => {
-    // A fresh app registers the web app routes once, so this branch is tested without
-    // registering a second root 404 handler.
     const withoutBuild = Fastify({ logger: false }).withTypeProvider<TypeBoxTypeProvider>();
     registerErrorHandler(withoutBuild);
     registerHealthRoutes(withoutBuild);

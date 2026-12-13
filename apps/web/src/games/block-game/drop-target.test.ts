@@ -7,8 +7,6 @@ import {
   type BoardMetrics,
 } from './drop-target.js';
 
-// 10 cells of 39px with 1px grid lines between them: 10 * 39 + 9 = 399px, so each cell starts 40px
-// after the one before.
 const BOARD: BoardMetrics = { left: 100, top: 200, innerWidth: 399, gridLinePx: 1 };
 const SQUARE_2 = { width: 2, height: 2 };
 const LINE_5_WIDE = { width: 5, height: 1 };
@@ -76,7 +74,6 @@ describe('findDropTarget', () => {
   });
 
   it('gives no target when the middle of the shape is off the board', () => {
-    // The middle of the line is 60px to the right of its left edge.
     expect(findDropTarget(BOARD, LINE_3_WIDE, { x: 100 - 61, y: 200 })).toBeNull();
     expect(findDropTarget(BOARD, SQUARE_2, { x: 100, y: 200 + 400 - 39 })).toBeNull();
     expect(findDropTarget(BOARD, SQUARE_2, { x: 100, y: 200 - 41 })).toBeNull();

@@ -6,7 +6,6 @@ import type { GameState } from './game-state.js';
 
 export type PopRefusalReason = 'cell-out-of-range' | 'empty-cell' | 'isolated-tile';
 
-/** The popped group and its outcome, or the reason the pop was refused. */
 export type PopResult =
   | {
       readonly accepted: true;
@@ -18,7 +17,6 @@ export type PopResult =
     }
   | { readonly accepted: false; readonly reason: PopRefusalReason };
 
-/** Pops the side-connected group that contains the selected tile. */
 export function applyPop(state: GameState, index: CellIndex): PopResult {
   if (!Number.isInteger(index) || index < 0 || index >= state.cells.length) {
     return { accepted: false, reason: 'cell-out-of-range' };
@@ -39,7 +37,6 @@ export function applyPop(state: GameState, index: CellIndex): PopResult {
   const tilesLeft = cells.filter((cell) => cell !== null).length;
   const pointsEarned = groupPoints(group.indexes.length);
   const gameOver = isGameOver({ cells });
-  // The clear bonus rewards finishing the board, so it is only added by the pop that ends it.
   const bonus = gameOver ? clearBonus(tilesLeft) : 0;
 
   return {

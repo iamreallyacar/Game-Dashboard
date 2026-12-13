@@ -121,8 +121,6 @@ const SIDE_STEPS = [
 ];
 
 describe('playing with fair hands', () => {
-  // Clearing lines matters most. Touching filled cells or walls comes next, so the board stays
-  // tidy and games last long enough to reach the crowded boards where fair hands are hard to find.
   function scorePlacement(
     state: GameState,
     shapeId: ShapeId,
@@ -207,8 +205,6 @@ describe('playing with fair hands', () => {
         }
         state = nextState;
       }
-      // The first-fit player ended after 23 to 53 placements; this one reaches 47 to 215, so the
-      // run must get well past the near-empty early game.
       expect(state.shapesPlaced).toBeGreaterThan(40);
     },
   );

@@ -1,18 +1,12 @@
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 import { readIntegerColumn, readTextColumn } from './row-values.js';
 
-/**
- * One finished game. `category` is what high scores are filtered by, such as the difficulty.
- * `playerIds` names everyone on the result in the order they joined. A saved game writes one.
- */
 export interface StoredGameResult {
   readonly gameId: string;
   readonly playerIds: readonly string[];
   readonly score: number;
   readonly category: string;
-  /** Extra facts the game wants shown next to the score, such as stage and width, as JSON. */
   readonly detailsJson: string;
-  /** The game's format version of `detailsJson`, so older details can be upgraded. */
   readonly detailsVersion: number;
   readonly finishedAt: string;
 }
@@ -35,7 +29,6 @@ function toGameResult(
 export class HighScoresStore {
   constructor(private readonly database: DatabaseSync) {}
 
-  /** Writes the result and its player rows together, whether or not a transaction is open. */
   insertResult(result: StoredGameResult): void {
     if (result.playerIds.length === 0) {
       throw new RangeError('A result needs at least one player');
@@ -70,11 +63,6 @@ export class HighScoresStore {
     }
   }
 
-  /**
-   * Every stored result for the game and optional category, best first, with ties going to the
-   * earlier finish. The leaderboard route streams through iterateTopResults instead, so it can
-   * stop as soon as it has enough readable results. The optional limit serves other callers.
-   */
   listTopResults(
     gameId: string,
     category: string | null,
@@ -91,10 +79,6 @@ export class HighScoresStore {
     return this.attachPlayers(rows);
   }
 
-  /**
-   * Streams stored results best first, with one JOIN to the player at position 0, so a leaderboard
-   * can stop as soon as it has enough readable results.
-   */
   *iterateTopResults(gameId: string, category: string | null): IterableIterator<StoredGameResult> {
     const rows = this.database
       .prepare(
@@ -116,10 +100,6 @@ export class HighScoresStore {
     }
   }
 
-  /**
-   * Every result whose first stored player is this player. A legacy result that names several
-   * players belongs to the first one only, because the application boundary names one player.
-   */
   listPlayerResults(gameId: string, playerId: string): StoredGameResult[] {
     const rows = this.database
       .prepare(
@@ -135,7 +115,6 @@ export class HighScoresStore {
     return this.attachPlayers(rows);
   }
 
-  /** The best result in each category among the legacy results the player is on. */
   listPersonalBests(gameId: string, playerId: string): StoredGameResult[] {
     const rows = this.database
       .prepare(
@@ -156,10 +135,6 @@ export class HighScoresStore {
     return this.attachPlayers(rows);
   }
 
-  /**
-   * Attaches the stored players to each row. A result with no player rows is left out, because it
-   * cannot be shown as a single-player result.
-   */
   private attachPlayers(rows: Record<string, SQLOutputValue>[]): StoredGameResult[] {
     const selectPlayers = this.database.prepare(
       'SELECT player_id FROM high_score_players WHERE high_score_id = ? ORDER BY position',

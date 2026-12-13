@@ -3,7 +3,6 @@ import { findAllValidPairs, findValidPair, isGameOver, isStuck } from './find-pa
 import { applyHint } from './hint.js';
 import { cellsFromRows, makeTestState } from './test-support.js';
 
-// No two neighbouring numbers in any direction are equal or add up to 10.
 const NO_PAIR_BOARD = cellsFromRows(['1212121212', '3434343434']);
 
 describe('findValidPair', () => {

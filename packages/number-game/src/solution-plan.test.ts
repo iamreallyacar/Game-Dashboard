@@ -9,7 +9,6 @@ import {
   type SolutionPlan,
 } from './solution-plan.js';
 
-/** Plays the plan on placeholders, following each cell by its starting index through removed rows. */
 function replayPlan(width: number, plan: SolutionPlan): void {
   let cells = createPlaceholderBoard(width);
   let startingRowOfCurrentRow = Array.from({ length: cells.length / width }, (_, row) => row);

@@ -1,4 +1,3 @@
-/** A Storage kept in memory, so tests can stand in for local storage. */
 export class MemoryStorage implements Storage {
   private readonly values = new Map<string, string>();
 

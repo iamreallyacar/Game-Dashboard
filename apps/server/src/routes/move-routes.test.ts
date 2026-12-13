@@ -180,7 +180,6 @@ describe('move route', () => {
     expect(stale.statusCode).toBe(410);
     expect(stale.json()).toMatchObject({ error: 'save-gone' });
 
-    // Device B still holds the lock, and the new game was not moved on by the stale move.
     const moveFromOwner = await app.inject({
       method: 'POST',
       url: `${newSaveUrl}/moves`,

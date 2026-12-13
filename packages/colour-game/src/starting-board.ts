@@ -18,7 +18,6 @@ function drawBoard(randomState: RandomState, colours: readonly ColourId[]): Star
   return { cells, randomState: currentState };
 }
 
-/** A starting board must offer a legal first pop, so a board without a side-touching group is redrawn. */
 function hasSideTouchingGroup(cells: readonly ColourId[]): boolean {
   return cells.some((colour, index) => {
     const hasRightNeighbour = index % BOARD_WIDTH < BOARD_WIDTH - 1;

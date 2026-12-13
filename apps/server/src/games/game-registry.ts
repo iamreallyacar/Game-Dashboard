@@ -15,7 +15,6 @@ export type GameMoveOutcome<State> =
   | { readonly accepted: true; readonly state: State }
   | { readonly accepted: false; readonly reason: string };
 
-/** Everything a game gives the server. Shared code never looks inside the game state. */
 export interface ServerGameDefinition<
   State,
   NewGameOptionsSchema extends TSchema,
@@ -26,20 +25,15 @@ export interface ServerGameDefinition<
   readonly newGameOptionsSchema: NewGameOptionsSchema;
   readonly moveSchema: MoveSchema;
   createGame(options: Static<NewGameOptionsSchema>, seed: number): State;
-  /** Upgrades stored states written by older versions of the game. See stored-format.ts. */
   readonly stateUpgrades: readonly StoredFormatUpgrade[];
-  /** Checks a stored state, already upgraded to the newest format, and throws if it is broken. */
   parseState(stored: unknown): State;
   applyMove(state: State, move: Static<MoveSchema>): GameMoveOutcome<State>;
   isGameOver(state: State): boolean;
   summarize(state: State): GameSummary;
-  /** Upgrades summary details stored with high scores by older versions of the game. */
   readonly summaryDetailsUpgrades: readonly StoredFormatUpgrade[];
-  /** Checks stored summary details, already upgraded to the newest format. Throws if broken. */
   parseSummaryDetails(stored: unknown): SummaryDetails;
 }
 
-/** A game state as it is kept in a save slot. */
 export interface StoredGameState {
   readonly stateJson: string;
   readonly stateVersion: number;
@@ -60,10 +54,6 @@ export type RegisteredMoveOutcome =
     }
   | { readonly accepted: false; readonly reason: string };
 
-/**
- * A saved game as the shared server code sees it. It works on stored JSON, so games with different
- * state types can sit in one registry.
- */
 export interface RegisteredGame {
   readonly id: string;
   readonly categories: readonly string[];
@@ -83,7 +73,6 @@ function describeSchemaError(schema: TSchema, value: unknown): string {
   return `${location} ${firstError.message}`;
 }
 
-/** Wraps a game definition so the registry can hold games with different state types. */
 export function defineServerGame<
   State,
   NewGameOptionsSchema extends TSchema,
@@ -152,7 +141,6 @@ export function defineServerGame<
   };
 }
 
-/** Holds every saved game the server knows, looked up by game id. */
 export class GameRegistry {
   private readonly gamesById = new Map<string, RegisteredGame>();
 
@@ -163,7 +151,6 @@ export class GameRegistry {
     this.gamesById.set(game.id, game);
   }
 
-  /** Finds a saved game. Throws a 404 error for an unknown id, as it comes from the URL. */
   getSavedGame(gameId: string): RegisteredGame {
     const game = this.gamesById.get(gameId);
     if (game === undefined) {

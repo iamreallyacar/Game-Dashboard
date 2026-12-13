@@ -11,8 +11,6 @@ import {
   COLOUR_GAME_SOUNDS,
 } from '../../../apps/web/src/games/colour-game/colour-game-sounds.js';
 
-// M11 adds three sounds to the M10 record. Reading it through this view keeps the M10 test
-// compiling while the new names are missing, so the M11 assertions fail on the missing behavior.
 const SOUNDS = COLOUR_GAME_SOUNDS as Readonly<Record<string, Sound>>;
 
 describe('colour-game-sounds M11', () => {

@@ -5,14 +5,11 @@ import type { ShapeId } from './shape-catalogue.js';
 import { fillShape } from './shape-fit.js';
 
 export interface PlacedAndCleared {
-  /** The board cells after the shape was filled in and every full row and column was emptied. */
   readonly cells: BoardCell[];
   readonly fullLines: FullLines;
-  /** Every cell emptied by the cleared lines, once each, in increasing order. */
   readonly clearedCellIndexes: readonly CellIndex[];
 }
 
-/** Fills the shape in and clears every full row and column. Throws if the shape does not fit. */
 export function placeAndClearLines(
   board: BoardGrid,
   shapeId: ShapeId,

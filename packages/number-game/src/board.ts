@@ -13,12 +13,10 @@ export function countNumbers(cells: readonly Cell[]): number {
   return cells.filter((cell) => cell !== null).length;
 }
 
-/** The numbers from 1 to 9 that are on the board at least once, from smallest to largest. */
 export function digitsOnBoard(cells: readonly Cell[]): Digit[] {
   return DIGITS.filter((digit) => cells.includes(digit));
 }
 
-/** Adds empty cells to the end so the board is a whole number of rows. */
 export function padToFullRows(cells: readonly Cell[], width: number): Cell[] {
   const missingCells = (width - (cells.length % width)) % width;
   return [...cells, ...Array<Cell>(missingCells).fill(null)];
@@ -29,7 +27,6 @@ export interface RowRemovalResult {
   readonly removedRowCount: number;
 }
 
-/** Clears two cells and removes rows that became empty. Scoring and stage changes are left to the caller. */
 export function clearPair(
   cells: readonly Cell[],
   width: number,
@@ -42,7 +39,6 @@ export function clearPair(
   return removeEmptyRows(clearedCells, width);
 }
 
-/** Removes every fully empty row. Rows below move up, and cells never slide sideways. */
 export function removeEmptyRows(cells: readonly Cell[], width: number): RowRemovalResult {
   const keptCells: Cell[] = [];
   let removedRowCount = 0;

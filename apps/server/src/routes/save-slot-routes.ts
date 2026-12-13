@@ -27,7 +27,6 @@ export interface SaveSlotRouteDependencies {
   readonly saveSlotsPerGame: number;
 }
 
-/** Lists a save with its summary, or marks it broken so it can still be deleted. */
 function describeSlotSave(game: RegisteredGame, save: StoredSave): SlotListing['save'] {
   try {
     return {
@@ -126,9 +125,7 @@ export function registerSaveSlotRoutes(
     },
     (request) => {
       const { game, save } = findGameSave(dependencies, request.params);
-      // The answer is built first, so a save that cannot be read keeps its lock where it was.
       const openedSaveAnswer = describeOpenSave(game, save);
-      // Opening takes the lock, so any other device that had this save open stops saving to it.
       saves.lockSave(save.saveId, request.headers['x-device-id']);
       return openedSaveAnswer;
     },

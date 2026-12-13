@@ -2,7 +2,6 @@ import type { Cell, GameState } from '@local/number-game';
 import { describe, expect, it } from 'vitest';
 import { tapCell } from './tap-cell.js';
 
-// One row of width 10: 3 7 1 . 2 1 1 1 1 1
 const ROW: readonly Cell[] = [3, 7, 1, null, 2, 1, 1, 1, 1, 1];
 
 const STATE: GameState = {

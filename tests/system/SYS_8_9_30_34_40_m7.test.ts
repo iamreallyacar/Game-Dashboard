@@ -43,7 +43,8 @@ async function waitForHealth(baseUrl: string, child: ReturnType<typeof spawn>): 
         return;
       }
     } catch {
-      // The server is still starting.
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      continue;
     }
     await new Promise((resolve) => setTimeout(resolve, 100));
   }

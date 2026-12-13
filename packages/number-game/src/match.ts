@@ -17,10 +17,6 @@ export type MatchResult =
     }
   | { readonly accepted: false; readonly reason: MatchRefusal };
 
-/**
- * Clears two cells that form a pair with line of sight, removes rows that became empty, and adds
- * the points. Clearing the last number moves straight on to the next stage.
- */
 export function applyMatch(
   state: GameState,
   firstIndex: CellIndex,

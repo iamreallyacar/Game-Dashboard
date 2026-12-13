@@ -1,10 +1,5 @@
 import type { StoredFormatUpgrade } from '@local/stored-values';
 
-// Saved game states and high score details outlive the code that wrote them, so a change to
-// GameState or BlockGameSummaryDetails needs an upgrade here, the same way the database schema
-// needs a migration. Entry 0 turns version 1 into version 2, and so on, so the current version is
-// the list length plus 1. Never edit an entry that has shipped; add a new one instead.
-
 export const GAME_STATE_UPGRADES: readonly StoredFormatUpgrade[] = [];
 
 export const SUMMARY_DETAILS_UPGRADES: readonly StoredFormatUpgrade[] = [];

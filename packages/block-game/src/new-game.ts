@@ -4,7 +4,6 @@ import { dealHand } from './deal-shapes.js';
 import type { GameState } from './game-state.js';
 
 export interface NewGameOptions {
-  /** Any integer. The caller picks it, so the rules stay free of hidden randomness. */
   readonly seed: number;
 }
 

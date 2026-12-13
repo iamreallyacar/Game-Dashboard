@@ -13,7 +13,6 @@ describe('findFewestNumbersLeft', () => {
   });
 
   it('finds the order of matches that clears the board when another order gets stuck', () => {
-    // Matching the two 1s in the top row first leaves 2, 1, 2, 1 in a line that cannot be cleared.
     const cells = cellsFromRows(['.1...1....', '2121......']);
     expect(findFewestNumbersLeft(cells, 10, 1000)).toBe(0);
   });

@@ -12,15 +12,10 @@ export type PlacementResult =
   | {
       readonly accepted: true;
       readonly state: GameState;
-      /** Cells the shape filled, before any lines were cleared. */
       readonly placedCellIndexes: readonly CellIndex[];
-      /** Full rows that were cleared, in increasing order. */
       readonly clearedRows: readonly number[];
-      /** Full columns that were cleared, in increasing order. */
       readonly clearedColumns: readonly number[];
-      /** Every cell emptied by the cleared lines, once each, in increasing order. */
       readonly clearedCellIndexes: readonly CellIndex[];
-      /** Placement points plus line points. */
       readonly pointsEarned: number;
     }
   | { readonly accepted: false; readonly reason: PlacementRefusal };
@@ -38,11 +33,6 @@ function isHandUsedUp(slots: ShapeSlots): boolean {
   return slots.every((shapeId) => shapeId === null);
 }
 
-/**
- * Places the shape from one slot with the top-left of its bounding box at the given row and
- * column, clears every full row and column, and adds the points. The slot is left empty, and a new
- * hand is dealt once all three are empty.
- */
 export function applyPlacement(
   state: GameState,
   slotIndex: number,

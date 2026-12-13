@@ -9,7 +9,6 @@
   const { gameId, message }: Props = $props();
 </script>
 
-<!-- No reload button: the slot may now hold another player's game, which a reload would open. -->
 <p>{message}</p>
 <div class="button-row">
   <a class="button primary" href={routePath({ page: 'game', gameId })}>Save Slots</a>

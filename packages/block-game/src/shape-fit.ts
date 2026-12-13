@@ -5,10 +5,6 @@ import { getShape, type ShapeId } from './shape-catalogue.js';
 
 export type FitRefusal = 'out-of-bounds' | 'cell-occupied';
 
-/**
- * Says why a shape cannot go with the top-left of its bounding box at the given row and column,
- * or gives null when it fits. A block off the board is reported before an occupied cell.
- */
 export function findFitProblem(
   board: BoardGrid,
   shapeId: ShapeId,
@@ -53,7 +49,6 @@ export function shapeFitsAnywhere(board: BoardGrid, shapeId: ShapeId): boolean {
   return false;
 }
 
-/** The cells a shape would cover. Throws if it does not fit, since callers check that first. */
 export function coveredCellIndexes(
   board: BoardGrid,
   shapeId: ShapeId,
@@ -71,7 +66,6 @@ export function coveredCellIndexes(
   );
 }
 
-/** The board cells with the shape filled in, before any lines are cleared. Throws if it does not fit. */
 export function fillShape(
   board: BoardGrid,
   shapeId: ShapeId,
@@ -83,10 +77,6 @@ export function fillShape(
   return board.cells.map((cell, index) => (covered.has(index) ? colour : cell));
 }
 
-/**
- * The rows and columns that placing the shape would fill and clear, for a drag preview.
- * Throws if the shape does not fit, so check `shapeFitsAt` first.
- */
 export function linesClearedByPlacement(
   board: BoardGrid,
   shapeId: ShapeId,

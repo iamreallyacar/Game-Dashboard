@@ -1,18 +1,13 @@
 import { findUnknownField, isWholeNumberAtLeast, readStoredFields } from '@local/stored-values';
 import type { GameState } from './game-state.js';
 
-/** The one high score category, since every game uses the same board. */
 export const BLOCK_GAME_CATEGORY = 'standard';
 
 export const BLOCK_GAME_CATEGORIES: readonly string[] = [BLOCK_GAME_CATEGORY];
 
-/** Shown next to a save slot or a high score. Stored as JSON with high scores. */
-// A type instead of an interface, because only a type can be passed where the server expects a
-// plain record of strings and numbers.
-// eslint-disable-next-line @typescript-eslint/consistent-type-definitions
-export type BlockGameSummaryDetails = {
-  readonly linesCleared: number;
-};
+export type BlockGameSummaryDetails = Readonly<{
+  linesCleared: number;
+}>;
 
 export interface BlockGameSummary {
   readonly score: number;
@@ -36,7 +31,6 @@ function fail(message: string): never {
   throw new InvalidSummaryDetailsError(`Invalid Block Game summary details: ${message}`);
 }
 
-/** Checks summary details read back from storage or from the server, and returns them typed. */
 export function parseSummaryDetails(value: unknown): BlockGameSummaryDetails {
   const record = readStoredFields(value) ?? fail('expected an object');
   const unknownField = findUnknownField(record, ['linesCleared']);

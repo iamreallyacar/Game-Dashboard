@@ -7,16 +7,12 @@ interface GridDirection {
   readonly columnStep: number;
 }
 
-// Forward directions that stop at the board edge: vertical, and the two diagonals going down.
-// Horizontal has no entry because a row is a stretch of reading order, so the reading order
-// search below already covers it.
 const FORWARD_GRID_DIRECTIONS: readonly GridDirection[] = [
   { rowStep: 1, columnStep: 0 },
   { rowStep: 1, columnStep: 1 },
   { rowStep: 1, columnStep: -1 },
 ];
 
-// Backward directions that stop at the board edge: vertical, and the two diagonals going up.
 const BACKWARD_GRID_DIRECTIONS: readonly GridDirection[] = [
   { rowStep: -1, columnStep: 0 },
   { rowStep: -1, columnStep: 1 },
@@ -54,12 +50,6 @@ function firstNumberInGridDirection(
   return null;
 }
 
-/**
- * The numbers this cell can see looking forward (right, down, and down the diagonals), each once
- * even when reading order and a diagonal reach the same number. Any cell
- * it can see looking backward also sees it looking forward, so forward is enough to find every
- * visible pair once.
- */
 export function findForwardVisibleCells(
   cells: readonly Cell[],
   width: number,
@@ -86,10 +76,6 @@ function lastNumberInReadingOrderBefore(
   return null;
 }
 
-/**
- * The numbers this cell can see looking backward (left, up, and up the diagonals). The cell itself
- * may be empty, or past the end of the cells, to ask what a number placed there would see.
- */
 export function findBackwardVisibleCells(
   cells: readonly Cell[],
   width: number,
@@ -104,10 +90,6 @@ export function findBackwardVisibleCells(
   return visibleCells.filter((visibleCell) => visibleCell !== null);
 }
 
-/**
- * Two cells have line of sight when only empty cells lie between them horizontally, vertically,
- * diagonally, or in reading order.
- */
 export function hasLineOfSight(
   cells: readonly Cell[],
   width: number,

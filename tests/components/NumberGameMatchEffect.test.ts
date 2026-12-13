@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import NumberGameMatchEffect from '../../apps/web/src/games/number-game/NumberGameMatchEffect.svelte';

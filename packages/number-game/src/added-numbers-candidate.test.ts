@@ -13,8 +13,6 @@ describe('buildAddedNumbersCandidate', () => {
   });
 
   it('aims every number at a number it sees when the aim chance is 1', () => {
-    // The 9 is the only number the first new cell sees. Both odd groups need a number, so the
-    // aimed first number is a 9 and the second one is left to be a 2.
     const board = cellsFromRows(['2.........', '.9........']);
     for (let seed = 0; seed < 50; seed++) {
       const { value } = buildAddedNumbersCandidate(seed, board, 10, 2, 1);

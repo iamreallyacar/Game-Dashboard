@@ -54,8 +54,6 @@ describe('findFitProblem', () => {
   });
 
   it('only checks the cells of the shape, not the gaps in its bounding box', () => {
-    // Both shapes pass through the gap at row 8 column 4, while the filled cells at row 8 columns 3
-    // and 5 sit in the gaps of their bounding boxes.
     expect(findFitProblem(BOARD_WITH_GAP_ROW, 'diagonal-3-up', 7, 3)).toBeNull();
     expect(findFitProblem(BOARD_WITH_GAP_ROW, 't-down', 7, 3)).toBeNull();
   });

@@ -17,7 +17,6 @@ export function createEmptyCells(): BoardCell[] {
   return Array.from({ length: BOARD_SIZE * BOARD_SIZE }, (): BoardCell => null);
 }
 
-/** The full rows and full columns of a board, each list in increasing order. */
 export interface FullLines {
   readonly rows: readonly number[];
   readonly columns: readonly number[];
