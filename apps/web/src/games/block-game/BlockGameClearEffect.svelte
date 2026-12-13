@@ -13,9 +13,9 @@
 {#each effect.clearedCells as cell (`${String(cell.row)}-${String(cell.column)}`)}
   <span
     class={`over-cell ${reducedMotion ? 'static-highlight' : 'flash'}`}
-    data-reduced-motion={reducedMotion}
     style:--row={cell.row}
     style:--column={cell.column}
+    aria-hidden="true"
   ></span>
 {/each}
 <span class="over-cell" style:--row={effect.pointsAt.row} style:--column={effect.pointsAt.column}>

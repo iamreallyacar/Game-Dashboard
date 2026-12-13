@@ -191,7 +191,9 @@
 
   {#if gameOver}
     <GameOverPanel
-      reason="No two matching colours touch on a side."
+      reason={gameState.tilesLeft === 0
+        ? 'You cleared the whole board.'
+        : 'No two matching colours touch on a side.'}
       {finalResult}
       {newGamePath}
       {dashboardPath}
@@ -223,8 +225,6 @@
 
 <style>
   .colour-play {
-    display: flex;
-    flex-direction: column;
     gap: 0.75rem;
   }
 

@@ -87,7 +87,7 @@ export function findBackwardVisibleCells(
       firstNumberInGridDirection(cells, width, index, direction),
     ),
   ];
-  return visibleCells.filter((visibleCell) => visibleCell !== null);
+  return [...new Set(visibleCells.filter((visibleCell) => visibleCell !== null))];
 }
 
 export function hasLineOfSight(

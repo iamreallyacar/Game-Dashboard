@@ -243,10 +243,10 @@
 
   function handlePointerUp(event: PointerEvent): void {
     const pressedDrag = drag ?? pendingDrag;
-    pendingDrag = null;
     if (pressedDrag?.pointerId !== event.pointerId) {
       return;
     }
+    pendingDrag = null;
     if (drag === null) {
       return;
     }

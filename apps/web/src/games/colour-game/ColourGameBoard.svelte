@@ -37,7 +37,7 @@
   }
 
   function handleKeyDown(event: KeyboardEvent, index: CellIndex): void {
-    if (event.key !== 'Enter' && event.key !== ' ') {
+    if (event.repeat || (event.key !== 'Enter' && event.key !== ' ')) {
       return;
     }
     event.preventDefault();
@@ -45,7 +45,7 @@
   }
 </script>
 
-<div class="board" role="grid" aria-label="Colour Game board" style:--board-size={BOARD_WIDTH}>
+<div class="board" role="group" aria-label="Colour Game board" style:--board-size={BOARD_WIDTH}>
   {#each cells as colourId, index (index)}
     {@const colour = colourId === null ? null : COLOUR_DEFINITIONS[colourId]}
     {@const row = rowOf(index, BOARD_WIDTH) + 1}
@@ -79,7 +79,6 @@
     {#each effect.poppedCells as cell (`${String(effect.id)}-${String(cell.row)}-${String(cell.column)}`)}
       <span
         class={`over-cell ${reducedMotion ? 'static-highlight' : 'burst'}`}
-        data-reduced-motion={reducedMotion}
         style:--row={cell.row}
         style:--column={cell.column}
         aria-hidden="true"

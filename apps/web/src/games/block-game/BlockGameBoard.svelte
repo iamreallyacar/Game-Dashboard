@@ -66,7 +66,7 @@
   }
 
   function handleCellKeyDown(position: BoardPosition, event: KeyboardEvent): void {
-    if (event.key !== 'Enter' && event.key !== ' ') {
+    if (event.repeat || (event.key !== 'Enter' && event.key !== ' ')) {
       return;
     }
     event.preventDefault();
@@ -81,10 +81,6 @@
   bind:this={boardElement}
   role={selecting ? 'group' : 'img'}
   aria-label={boardName}
-  data-selecting={selecting}
-  data-reduced-motion={reducedMotion}
-  data-preview-handler={onPreviewCell.name}
-  data-choose-handler={onChooseCell.name}
   onpointerleave={() => {
     onPreviewCell(null);
   }}

@@ -142,7 +142,7 @@
   }
 
   function handleKeyDown(slotIndex: number, event: KeyboardEvent): void {
-    if (disabled || (event.key !== 'Enter' && event.key !== ' ')) {
+    if (disabled || event.repeat || (event.key !== 'Enter' && event.key !== ' ')) {
       return;
     }
     event.preventDefault();
@@ -156,12 +156,7 @@
   onpointercancel={handleWindowPointerCancel}
 />
 
-<ul
-  class="slots"
-  aria-label="Shapes to place"
-  data-disabled={disabled}
-  data-reduced-motion={reducedMotion}
->
+<ul class="slots" aria-label="Shapes to place">
   {#each slots as shapeId, slotIndex (slotIndex)}
     <li
       id={`slot-label-${String(slotIndex + 1)}`}
@@ -196,7 +191,6 @@
           handleKeyDown(slotIndex, event);
         }}
         oncontextmenu={(event) => {
-          // A long press on touch would otherwise open a menu in the middle of a drag.
           event.preventDefault();
         }}
       >
@@ -258,29 +252,24 @@
     cursor: default;
   }
 
-  .slot.no-fit,
   .slot-button.no-fit {
     border-style: dashed;
   }
 
-  .slot.no-fit .slot-shape,
   .slot-button.no-fit .slot-shape {
     opacity: 0.35;
     filter: grayscale(0.6);
   }
 
-  .slot.dragged .slot-shape,
   .slot-button.dragged .slot-shape {
     visibility: hidden;
   }
 
-  .slot.returned,
   .slot-button.returned {
     animation: shake 0.4s ease-in-out;
     border-color: var(--color-error);
   }
 
-  .slot.selected,
   .slot-button.selected {
     outline: 3px solid var(--color-hint-border);
     outline-offset: -3px;
@@ -290,7 +279,6 @@
     border: 2px solid var(--color-error);
   }
 
-  .slot.returned.static-error,
   .slot-button.returned.static-error {
     animation: none;
   }
@@ -309,7 +297,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .slot.returned,
     .slot-button.returned {
       animation: none;
     }

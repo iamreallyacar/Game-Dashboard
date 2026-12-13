@@ -22,7 +22,12 @@
       aria-hidden="true"
     ></span>
   {:else}
-    <span class="over-cell burst" style:--row={cell.row} style:--column={cell.column}></span>
+    <span
+      class="over-cell burst"
+      style:--row={cell.row}
+      style:--column={cell.column}
+      aria-hidden="true"
+    ></span>
   {/if}
 {/each}
 <span

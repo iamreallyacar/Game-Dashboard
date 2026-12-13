@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { checkContractValue, playerIdSchema } from '@local/game-server-api';
   import { describeError } from '../api/api-request.js';
   import { createPlayer, listPlayerIds } from '../api/game-server-api.js';
 
@@ -16,6 +17,10 @@
   async function handleCreate(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     createError = null;
+    if (!checkContractValue(playerIdSchema, newPlayerId).ok) {
+      createError = 'Use 1 to 24 letters, numbers, _, ., -, or single spaces between words.';
+      return;
+    }
     isCreating = true;
     try {
       onPick(await createPlayer(newPlayerId));

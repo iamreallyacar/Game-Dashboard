@@ -30,6 +30,7 @@
   let optionsFormRequest: Promise<Component<NewGameOptionsFormProps>> | null = $state(null);
 
   function pickPlayer(playerId: string): void {
+    startError = null;
     optionsFormRequest = loadOptionsForm();
     step = { kind: 'options', playerId };
   }
@@ -89,7 +90,14 @@
   {#if step.kind !== 'starting'}
     <div class="button-row">
       {#if step.kind === 'options'}
-        <button type="button" class="button" onclick={() => (step = { kind: 'player' })}>
+        <button
+          type="button"
+          class="button"
+          onclick={() => {
+            startError = null;
+            step = { kind: 'player' };
+          }}
+        >
           Pick another player
         </button>
       {/if}

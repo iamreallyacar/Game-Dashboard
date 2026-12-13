@@ -98,12 +98,42 @@ test('REQ_14_4_a_game_in_progress_shows_its_stage_and_score', async ({ page }, t
   await expect(page.locator('.status-bar dd').nth(2)).toHaveText('Normal');
 });
 
-test('REQ_14_5_a_stuck_board_with_uses_left_suggests_add_numbers', async ({ page }, testInfo) => {
+test('REQ_14_5_REQ_14_11_REQ_14_12_a_stuck_board_suggests_only_available_actions_and_fits_viewport', async ({
+  page,
+}, testInfo) => {
   const playerId = uniquePlayerId(testInfo, 'Hana');
   await createPlayer(page, playerId);
   await openSeededNumberGame(page, ['1212121212', '3434343434'], {
+    slotNumber: 1,
+    saveId: '11111111-1111-4111-8111-111111111111',
     playerId,
     addNumbersLeft: 2,
+    reshuffleLeft: 1,
+  });
+  await expect(
+    page.getByText('No pairs can see each other. Press Add Numbers or Reshuffle.'),
+  ).toBeVisible();
+  const scrollMetrics = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(scrollMetrics.scrollWidth).toBeLessThanOrEqual(scrollMetrics.innerWidth + 1);
+
+  await openSeededNumberGame(page, ['1212121212', '3434343434'], {
+    slotNumber: 2,
+    saveId: '22222222-2222-4222-8222-222222222222',
+    playerId,
+    addNumbersLeft: 0,
+    reshuffleLeft: 1,
+  });
+  await expect(page.getByText('No pairs can see each other. Press Reshuffle.')).toBeVisible();
+
+  await openSeededNumberGame(page, ['1212121212', '3434343434'], {
+    slotNumber: 3,
+    saveId: '33333333-3333-4333-8333-333333333333',
+    playerId,
+    addNumbersLeft: 2,
+    reshuffleLeft: 0,
   });
   await expect(page.getByText('No pairs can see each other. Press Add Numbers.')).toBeVisible();
 });

@@ -100,6 +100,7 @@ describe('components/NewGameSetup.svelte', () => {
 
     await fireEvent.click(screen.getByRole('button', { name: 'Pick another player' }));
     expect(screen.getByRole('heading', { name: 'Pick your player ID' })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
     await fireEvent.click(screen.getByRole('button', { name: 'Back to save slots' }));
     expect(onCancel).toHaveBeenCalled();
   });

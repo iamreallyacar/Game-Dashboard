@@ -152,13 +152,79 @@ function scanHtmlComments(relPath, fullText, segment, baseOffset) {
   }
 }
 
+function scanSvelteTemplate(relPath, fullText, segment, baseOffset) {
+  scanHtmlComments(relPath, fullText, segment, baseOffset);
+  let i = 0;
+  while (i < segment.length) {
+    if (segment.startsWith('<!--', i)) {
+      const end = segment.indexOf('-->', i + 4);
+      i = end === -1 ? segment.length : end + 3;
+      continue;
+    }
+    if (segment[i] === '{') {
+      const exprStart = i + 1;
+      let depth = 1;
+      let j = exprStart;
+      let quote = null;
+      while (j < segment.length && depth > 0) {
+        const ch = segment[j];
+        if (quote !== null) {
+          if (ch === '\\') {
+            j += 2;
+            continue;
+          }
+          if (ch === quote) {
+            quote = null;
+          }
+          j += 1;
+          continue;
+        }
+        if (ch === '"' || ch === "'" || ch === '`') {
+          quote = ch;
+          j += 1;
+          continue;
+        }
+        if (ch === '/' && segment[j + 1] === '/') {
+          const nl = segment.indexOf('\n', j + 2);
+          j = nl === -1 ? segment.length : nl + 1;
+          continue;
+        }
+        if (ch === '/' && segment[j + 1] === '*') {
+          const close = segment.indexOf('*/', j + 2);
+          j = close === -1 ? segment.length : close + 2;
+          continue;
+        }
+        if (ch === '{') {
+          depth += 1;
+        } else if (ch === '}') {
+          depth -= 1;
+        }
+        j += 1;
+      }
+      const exprEnd = depth === 0 ? j - 1 : j;
+      const expr = segment.slice(exprStart, exprEnd);
+      if (!/^[#:/@]/.test(expr.trimStart())) {
+        scanTsLike(relPath, fullText, expr, baseOffset + exprStart);
+      } else {
+        const keywordEnd = expr.search(/\s/);
+        if (keywordEnd !== -1) {
+          scanTsLike(relPath, fullText, expr.slice(keywordEnd), baseOffset + exprStart + keywordEnd);
+        }
+      }
+      i = j;
+      continue;
+    }
+    i += 1;
+  }
+}
+
 function scanSvelte(relPath, text) {
   const blockRe = /<(script|style)\b[^>]*>([\s\S]*?)<\/\1>/gi;
   let lastIndex = 0;
   for (const match of text.matchAll(blockRe)) {
     const matchStart = match.index ?? 0;
     const matchEnd = matchStart + match[0].length;
-    scanHtmlComments(relPath, text, text.slice(lastIndex, matchStart), lastIndex);
+    scanSvelteTemplate(relPath, text, text.slice(lastIndex, matchStart), lastIndex);
     const tag = match[1].toLowerCase();
     const inner = match[2];
     const innerOffset = matchStart + match[0].indexOf('>') + 1;
@@ -169,7 +235,7 @@ function scanSvelte(relPath, text) {
     }
     lastIndex = matchEnd;
   }
-  scanHtmlComments(relPath, text, text.slice(lastIndex), lastIndex);
+  scanSvelteTemplate(relPath, text, text.slice(lastIndex), lastIndex);
 }
 
 for (const relPath of files) {

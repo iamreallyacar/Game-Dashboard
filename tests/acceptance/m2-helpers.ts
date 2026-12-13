@@ -162,6 +162,7 @@ export function seedNumberSave(
     readonly stage?: number;
     readonly difficulty?: 'easy' | 'normal' | 'hard';
     readonly addNumbersLeft?: number;
+    readonly reshuffleLeft?: number;
     readonly rows?: readonly string[];
     readonly savedId?: string;
     readonly lastPlayedAt?: string;
@@ -183,6 +184,7 @@ export function seedNumberSave(
         stage: options.stage ?? 1,
         difficulty: options.difficulty ?? 'normal',
         addNumbersLeft: options.addNumbersLeft ?? 5,
+        ...(options.reshuffleLeft === undefined ? {} : { reshuffleLeft: options.reshuffleLeft }),
         ...(options.rows === undefined ? {} : { cells: cellsFromRows(options.rows) }),
       }),
     }),

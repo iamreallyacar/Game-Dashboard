@@ -93,6 +93,7 @@ export async function openSeededNumberGame(
     readonly stage?: number;
     readonly difficulty?: 'easy' | 'normal' | 'hard';
     readonly addNumbersLeft?: number;
+    readonly reshuffleLeft?: number;
     readonly saveId?: string;
     readonly stateVersion?: number;
   },
@@ -104,6 +105,7 @@ export async function openSeededNumberGame(
     ...(options.stage === undefined ? {} : { stage: options.stage }),
     ...(options.difficulty === undefined ? {} : { difficulty: options.difficulty }),
     ...(options.addNumbersLeft === undefined ? {} : { addNumbersLeft: options.addNumbersLeft }),
+    ...(options.reshuffleLeft === undefined ? {} : { reshuffleLeft: options.reshuffleLeft }),
     ...(options.saveId === undefined ? {} : { savedId: options.saveId }),
     ...(options.stateVersion === undefined ? {} : { stateVersion: options.stateVersion }),
   });

@@ -73,7 +73,7 @@ describe('findBackwardVisibleCells', () => {
 
   it('sees straight up and up both diagonals, stopping at the first number in each', () => {
     const cells = cellsFromRows(['12345', '.6.7.', '.....', '.....']);
-    expect(findBackwardVisibleCells(cells, 5, 12)).toEqual([8, 2, 8, 6]);
+    expect(findBackwardVisibleCells(cells, 5, 12)).toEqual([8, 2, 6]);
   });
 
   it('stops vertical and diagonal lines at the board edge instead of wrapping', () => {

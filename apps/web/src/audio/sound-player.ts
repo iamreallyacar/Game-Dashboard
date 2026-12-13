@@ -187,7 +187,10 @@ export class SoundPlayer {
     let buffer = this.#clipBuffers.get(url);
     if (buffer === undefined) {
       buffer = this.#fetchClipBytes(url)
-        .then((bytes) => audioContext.decodeAudioData(bytes))
+        .then((bytes) => {
+          this.#clipBytes.delete(url);
+          return audioContext.decodeAudioData(bytes);
+        })
         .catch((error: unknown) => {
           console.error(`Could not load the sound clip ${url}.`, error);
           this.#clipBytes.delete(url);

@@ -160,6 +160,7 @@ test('REQ_26_9_SYS_45_adds_1000_and_says_the_board_was_cleared_when_no_tiles_rem
   await clickColourCell(page, cells, 1);
   expect((await moveResponse).status()).toBe(200);
 
+  await expect(page.getByText('You cleared the whole board.')).toBeVisible();
   await expect(page.getByText('1010', { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/board cleared/i).first()).toBeVisible();
   await expect(page.getByText(/board cleared/i).first()).toBeInViewport();
