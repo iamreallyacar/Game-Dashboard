@@ -60,6 +60,7 @@ With Docker, `compose.yaml` reads the same `.env` file, but some settings mean s
 Requires Node.js 24 or newer.
 
 - `npm install` installs everything.
+- `./play` (or `npm run play`) builds every part, starts the local server, waits until it is healthy, and opens it in your browser for local playtesting (`./play --fresh` resets `./data` first).
 - `npm run build` builds every part, and `npm start` then starts the server. It reads settings from `.env` if that file exists. Open `http://<server address>:<PORT>` in a browser to play.
 - `npm run dev -w @local/web` starts the Vite dev server for the browser app, which reloads on every change. Start the game server with `npm start` first, since the dev server sends `/api` calls to it on `PORT`.
 - `./verify` runs the full verification gate: no-comments/suppressions check, build, typecheck, lint, format check, Vitest (including release checks), and Playwright acceptance tests.

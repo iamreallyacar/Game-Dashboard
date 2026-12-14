@@ -2,6 +2,7 @@
 
 ## Project
 - **What:** Self-hosted local-network browser puzzle dashboard (Number Game, Block Game, Colour Game) built with TypeScript, Svelte, Node.js, and SQLite.
+- **Play:** `./play`
 - **Verify:** `./verify`
 - **Diagrams:** `./generate_diagrams.py`
 - **Layout:** `apps/server/` & `apps/web/` (app), `packages/` (shared game engines & storage), `tests/` (`unit`, `components`, `integration`, `system`, `acceptance`), `REQUIREMENTS.md` (spec + Non-Goals), `DIAGRAMS/architecture.md` (generated diagrams).

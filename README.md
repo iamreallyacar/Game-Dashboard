@@ -14,6 +14,7 @@ See [REQUIREMENTS.md](REQUIREMENTS.md) for observable user flows, acceptance cri
 
 ## Running and Verifying
 
-- **Run:** `npm run build && npm start` (or `docker compose up -d --build` — see [GUIDE.md](GUIDE.md)).
+- **Playtest locally:** `./play` (or `npm run play`) — builds the app, starts the server, and opens it in your browser. Pass `--fresh` to wipe local playtest data first.
+- **Run (self-hosted):** `npm run build && npm start` (or `docker compose up -d --build` — see [GUIDE.md](GUIDE.md)).
 - **Verify:** `./verify` (runs no-comments/suppressions check, build, typecheck, lint, format check, Vitest — including release checks — and Playwright acceptance tests).
 - **Diagrams:** `./generate_diagrams.py` (regenerates `DIAGRAMS/architecture.md` from source).

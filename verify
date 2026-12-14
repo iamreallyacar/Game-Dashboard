@@ -288,7 +288,7 @@ def iter_project_code_files() -> list[Path]:
                 ".html",
                 ".py",
                 ".sh",
-            } or path == ROOT_DIR / "verify":
+            } or path in {ROOT_DIR / "verify", ROOT_DIR / "play"}:
                 files.append(path)
     return files
 
@@ -336,7 +336,7 @@ def check_no_comments(env: dict[str, str]) -> bool:
     violations: list[str] = []
     js_files: list[str] = []
     for path in iter_project_code_files():
-        if path.suffix == ".py" or path == ROOT_DIR / "verify":
+        if path.suffix == ".py" or path in {ROOT_DIR / "verify", ROOT_DIR / "play"}:
             violations.extend(check_python_no_comments(path, path.read_text(encoding="utf-8")))
         elif path.suffix == ".sh":
             violations.extend(check_shell_no_comments(path, path.read_text(encoding="utf-8")))
