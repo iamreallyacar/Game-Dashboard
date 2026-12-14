@@ -15,13 +15,13 @@
 </script>
 
 {#await highScoresRequest}
-  <p>Loading high scores…</p>
+  <p class="muted">Loading high scores…</p>
 {:then highScores}
   {#if highScores.length === 0}
     <p class="muted">No finished games yet.</p>
   {:else}
     <div class="table-scroll">
-      <table>
+      <table class="data-table">
         <thead>
           <tr>
             <th scope="col">Rank</th>
@@ -34,11 +34,11 @@
         <tbody>
           {#each highScores as result, index (index)}
             <tr>
-              <td>{index + 1}</td>
+              <td class="rank-cell">{index + 1}</td>
               <td>{result.playerId}</td>
-              <td>{result.score}</td>
+              <td class="score-cell">{result.score}</td>
               <td>{describeResultDetails(game, result)}</td>
-              <td>{formatResultDate(result.finishedAt)}</td>
+              <td class="date-cell">{formatResultDate(result.finishedAt)}</td>
             </tr>
           {/each}
         </tbody>
@@ -50,19 +50,25 @@
 {/await}
 
 <style>
-  .table-scroll {
-    overflow-x: auto;
+  .rank-cell {
+    color: var(--color-muted);
+    font-weight: 600;
+    width: 1%;
+    white-space: nowrap;
   }
 
-  table {
-    width: 100%;
-    border-collapse: collapse;
+  .score-cell {
+    font-weight: 700;
   }
 
-  th,
-  td {
-    padding: 0.5rem;
-    border-bottom: 1px solid var(--color-border);
-    text-align: left;
+  .date-cell {
+    color: var(--color-muted);
+  }
+
+  @media (min-width: 40rem) {
+    .score-cell,
+    .date-cell {
+      white-space: nowrap;
+    }
   }
 </style>

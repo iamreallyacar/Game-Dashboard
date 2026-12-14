@@ -19,33 +19,48 @@
   }
 </script>
 
-<h1>{game.name}</h1>
+<div class="game-page stack">
+  <div class="game-heading">
+    <h1>{game.name}</h1>
+    {#if setupSlotNumber === null}
+      <p class="muted">{game.description}</p>
+    {/if}
+  </div>
 
-{#if setupSlotNumber === null}
-  <p>{game.description}</p>
+  {#if setupSlotNumber === null}
+    <GameLeaderboard {game} />
 
-  <GameLeaderboard {game} />
-
-  <section class="stack">
-    <h2>Save slots</h2>
-    <SaveSlotList
+    <section class="stack">
+      <h2>Save slots</h2>
+      <SaveSlotList
+        {game}
+        onPickEmptySlot={(slotNumber: number) => {
+          setupSlotNumber = slotNumber;
+        }}
+        onPickSave={openPlayPage}
+      />
+    </section>
+  {:else}
+    {@const slotNumber = setupSlotNumber}
+    <NewGameSetup
       {game}
-      onPickEmptySlot={(slotNumber: number) => {
-        setupSlotNumber = slotNumber;
+      {slotNumber}
+      onStarted={(saveId: string) => {
+        openPlayPage(slotNumber, saveId);
       }}
-      onPickSave={openPlayPage}
+      onCancel={() => {
+        setupSlotNumber = null;
+      }}
     />
-  </section>
-{:else}
-  {@const slotNumber = setupSlotNumber}
-  <NewGameSetup
-    {game}
-    {slotNumber}
-    onStarted={(saveId: string) => {
-      openPlayPage(slotNumber, saveId);
-    }}
-    onCancel={() => {
-      setupSlotNumber = null;
-    }}
-  />
-{/if}
+  {/if}
+</div>
+
+<style>
+  .game-page {
+    gap: 1.25rem;
+  }
+
+  .game-heading h1 {
+    margin-bottom: 0.25rem;
+  }
+</style>

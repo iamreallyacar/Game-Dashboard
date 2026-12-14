@@ -32,10 +32,10 @@
   }
 </script>
 
-<section class="stack">
+<section class="stack player-picker">
   <h3>Pick your player ID</h3>
   {#await playersRequest}
-    <p>Loading player IDs…</p>
+    <p class="muted">Loading player IDs…</p>
   {:then playerIds}
     {#if playerIds.length === 0}
       <p class="muted">No player IDs yet. Create the first one below.</p>
@@ -56,12 +56,14 @@
     {/if}
   {:catch error}
     <p class="error-text" role="alert">Could not load the player IDs: {describeError(error)}</p>
-    <button type="button" class="button" onclick={() => (playersRequest = listPlayerIds())}>
-      Try again
-    </button>
+    <div class="button-row">
+      <button type="button" class="button" onclick={() => (playersRequest = listPlayerIds())}>
+        Try again
+      </button>
+    </div>
   {/await}
 
-  <form class="stack" onsubmit={handleCreate}>
+  <form class="stack create-player-form" onsubmit={handleCreate}>
     <label class="field">
       <span>New player ID</span>
       <input type="text" bind:value={newPlayerId} autocomplete="nickname" required />
@@ -69,11 +71,17 @@
     {#if createError !== null}
       <p class="error-text" role="alert">{createError}</p>
     {/if}
-    <button type="submit" class="button primary" disabled={isCreating}>Create and use</button>
+    <div class="button-row">
+      <button type="submit" class="button primary" disabled={isCreating}>Create and use</button>
+    </div>
   </form>
 </section>
 
 <style>
+  .player-picker h3 {
+    margin-bottom: 0;
+  }
+
   .player-list {
     display: flex;
     flex-wrap: wrap;
@@ -81,5 +89,14 @@
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  .player-list li {
+    max-width: 100%;
+  }
+
+  .create-player-form {
+    padding-top: 0.875rem;
+    border-top: 1px solid var(--color-border-subtle);
   }
 </style>

@@ -42,23 +42,32 @@
 {/if}
 
 {#await slotsRequest}
-  <p>Loading save slots…</p>
+  <p class="muted">Loading save slots…</p>
 {:then slots}
   <ul class="slot-list">
     {#each slots as slot (slot.slotNumber)}
-      <li class="panel slot">
+      {@const slotState =
+        slot.save === null ? 'empty' : 'broken' in slot.save ? 'broken' : 'active'}
+      <li
+        class="panel slot"
+        class:slot-empty={slotState === 'empty'}
+        class:slot-active={slotState === 'active'}
+        class:slot-broken={slotState === 'broken'}
+      >
         <h3>Slot {slot.slotNumber}</h3>
         {#if slot.save === null}
-          <p class="muted">Empty</p>
-          <button
-            type="button"
-            class="button"
-            onclick={() => {
-              onPickEmptySlot(slot.slotNumber);
-            }}
-          >
-            New Game
-          </button>
+          <p class="muted slot-empty-label">Empty</p>
+          <div class="button-row slot-actions">
+            <button
+              type="button"
+              class="button"
+              onclick={() => {
+                onPickEmptySlot(slot.slotNumber);
+              }}
+            >
+              New Game
+            </button>
+          </div>
         {:else}
           {@const saveId = slot.save.saveId}
           <dl class="slot-details">
@@ -66,7 +75,7 @@
             <dd>{slot.save.playerId}</dd>
             {#if 'broken' in slot.save}
               <dt>State</dt>
-              <dd>This save is broken and cannot be continued.</dd>
+              <dd class="error-text">This save is broken and cannot be continued.</dd>
             {:else}
               <dt>Score</dt>
               <dd>{slot.save.summary.score}</dd>
@@ -78,7 +87,7 @@
             <dt>Last played</dt>
             <dd>{formatPlayedAt(slot.save.lastPlayedAt)}</dd>
           </dl>
-          <div class="button-row">
+          <div class="button-row slot-actions">
             {#if !('broken' in slot.save)}
               <button
                 type="button"
@@ -104,30 +113,60 @@
   </ul>
 {:catch error}
   <p class="error-text" role="alert">Could not load the save slots: {describeError(error)}</p>
-  <button type="button" class="button" onclick={() => (slotsRequest = loadSlots())}
-    >Try again</button
-  >
+  <div class="button-row">
+    <button type="button" class="button" onclick={() => (slotsRequest = loadSlots())}
+      >Try again</button
+    >
+  </div>
 {/await}
 
 <style>
   .slot-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+    gap: 0.875rem;
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  .slot {
+    display: flex;
+    flex-direction: column;
   }
 
   .slot h3 {
     margin: 0 0 0.5rem;
   }
 
+  .slot-empty {
+    border-style: dashed;
+    background: var(--color-surface-recessed);
+    box-shadow: none;
+  }
+
+  .slot-empty-label {
+    margin: 0 0 0.875rem;
+  }
+
+  .slot-active {
+    border-top: 3px solid var(--color-accent);
+  }
+
+  .slot-broken {
+    border-color: var(--color-error-border);
+    border-top: 3px solid var(--color-error);
+    background: var(--color-error-surface);
+    box-shadow: none;
+  }
+
   .slot-details {
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 0.25rem 0.75rem;
-    margin: 0 0 0.75rem;
+    gap: 0.3rem 0.75rem;
+    margin: 0 0 0.875rem;
+    font-size: 0.95rem;
+    font-variant-numeric: tabular-nums;
   }
 
   .slot-details dt {
@@ -136,5 +175,10 @@
 
   .slot-details dd {
     margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .slot-actions {
+    margin-top: auto;
   }
 </style>

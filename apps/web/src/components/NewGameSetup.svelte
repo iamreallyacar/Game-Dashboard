@@ -50,7 +50,7 @@
   }
 </script>
 
-<section class="stack">
+<section class="panel stack setup-panel">
   {#if startError !== null}
     <p class="error-text" role="alert">Could not start the game: {startError}</p>
   {/if}
@@ -62,10 +62,10 @@
     {@const playerId = step.playerId}
     <h2>New game in slot {slotNumber} for {playerId}</h2>
     {#if optionsFormRequest === null}
-      <p>Loading the options…</p>
+      <p class="muted">Loading the options…</p>
     {:else}
       {#await optionsFormRequest}
-        <p>Loading the options…</p>
+        <p class="muted">Loading the options…</p>
       {:then NewGameOptionsForm}
         <NewGameOptionsForm
           onSubmit={(options: unknown) => {
@@ -74,21 +74,23 @@
         />
       {:catch error}
         <p class="error-text" role="alert">Could not load the options: {describeError(error)}</p>
-        <button
-          type="button"
-          class="button primary"
-          onclick={() => (optionsFormRequest = loadOptionsForm())}
-        >
-          Try again
-        </button>
+        <div class="button-row">
+          <button
+            type="button"
+            class="button primary"
+            onclick={() => (optionsFormRequest = loadOptionsForm())}
+          >
+            Try again
+          </button>
+        </div>
       {/await}
     {/if}
   {:else}
-    <p>Starting the game in slot {slotNumber}…</p>
+    <p class="muted">Starting the game in slot {slotNumber}…</p>
   {/if}
 
   {#if step.kind !== 'starting'}
-    <div class="button-row">
+    <div class="button-row setup-nav">
       {#if step.kind === 'options'}
         <button
           type="button"
@@ -105,3 +107,18 @@
     </div>
   {/if}
 </section>
+
+<style>
+  .setup-panel {
+    gap: 1rem;
+  }
+
+  .setup-panel h2 {
+    margin-bottom: 0;
+  }
+
+  .setup-nav {
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-border-subtle);
+  }
+</style>

@@ -19,14 +19,14 @@
 </script>
 
 {#await personalBestsRequest}
-  <p>Loading personal bests…</p>
+  <p class="muted">Loading personal bests…</p>
 {:then personalBests}
   {#if personalBests.length === 0}
     <p class="muted">{playerId} has no finished games yet.</p>
   {:else}
     <ul class="stack personal-bests">
       {#each personalBests as result (result.category)}
-        <li class="panel">
+        <li class="personal-best-item">
           <strong>{describeCategory(result.category)}:</strong>
           {result.score} points ({describeResultDetails(game, result)}, {formatResultDate(
             result.finishedAt,
@@ -44,5 +44,14 @@
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  .personal-best-item {
+    padding: 0.625rem 0.875rem;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-subtle);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
   }
 </style>

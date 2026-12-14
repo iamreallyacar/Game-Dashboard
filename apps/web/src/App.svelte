@@ -25,8 +25,10 @@
 </script>
 
 <header class="site-header">
-  <a class="site-title" href="/">Game Dashboard</a>
-  <SoundToggle />
+  <div class="site-header-inner">
+    <a class="site-title" href="/">Game Dashboard</a>
+    <SoundToggle />
+  </div>
 </header>
 
 <main class="page">
@@ -45,7 +47,7 @@
       {/if}
 
       {#snippet failed(error, reset)}
-        <div class="stack" role="alert">
+        <div class="panel stack" role="alert">
           <h1>Something went wrong</h1>
           <p class="error-text">{describeError(error)}</p>
           <div class="button-row">

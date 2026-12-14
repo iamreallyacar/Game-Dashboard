@@ -24,7 +24,7 @@
 <style>
   .game-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
     gap: 1rem;
     margin: 0;
     padding: 0;
@@ -32,18 +32,42 @@
   }
 
   .game-card {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
     height: 100%;
+    border-top: 3px solid var(--color-accent);
     color: inherit;
     text-decoration: none;
+    transition:
+      transform var(--transition-base),
+      box-shadow var(--transition-base),
+      border-color var(--transition-fast);
   }
 
   .game-card:hover,
   .game-card:focus-visible {
-    border-color: var(--color-accent);
+    border-color: var(--color-accent-border);
+    border-top-color: var(--color-accent);
+    color: inherit;
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
   }
 
   .game-card h2 {
-    margin: 0 0 0.5rem;
+    margin: 0;
+    color: var(--color-text);
+  }
+
+  .game-card p {
+    margin: 0;
+    color: var(--color-muted);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .game-card:hover,
+    .game-card:focus-visible {
+      transform: none;
+    }
   }
 </style>

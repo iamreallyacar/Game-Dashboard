@@ -9,10 +9,10 @@
   const { game }: Props = $props();
 </script>
 
-<div class="stack" role="alert">
+<section class="panel stack" role="alert">
   <h1>This link no longer opens a game</h1>
   <SaveGoneNotice
     gameId={game.id}
     message="This is an older {game.name} link that does not say which game it belongs to. Pick your game from the save slots, or start a new one in an empty slot."
   />
-</div>
+</section>
