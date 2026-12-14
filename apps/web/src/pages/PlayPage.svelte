@@ -73,12 +73,12 @@
 <svelte:window onbeforeunload={warnAboutUnsavedMoves} />
 
 {#await openRequest}
-  <p>Loading slot {slotNumber}…</p>
+  <p class="muted">Loading slot {slotNumber}…</p>
 {:then opened}
   {#if opened !== null}
     {@const { save, sync, PlayScreen } = opened}
-    <div class="stack">
-      <p class="muted">
+    <div class="play-page stack">
+      <p class="play-meta">
         {game.name}, slot {save.slotNumber}, played by {save.playerId}
       </p>
       <SaveStatusBanner
@@ -100,20 +100,42 @@
   {/if}
 {:catch error}
   {#if isSaveGone(error)}
-    <div class="stack" role="alert">
+    <section class="panel stack" role="alert">
       <h1>This game is over</h1>
       <SaveGoneNotice
         gameId={game.id}
         message="The game this page was showing in slot {slotNumber} has ended or was deleted, or a new game has taken the slot."
       />
-    </div>
+    </section>
   {:else}
-    <p class="error-text" role="alert">Could not load slot {slotNumber}: {describeError(error)}</p>
-    <div class="button-row">
-      <button type="button" class="button primary" onclick={() => (openRequest = openGame())}>
-        Try again
-      </button>
-      <a class="button" href={routePath({ page: 'game', gameId: game.id })}>Save Slots</a>
-    </div>
+    <section class="panel stack" role="alert">
+      <p class="error-text">Could not load slot {slotNumber}: {describeError(error)}</p>
+      <div class="button-row">
+        <button type="button" class="button primary" onclick={() => (openRequest = openGame())}>
+          Try again
+        </button>
+        <a class="button" href={routePath({ page: 'game', gameId: game.id })}>Save Slots</a>
+      </div>
+    </section>
   {/if}
 {/await}
+
+<style>
+  .play-page {
+    gap: 0.75rem;
+  }
+
+  .play-meta {
+    align-self: flex-start;
+    max-width: 100%;
+    margin: 0;
+    padding: 0.35rem 0.7rem;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-subtle);
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+</style>

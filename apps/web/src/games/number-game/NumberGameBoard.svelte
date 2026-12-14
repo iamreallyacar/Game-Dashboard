@@ -50,14 +50,33 @@
   }
 </script>
 
-<div class="board" style:--board-width={width} style:--grid-line="{String(BOARD_GRID_LINE_PX)}px">
+<div
+  class="board board-frame"
+  style:--board-width={width}
+  style:--grid-line="{String(BOARD_GRID_LINE_PX)}px"
+>
   {#each cells as cell, index (index)}
+    {@const cornerTl = index === 0}
+    {@const cornerTr = index === width - 1}
+    {@const cornerBl = index === cells.length - width}
+    {@const cornerBr = index === cells.length - 1}
     {#if cell === null}
-      <span class="cell empty" aria-hidden="true"></span>
+      <span
+        class="cell empty"
+        class:corner-tl={cornerTl}
+        class:corner-tr={cornerTr}
+        class:corner-bl={cornerBl}
+        class:corner-br={cornerBr}
+        aria-hidden="true"
+      ></span>
     {:else}
       <button
         type="button"
         class="cell"
+        class:corner-tl={cornerTl}
+        class:corner-tr={cornerTr}
+        class:corner-bl={cornerBl}
+        class:corner-br={cornerBr}
         class:selected={selectedIndex === index}
         class:hinted={isInPair(hintPair, index)}
         class:rejected={isInPair(rejectedPair, index)}
@@ -117,44 +136,63 @@
     cursor: pointer;
     touch-action: manipulation;
     user-select: none;
+    transition:
+      background-color var(--transition-fast),
+      color var(--transition-fast),
+      box-shadow var(--transition-fast);
+  }
+
+  .cell.corner-tl {
+    border-top-left-radius: calc(var(--radius-md) - 1px);
+  }
+
+  .cell.corner-tr {
+    border-top-right-radius: calc(var(--radius-md) - 1px);
+  }
+
+  .cell.corner-bl {
+    border-bottom-left-radius: calc(var(--radius-md) - 1px);
+  }
+
+  .cell.corner-br {
+    border-bottom-right-radius: calc(var(--radius-md) - 1px);
+  }
+
+  @media (hover: hover) {
+    button.cell:hover:not(:disabled, .selected, .hinted, .rejected) {
+      background: var(--color-surface-subtle);
+      color: var(--color-accent);
+    }
   }
 
   .cell.empty {
-    background: var(--color-background);
+    background: var(--color-surface-recessed);
     cursor: default;
   }
 
   .cell.hinted {
     background: var(--color-hint);
+    color: var(--color-text);
+    font-weight: 700;
     box-shadow: inset 0 0 0 2px var(--color-hint-border);
   }
 
   .cell.selected {
     background: var(--color-accent);
     color: var(--color-on-accent);
+    font-weight: 700;
+    box-shadow: inset 0 0 0 2px var(--color-accent-active);
   }
 
   .cell.rejected {
     animation: shake 0.4s ease-in-out;
     background: var(--color-error-surface);
+    color: var(--color-error);
     box-shadow: inset 0 0 0 2px var(--color-error);
   }
 
   .cell:disabled {
     cursor: default;
-  }
-
-  @keyframes shake {
-    0%,
-    100% {
-      translate: 0;
-    }
-    25% {
-      translate: -4px;
-    }
-    75% {
-      translate: 4px;
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {

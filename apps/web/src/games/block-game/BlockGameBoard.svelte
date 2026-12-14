@@ -77,7 +77,7 @@
 </script>
 
 <div
-  class="board"
+  class="board board-frame"
   style:--board-size={BOARD_SIZE}
   style:--grid-line={`${String(BOARD_GRID_LINE_PX)}px`}
   bind:this={boardElement}
@@ -162,6 +162,12 @@
     touch-action: manipulation;
   }
 
+  @media (hover: hover) {
+    button.cell:hover:not(.filled, .ghost, .blocked) {
+      background: var(--color-surface-subtle);
+    }
+  }
+
   button.cell:focus-visible {
     outline: 2px solid var(--color-text);
     outline-offset: -2px;
@@ -173,6 +179,22 @@
     box-shadow:
       inset 0 -3px 0 rgb(0 0 0 / 22%),
       inset 0 2px 0 rgb(255 255 255 / 30%);
+  }
+
+  .cell:nth-child(1) {
+    border-top-left-radius: calc(var(--radius-md) - 1px);
+  }
+
+  .cell:nth-child(10) {
+    border-top-right-radius: calc(var(--radius-md) - 1px);
+  }
+
+  .cell:nth-child(91) {
+    border-bottom-left-radius: calc(var(--radius-md) - 1px);
+  }
+
+  .cell:nth-child(100) {
+    border-bottom-right-radius: calc(var(--radius-md) - 1px);
   }
 
   .cell.ghost {

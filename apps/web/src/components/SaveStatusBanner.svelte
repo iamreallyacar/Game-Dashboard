@@ -46,22 +46,31 @@
 
 <style>
   .banner {
-    padding: 0.75rem;
+    padding: 0.75rem 0.875rem;
     border: 1px solid;
-    border-radius: 8px;
+    border-left-width: 4px;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-xs);
   }
 
   .banner p {
     margin: 0 0 0.5rem;
   }
 
+  .banner p:last-child {
+    margin-bottom: 0;
+  }
+
   .warning {
     border-color: var(--color-warning);
     background: var(--color-warning-surface);
+    color: var(--color-text);
   }
 
   .error {
-    border-color: var(--color-error);
+    border-color: var(--color-error-border);
+    border-left-color: var(--color-error);
     background: var(--color-error-surface);
+    color: var(--color-text);
   }
 </style>

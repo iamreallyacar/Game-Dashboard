@@ -16,11 +16,11 @@
   }: Props = $props();
 </script>
 
-<section class="panel stack" aria-live="polite">
+<section class="panel game-over stack" aria-live="polite">
   <h2>Game over</h2>
   <p>{reason}</p>
   <p class="final-result">{finalResult}</p>
-  <p>The result is added to the high scores.</p>
+  <p class="muted">The result is added to the high scores.</p>
   <div class="button-row">
     <a class="button primary" href={newGamePath}>{newGameLabel}</a>
     <a class="button" href={dashboardPath}>Dashboard</a>
@@ -28,13 +28,23 @@
 </section>
 
 <style>
+  .game-over {
+    border-top: 3px solid var(--color-accent);
+  }
+
   h2,
   p {
     margin: 0;
   }
 
   .final-result {
-    font-size: 1.25rem;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-subtle);
+    color: var(--color-text);
+    font-size: 1.2rem;
     font-weight: 700;
+    font-variant-numeric: tabular-nums;
   }
 </style>

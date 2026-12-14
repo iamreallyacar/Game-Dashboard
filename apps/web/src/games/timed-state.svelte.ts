@@ -1,10 +1,18 @@
 export const FEEDBACK_SHOW_MS = 2500;
 
-export function createTimedValue<Value>(showMs: number): {
+export interface TimedValue<Value> {
   readonly current: Value | null;
   show(value: Value): void;
   dispose(): void;
-} {
+}
+
+export interface TimedList<Item extends { readonly id: number }> {
+  readonly items: readonly Item[];
+  add(build: (id: number) => Item): void;
+  dispose(): void;
+}
+
+export function createTimedValue<Value>(showMs: number): TimedValue<Value> {
   let current: Value | null = $state.raw(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
   return {
@@ -26,11 +34,7 @@ export function createTimedValue<Value>(showMs: number): {
 
 export function createTimedList<Item extends { readonly id: number }>(
   showMs: number,
-): {
-  readonly items: readonly Item[];
-  add(build: (id: number) => Item): void;
-  dispose(): void;
-} {
+): TimedList<Item> {
   let items: readonly Item[] = $state.raw([]);
   let nextId = 0;
   let timers: readonly ReturnType<typeof setTimeout>[] = [];

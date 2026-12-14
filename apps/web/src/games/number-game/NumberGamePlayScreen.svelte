@@ -14,14 +14,13 @@
     type GameState,
     type NumberGameMove,
   } from '@local/number-game';
-  import { onDestroy } from 'svelte';
-  import { getSoundPlayer, type Sound } from '../../audio/sound-player.js';
+  import type { Sound } from '../../audio/sound-player.js';
   import GameOverPanel from '../../components/GameOverPanel.svelte';
   import StatusBar from '../../components/StatusBar.svelte';
-  import type { BoardCurseEffect, BoardPosition } from '../board-position.js';
-  import { createReducedMotionPreference } from '../reduced-motion-preference.svelte.js';
+  import { averagePosition, type BoardPosition } from '../board-position.js';
   import type { DetailField, PlayScreenProps } from '../browser-game.js';
   import { DIFFICULTY_LABELS } from '../difficulty-labels.js';
+  import { createPlayScreenEffects } from '../play-screen-effects.svelte.js';
   import { POP_UP_LONGEST_MS } from '../../components/pop-up-timing.js';
   import {
     MATCH_REFUSAL_MESSAGES,
@@ -32,7 +31,7 @@
   import NumberGameBoard from './NumberGameBoard.svelte';
   import { NUMBER_GAME_PRELOADED_SOUNDS, NUMBER_GAME_SOUNDS } from './number-game-sounds.js';
   import { tapCell } from './tap-cell.js';
-  import { createTimedList, createTimedValue, FEEDBACK_SHOW_MS } from '../timed-state.svelte.js';
+  import { FEEDBACK_SHOW_MS } from '../timed-state.svelte.js';
 
   const REJECTED_PAIR_SHOW_MS = 400;
   const MATCH_EFFECT_SHOW_MS = POP_UP_LONGEST_MS;
@@ -51,14 +50,10 @@
   let gameState: GameState = $state.raw(readStoredState());
   let selectedIndex: CellIndex | null = $state(null);
   let hintPair: CellPair | null = $state(null);
-  const rejectedPair = createTimedValue<CellPair>(REJECTED_PAIR_SHOW_MS);
-  const feedback = createTimedValue<Feedback>(FEEDBACK_SHOW_MS);
-  const matchEffects = createTimedList<MatchEffect>(MATCH_EFFECT_SHOW_MS);
-  const curseEffects = createTimedList<BoardCurseEffect>(MATCH_EFFECT_SHOW_MS);
-
-  const soundPlayer = getSoundPlayer();
-  soundPlayer.preload(NUMBER_GAME_PRELOADED_SOUNDS);
-  const reducedMotion = createReducedMotionPreference();
+  const effects = createPlayScreenEffects(NUMBER_GAME_PRELOADED_SOUNDS);
+  const rejectedPair = effects.timedValue<CellPair>(REJECTED_PAIR_SHOW_MS);
+  const feedback = effects.timedValue<Feedback>(FEEDBACK_SHOW_MS);
+  const matchEffects = effects.timedList<MatchEffect>(MATCH_EFFECT_SHOW_MS);
 
   const gameOver = $derived(isGameOver(gameState));
   const statusFields: readonly DetailField[] = $derived([
@@ -72,14 +67,6 @@
   );
   const shownMessage = $derived(feedback.current ?? stuckMessage);
   const hintsAllowed = $derived(DIFFICULTY_PRESETS[gameState.difficulty].hintsPerStage !== 0);
-
-  onDestroy(() => {
-    reducedMotion.dispose();
-    rejectedPair.dispose();
-    feedback.dispose();
-    matchEffects.dispose();
-    curseEffects.dispose();
-  });
 
   function showFeedback(text: string, tone: Feedback['tone']): void {
     feedback.show({ text, tone });
@@ -106,28 +93,16 @@
     }));
   }
 
-  function showCurseEffect(position: BoardPosition, words: string | null): void {
-    if (words === null) {
-      return;
-    }
-    curseEffects.add((id) => ({ id, position, words }));
-  }
-
   function centerOfOccupiedCells(cells: GameState['cells']): BoardPosition {
-    const positions = cells.flatMap((cell, index) => (cell === null ? [] : [positionOf(index)]));
-    if (positions.length === 0) {
-      return { row: 0, column: 0 };
-    }
-    const average = (values: readonly number[]): number =>
-      Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);
-    return {
-      row: average(positions.map((position) => position.row)),
-      column: average(positions.map((position) => position.column)),
-    };
+    return averagePosition(
+      cells.flatMap((cell, index) => (cell === null ? [] : [positionOf(index)])),
+    );
   }
 
   function playMoveSound(nextState: GameState, moveSound: Sound): string | null {
-    return soundPlayer.play(isGameOver(nextState) ? NUMBER_GAME_SOUNDS.gameOver : moveSound);
+    return effects.soundPlayer.play(
+      isGameOver(nextState) ? NUMBER_GAME_SOUNDS.gameOver : moveSound,
+    );
   }
 
   function playMove(nextState: GameState, move: NumberGameMove): void {
@@ -148,7 +123,7 @@
         return;
       case 'selected':
         selectedIndex = outcome.selectedIndex;
-        soundPlayer.play(NUMBER_GAME_SOUNDS.select);
+        effects.soundPlayer.play(NUMBER_GAME_SOUNDS.select);
         return;
       case 'deselected':
         selectedIndex = null;
@@ -157,8 +132,8 @@
         selectedIndex = null;
         rejectedPair.show({ firstIndex: outcome.firstIndex, secondIndex: outcome.secondIndex });
         showFeedback(MATCH_REFUSAL_MESSAGES[outcome.reason], 'error');
-        const curseWords = soundPlayer.play(NUMBER_GAME_SOUNDS.wrongMatch);
-        showCurseEffect(positionOf(outcome.secondIndex), curseWords);
+        const curseWords = effects.soundPlayer.play(NUMBER_GAME_SOUNDS.wrongMatch);
+        effects.showCurse(positionOf(outcome.secondIndex), curseWords);
         return;
       }
       case 'matched': {
@@ -196,7 +171,7 @@
       playMove(result.state, { type: 'add-numbers' });
       const words = playMoveSound(result.state, NUMBER_GAME_SOUNDS.addNumbers);
       if (isGameOver(result.state)) {
-        showCurseEffect(centerOfOccupiedCells(result.state.cells), words);
+        effects.showCurse(centerOfOccupiedCells(result.state.cells), words);
       }
     }
   }
@@ -210,7 +185,7 @@
     showFeedback('Reshuffle used. The numbers are rearranged.', 'info');
     const words = playMoveSound(result.state, NUMBER_GAME_SOUNDS.reshuffle);
     if (isGameOver(result.state)) {
-      showCurseEffect(centerOfOccupiedCells(result.state.cells), words);
+      effects.showCurse(centerOfOccupiedCells(result.state.cells), words);
     }
   }
 
@@ -245,8 +220,8 @@
     {hintPair}
     rejectedPair={rejectedPair.current}
     matchEffects={matchEffects.items}
-    curseEffects={curseEffects.items}
-    reducedMotion={reducedMotion.reduced}
+    curseEffects={effects.curseEffects}
+    reducedMotion={effects.reducedMotion}
     disabled={gameOver}
     onTap={handleTap}
   />
@@ -291,26 +266,12 @@
 
   .sticky-top {
     top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
   }
 
   .sticky-bottom {
     bottom: 0;
-  }
-
-  .feedback {
-    min-height: 2.25rem;
-    margin: 0.5rem 0 0;
-    padding: 0.5rem;
-    border-radius: 6px;
-    text-align: center;
-  }
-
-  .feedback.shown {
-    background: var(--color-hint);
-  }
-
-  .feedback.shown.error {
-    background: var(--color-error-surface);
-    color: var(--color-error);
   }
 </style>

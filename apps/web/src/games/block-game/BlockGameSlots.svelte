@@ -234,8 +234,30 @@
     height: 6rem;
     container-type: inline-size;
     border: 1px solid var(--color-border);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+    transition:
+      border-color var(--transition-fast),
+      background-color var(--transition-fast),
+      box-shadow var(--transition-fast),
+      transform var(--transition-fast);
+  }
+
+  @media (hover: hover) {
+    .slot:not(.empty, .no-fit, .dragged, .returned):has(.slot-button:enabled):hover {
+      border-color: var(--color-accent-border);
+      background: var(--color-surface-subtle);
+      box-shadow: var(--shadow-md);
+      transform: translateY(-1px);
+    }
+  }
+
+  .slot.empty {
+    border-style: dashed;
+    border-color: var(--color-border-subtle);
+    background: var(--color-surface-recessed);
+    box-shadow: inset 0 1px 3px rgb(46 51 56 / 6%);
   }
 
   .over-slot {
@@ -255,7 +277,7 @@
     height: 100%;
     padding: 0;
     border: 0;
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     background: transparent;
     color: inherit;
     font: inherit;
@@ -275,6 +297,8 @@
 
   .slot.no-fit {
     border-style: dashed;
+    background: var(--color-surface-subtle);
+    box-shadow: none;
   }
 
   .slot.no-fit .slot-shape {
@@ -292,6 +316,7 @@
   }
 
   .slot.selected {
+    background: var(--color-surface-subtle);
     outline: 3px solid var(--color-hint-border);
     outline-offset: -3px;
   }
@@ -304,22 +329,13 @@
     animation: none;
   }
 
-  @keyframes shake {
-    0%,
-    100% {
-      translate: 0;
-    }
-    25% {
-      translate: -4px;
-    }
-    75% {
-      translate: 4px;
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .slot.returned {
       animation: none;
+    }
+
+    .slot:not(.empty, .no-fit, .dragged, .returned):has(.slot-button:enabled):hover {
+      transform: none;
     }
   }
 </style>

@@ -12,13 +12,11 @@
     type ShapeColour,
     type ShapeId,
   } from '@local/block-game';
-  import { onDestroy } from 'svelte';
-  import { getSoundPlayer } from '../../audio/sound-player.js';
   import GameOverPanel from '../../components/GameOverPanel.svelte';
   import StatusBar from '../../components/StatusBar.svelte';
-  import type { BoardCurseEffect, BoardPosition } from '../board-position.js';
+  import { averagePosition, type BoardPosition } from '../board-position.js';
   import type { DetailField, PlayScreenProps } from '../browser-game.js';
-  import { createReducedMotionPreference } from '../reduced-motion-preference.svelte.js';
+  import { createPlayScreenEffects } from '../play-screen-effects.svelte.js';
   import {
     BLOCK_GAME_PRELOADED_SOUNDS,
     BLOCK_GAME_SOUNDS,
@@ -51,7 +49,7 @@
     type ScreenPoint,
   } from './drop-target.js';
   import { buildPlacementPreview, type PlacementPreview } from './placement-preview.js';
-  import { createTimedList, createTimedValue, FEEDBACK_SHOW_MS } from '../timed-state.svelte.js';
+  import { FEEDBACK_SHOW_MS } from '../timed-state.svelte.js';
 
   const RETURNED_SLOT_SHOW_MS = 400;
   const CLEAR_EFFECT_SHOW_MS = POP_UP_LONGEST_MS;
@@ -80,16 +78,12 @@
   let focusedCell: BoardPosition | null = $state.raw(null);
   let focusBoardAfterSelection = $state(false);
   let keyboardSlotSelection = false;
-  const returnedSlotIndex = createTimedValue<number>(RETURNED_SLOT_SHOW_MS);
-  const feedback = createTimedValue<string>(FEEDBACK_SHOW_MS);
-  const clearEffects = createTimedList<ClearEffect>(CLEAR_EFFECT_SHOW_MS);
-  const curseEffects = createTimedList<BoardCurseEffect>(CLEAR_EFFECT_SHOW_MS);
-  const slotCurses = createTimedList<SlotCurseEffect>(CLEAR_EFFECT_SHOW_MS);
+  const effects = createPlayScreenEffects(BLOCK_GAME_PRELOADED_SOUNDS);
+  const returnedSlotIndex = effects.timedValue<number>(RETURNED_SLOT_SHOW_MS);
+  const feedback = effects.timedValue<string>(FEEDBACK_SHOW_MS);
+  const clearEffects = effects.timedList<ClearEffect>(CLEAR_EFFECT_SHOW_MS);
+  const slotCurses = effects.timedList<SlotCurseEffect>(CLEAR_EFFECT_SHOW_MS);
   let boardElement: HTMLElement | undefined = $state();
-
-  const soundPlayer = getSoundPlayer();
-  soundPlayer.preload(BLOCK_GAME_PRELOADED_SOUNDS);
-  const reducedMotion = createReducedMotionPreference();
 
   const gameOver = $derived(isGameOver(gameState));
   const statusFields: readonly DetailField[] = $derived([
@@ -118,15 +112,6 @@
     return null;
   });
 
-  onDestroy(() => {
-    reducedMotion.dispose();
-    returnedSlotIndex.dispose();
-    feedback.dispose();
-    clearEffects.dispose();
-    curseEffects.dispose();
-    slotCurses.dispose();
-  });
-
   $effect(() => {
     if (!focusBoardAfterSelection || selectedSlot === null || boardElement === undefined) {
       return;
@@ -152,13 +137,7 @@
   }
 
   function middleOf(indexes: readonly CellIndex[]): BoardPosition {
-    const positions = indexes.map(positionOf);
-    const average = (values: readonly number[]): number =>
-      Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);
-    return {
-      row: average(positions.map((position) => position.row)),
-      column: average(positions.map((position) => position.column)),
-    };
+    return averagePosition(indexes.map(positionOf));
   }
 
   function showClearEffect(
@@ -176,13 +155,6 @@
       cheerWords,
       curseWords,
     }));
-  }
-
-  function showBoardCurse(position: BoardPosition, words: string | null): void {
-    if (words === null) {
-      return;
-    }
-    curseEffects.add((id) => ({ id, position, words }));
   }
 
   function showSlotCurse(slotIndex: number, words: string | null): void {
@@ -244,7 +216,7 @@
       pointerStart: pointerOf(event),
     };
     pendingDrag = pickedUp;
-    soundPlayer.play(BLOCK_GAME_SOUNDS.pickUp);
+    effects.soundPlayer.play(BLOCK_GAME_SOUNDS.pickUp);
   }
 
   function handlePointerMove(event: PointerEvent): void {
@@ -303,9 +275,9 @@
 
   function playPlacementSound(clearedLineCount: number, nextState: GameState): string | null {
     if (isGameOver(nextState)) {
-      return soundPlayer.play(BLOCK_GAME_SOUNDS.gameOver);
+      return effects.soundPlayer.play(BLOCK_GAME_SOUNDS.gameOver);
     }
-    return soundPlayer.play(
+    return effects.soundPlayer.play(
       clearedLineCount > 0
         ? lineClearSound(clearedLineCount, nextState.streak)
         : BLOCK_GAME_SOUNDS.place,
@@ -317,8 +289,8 @@
     if (!result.accepted) {
       returnedSlotIndex.show(selection.slotIndex);
       feedback.show(PLACEMENT_REFUSAL_MESSAGES[result.reason]);
-      const curseWords = soundPlayer.play(BLOCK_GAME_SOUNDS.invalidDrop);
-      showBoardCurse(position, curseWords);
+      const curseWords = effects.soundPlayer.play(BLOCK_GAME_SOUNDS.invalidDrop);
+      effects.showCurse(position, curseWords);
       return false;
     }
     const clearedLineCount = result.clearedRows.length + result.clearedColumns.length;
@@ -333,7 +305,7 @@
         endsGame ? words : null,
       );
     } else if (endsGame) {
-      showBoardCurse(middleOf(result.placedCellIndexes), words);
+      effects.showCurse(middleOf(result.placedCellIndexes), words);
     }
     gameState = result.state;
     const move = placementMoveFor(selection, position);
@@ -364,7 +336,7 @@
       case 'refused': {
         returnedSlotIndex.show(slotIndex);
         feedback.show(PLACEMENT_REFUSAL_MESSAGES[choice.reason]);
-        const curseWords = soundPlayer.play(BLOCK_GAME_SOUNDS.invalidDrop);
+        const curseWords = effects.soundPlayer.play(BLOCK_GAME_SOUNDS.invalidDrop);
         showSlotCurse(slotIndex, curseWords);
         return;
       }
@@ -407,7 +379,7 @@
 
 <div class="play-screen" onkeydowncapture={handleScreenKeyDownCapture}>
   <StatusBar fields={statusFields} />
-  <p class="feedback" class:shown={feedback.current !== null} role="status">
+  <p class="feedback error" class:shown={feedback.current !== null} role="status">
     {feedback.current ?? ''}
   </p>
 
@@ -416,9 +388,9 @@
     {preview}
     {previewColour}
     clearEffects={clearEffects.items}
-    curseEffects={curseEffects.items}
+    curseEffects={effects.curseEffects}
     selecting={selectedSlot !== null && drag === null}
-    reducedMotion={reducedMotion.reduced}
+    reducedMotion={effects.reducedMotion}
     onPreviewCell={handlePreviewCell}
     onChooseCell={handleChooseCell}
     bind:boardElement
@@ -440,7 +412,7 @@
       selectedSlotIndex={selectedSlot?.slotIndex ?? null}
       slotCurses={slotCurses.items}
       disabled={gameOver}
-      reducedMotion={reducedMotion.reduced}
+      reducedMotion={effects.reducedMotion}
       onSelect={handleSelectSlot}
       onPickUp={handlePickUp}
     />
@@ -466,19 +438,6 @@
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-  }
-
-  .feedback {
-    min-height: 2.25rem;
-    margin: 0;
-    padding: 0.5rem;
-    border-radius: 6px;
-    text-align: center;
-  }
-
-  .feedback.shown {
-    background: var(--color-error-surface);
-    color: var(--color-error);
   }
 
   .dragged-shape {

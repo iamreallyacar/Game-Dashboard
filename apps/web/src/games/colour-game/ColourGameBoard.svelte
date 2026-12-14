@@ -48,7 +48,12 @@
   }
 </script>
 
-<div class="board" role="group" aria-label="Colour Game board" style:--board-size={BOARD_WIDTH}>
+<div
+  class="board board-frame"
+  role="group"
+  aria-label="Colour Game board"
+  style:--board-size={BOARD_WIDTH}
+>
   {#each cells as colourId, index (index)}
     {@const colour = colourId === null ? null : COLOUR_DEFINITIONS[colourId]}
     {@const row = rowOf(index, BOARD_WIDTH) + 1}
@@ -144,8 +149,40 @@
     cursor: pointer;
   }
 
+  .tile:not(.empty) {
+    border-radius: 3px;
+    box-shadow:
+      inset 0 -3px 0 rgb(0 0 0 / 22%),
+      inset 0 2px 0 rgb(255 255 255 / 28%);
+    transition:
+      filter var(--transition-fast),
+      box-shadow var(--transition-fast);
+  }
+
+  .tile:nth-child(1) {
+    border-top-left-radius: calc(var(--radius-md) - 2px);
+  }
+
+  .tile:nth-child(10) {
+    border-top-right-radius: calc(var(--radius-md) - 2px);
+  }
+
+  .tile:nth-child(91) {
+    border-bottom-left-radius: calc(var(--radius-md) - 2px);
+  }
+
+  .tile:nth-child(100) {
+    border-bottom-right-radius: calc(var(--radius-md) - 2px);
+  }
+
+  @media (hover: hover) {
+    .tile:not(.empty, :disabled):hover {
+      filter: brightness(1.06);
+    }
+  }
+
   .tile.empty {
-    background: var(--color-background);
+    background: var(--color-surface-recessed);
     cursor: default;
   }
 
@@ -159,12 +196,17 @@
   }
 
   .tile.selected {
-    box-shadow: inset 0 0 0 3px var(--color-accent);
+    box-shadow:
+      inset 0 0 0 3px var(--color-surface),
+      inset 0 0 0 5px var(--color-text);
+    filter: brightness(1.08);
   }
 
   .tile.rejected {
     animation: shake 0.35s ease-in-out;
-    box-shadow: inset 0 0 0 3px var(--color-error);
+    box-shadow:
+      inset 0 0 0 3px var(--color-surface),
+      inset 0 0 0 5px var(--color-error);
   }
 
   .tile::after {
@@ -193,21 +235,6 @@
     opacity: 1;
   }
 
-  @keyframes shake {
-    0%,
-    100% {
-      translate: 0;
-    }
-
-    25% {
-      translate: -3px;
-    }
-
-    75% {
-      translate: 3px;
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .tile.rejected {
       animation: none;
@@ -215,22 +242,22 @@
   }
 
   .colour-red {
-    background: #b23a2f;
+    background: var(--color-tile-red);
   }
 
   .colour-blue {
-    background: #2f5fa8;
+    background: var(--color-tile-blue);
   }
 
   .colour-green {
-    background: #2f7a45;
+    background: var(--color-tile-green);
   }
 
   .colour-yellow {
-    background: #c9a01a;
+    background: var(--color-tile-yellow);
   }
 
   .colour-purple {
-    background: #77459b;
+    background: var(--color-tile-purple);
   }
 </style>

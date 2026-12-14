@@ -76,7 +76,9 @@
   }
 
   .note {
-    font-size: 0.8rem;
+    font-size: 0.78rem;
+    line-height: 1.25;
+    color: var(--color-muted);
     text-align: center;
   }
 </style>
