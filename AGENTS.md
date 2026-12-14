@@ -5,6 +5,7 @@
 - **Play:** `./play`
 - **Verify:** `./verify`
 - **Diagrams:** `./generate_diagrams.py`
+- **X-Ray:** `./xray`
 - **Layout:** `apps/server/` & `apps/web/` (app), `packages/` (shared game engines & storage), `tests/` (`unit`, `components`, `integration`, `system`, `acceptance`), `REQUIREMENTS.md` (spec + Non-Goals), `DIAGRAMS/architecture.md` (generated diagrams).
 
 ## Engineering Rules

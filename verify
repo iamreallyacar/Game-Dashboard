@@ -288,7 +288,7 @@ def iter_project_code_files() -> list[Path]:
                 ".html",
                 ".py",
                 ".sh",
-            } or path in {ROOT_DIR / "verify", ROOT_DIR / "play"}:
+            } or path in {ROOT_DIR / "verify", ROOT_DIR / "play", ROOT_DIR / "xray"}:
                 files.append(path)
     return files
 
@@ -336,7 +336,7 @@ def check_no_comments(env: dict[str, str]) -> bool:
     violations: list[str] = []
     js_files: list[str] = []
     for path in iter_project_code_files():
-        if path.suffix == ".py" or path in {ROOT_DIR / "verify", ROOT_DIR / "play"}:
+        if path.suffix == ".py" or path in {ROOT_DIR / "verify", ROOT_DIR / "play", ROOT_DIR / "xray"}:
             violations.extend(check_python_no_comments(path, path.read_text(encoding="utf-8")))
         elif path.suffix == ".sh":
             violations.extend(check_shell_no_comments(path, path.read_text(encoding="utf-8")))
@@ -386,6 +386,7 @@ def main() -> int:
         return 1
 
     steps = [
+        ("Structural boundary check", [str(ROOT_DIR / "xray"), "--check"]),
         ("Build workspaces", ["npm", "run", "build"]),
         ("Typecheck", ["npm", "run", "typecheck"]),
         ("Lint", ["npm", "run", "lint"]),

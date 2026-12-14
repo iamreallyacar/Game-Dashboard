@@ -1,8 +1,5 @@
 import type { Component } from 'svelte';
 import type { SummaryDetails } from '@local/game-server-api';
-import { blockGameBrowserModule } from './block-game/block-game-module.js';
-import { colourGameBrowserModule } from './colour-game/colour-game-module.js';
-import { numberGameBrowserModule } from './number-game/number-game-module.js';
 
 export interface CategoryOption {
   readonly id: string;
@@ -56,12 +53,4 @@ export class BrowserGameRegistry<Game extends { readonly id: string }> {
   listGames(): readonly Game[] {
     return [...this.gamesById.values()];
   }
-}
-
-export function createBrowserGameRegistry(): BrowserGameRegistry<BrowserGame> {
-  const registry = new BrowserGameRegistry<BrowserGame>();
-  registry.register(numberGameBrowserModule);
-  registry.register(blockGameBrowserModule);
-  registry.register(colourGameBrowserModule);
-  return registry;
 }

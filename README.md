@@ -16,5 +16,6 @@ See [REQUIREMENTS.md](REQUIREMENTS.md) for observable user flows, acceptance cri
 
 - **Playtest locally:** `./play` (or `npm run play`) — builds the app, starts the server, and opens it in your browser. Pass `--fresh` to wipe local playtest data first.
 - **Run (self-hosted):** `npm run build && npm start` (or `docker compose up -d --build` — see [GUIDE.md](GUIDE.md)).
-- **Verify:** `./verify` (runs no-comments/suppressions check, build, typecheck, lint, format check, Vitest — including release checks — and Playwright acceptance tests).
+- **Verify:** `./verify` (runs no-comments/suppressions check, circular-import/boundary check via `./xray --check`, build, typecheck, lint, format check, Vitest — including release checks — and Playwright acceptance tests).
 - **Diagrams:** `./generate_diagrams.py` (regenerates `DIAGRAMS/architecture.md` from source).
+- **X-Ray:** `./xray` (read-only structural report: coupling, complexity, churn/co-change, non-table clones, and dead files/exports).

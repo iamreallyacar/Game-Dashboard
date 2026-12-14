@@ -1,0 +1,762 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent
+
+XRAY_JS = r"""
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+
+const repoRoot = path.resolve(process.argv[1]);
+const checkOnly = process.argv.includes('--check');
+const require = createRequire(path.join(repoRoot, 'package.json'));
+const ts = require('typescript');
+
+const IGNORE_DIRS = new Set([
+  'node_modules',
+  'dist',
+  '.git',
+  'build',
+  'coverage',
+  '.svelte-kit',
+  '.playwright-data',
+  'test-results',
+  'playwright-report',
+  'data',
+  'DIAGRAMS',
+  '__pycache__',
+]);
+
+function walk(dir, out = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (IGNORE_DIRS.has(entry.name)) continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walk(full, out);
+    else if (/\.(ts|tsx|svelte)$/.test(entry.name) && !entry.name.endsWith('.d.ts')) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+function rel(p) {
+  return path.relative(repoRoot, p).replace(/\\/g, '/');
+}
+
+function isTestFile(r) {
+  return (
+    r.startsWith('tests/') ||
+    r.includes('/test-support/') ||
+    /\.test\.ts$/.test(r) ||
+    /\.spec\.ts$/.test(r) ||
+    /test-support\.ts$/.test(r) ||
+    /fake-.*test.*\.ts$/.test(r)
+  );
+}
+
+function isConfigFile(r) {
+  return /(^|\/)(vitest|vite|playwright|eslint)\.config\.ts$/.test(r);
+}
+
+function workspaceOf(r) {
+  const parts = r.split('/');
+  if ((parts[0] === 'apps' || parts[0] === 'packages') && parts.length >= 2) {
+    return `${parts[0]}/${parts[1]}`;
+  }
+  return parts[0];
+}
+
+function extractSvelteScript(content) {
+  const matches = [...content.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+  if (!matches.length) return { code: '', lineOffset: 0 };
+  const chunks = [];
+  for (const m of matches) {
+    const before = content.slice(0, m.index);
+    const offset = before.split('\n').length - 1;
+    chunks.push({ code: m[1], lineOffset: offset });
+  }
+  return {
+    code: chunks.map((c) => c.code).join('\n'),
+    lineOffset: chunks[0].lineOffset,
+  };
+}
+
+const pkgNameToEntry = new Map();
+const pkgJson = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
+for (const ws of pkgJson.workspaces || []) {
+  const wsPkgPath = path.join(repoRoot, ws, 'package.json');
+  if (fs.existsSync(wsPkgPath)) {
+    const wsPkg = JSON.parse(fs.readFileSync(wsPkgPath, 'utf8'));
+    if (wsPkg.name) {
+      const srcIndex = path.join(repoRoot, ws, 'src', 'index.ts');
+      if (fs.existsSync(srcIndex)) {
+        pkgNameToEntry.set(wsPkg.name, rel(srcIndex));
+      }
+    }
+  }
+}
+
+const allFiles = walk(repoRoot).sort();
+const fileSet = new Set(allFiles.map(rel));
+
+function resolveImport(fromRel, spec) {
+  if (pkgNameToEntry.has(spec)) {
+    return { kind: 'workspace', target: pkgNameToEntry.get(spec), spec };
+  }
+  for (const [pkgName] of pkgNameToEntry.entries()) {
+    if (spec.startsWith(pkgName + '/')) {
+      return { kind: 'workspace-subpath', target: null, spec, pkgName };
+    }
+  }
+  if (!spec.startsWith('.')) {
+    return { kind: 'external', target: null, spec };
+  }
+  const baseDir = path.dirname(path.join(repoRoot, fromRel));
+  const stripped = spec.replace(/\.js$/, '');
+  const candidates = [
+    path.join(baseDir, spec),
+    path.join(baseDir, stripped + '.ts'),
+    path.join(baseDir, stripped + '.tsx'),
+    path.join(baseDir, stripped + '.svelte'),
+    path.join(baseDir, stripped, 'index.ts'),
+  ];
+  for (const c of candidates) {
+    const r = rel(c);
+    if (fileSet.has(r)) {
+      return { kind: 'local', target: r, spec };
+    }
+  }
+  return { kind: 'unresolved-local', target: null, spec };
+}
+
+function getCyclomaticAndDepth(fnNode, sf) {
+  let cc = 1;
+  let maxDepth = 0;
+
+  function visit(node, depth) {
+    let nextDepth = depth;
+    switch (node.kind) {
+      case ts.SyntaxKind.IfStatement:
+      case ts.SyntaxKind.ForStatement:
+      case ts.SyntaxKind.ForInStatement:
+      case ts.SyntaxKind.ForOfStatement:
+      case ts.SyntaxKind.WhileStatement:
+      case ts.SyntaxKind.DoStatement:
+      case ts.SyntaxKind.CatchClause:
+      case ts.SyntaxKind.ConditionalExpression:
+      case ts.SyntaxKind.CaseClause:
+        cc++;
+        nextDepth = depth + 1;
+        break;
+      case ts.SyntaxKind.BinaryExpression: {
+        const op = node.operatorToken.kind;
+        if (
+          op === ts.SyntaxKind.AmpersandAmpersandToken ||
+          op === ts.SyntaxKind.BarBarToken ||
+          op === ts.SyntaxKind.QuestionQuestionToken
+        ) {
+          cc++;
+        }
+        break;
+      }
+      default:
+        break;
+    }
+    if (nextDepth > maxDepth) maxDepth = nextDepth;
+    ts.forEachChild(node, (child) => {
+      if (
+        child !== fnNode &&
+        (ts.isFunctionDeclaration(child) ||
+          ts.isMethodDeclaration(child) ||
+          ts.isArrowFunction(child) ||
+          ts.isFunctionExpression(child))
+      ) {
+        return;
+      }
+      visit(child, nextDepth);
+    });
+  }
+
+  if (fnNode.body) visit(fnNode.body, 0);
+  const start = sf.getLineAndCharacterOfPosition(fnNode.getStart(sf)).line + 1;
+  const end = sf.getLineAndCharacterOfPosition(fnNode.getEnd()).line + 1;
+  return { cc, maxDepth, lines: end - start + 1, startLine: start, params: fnNode.parameters?.length || 0 };
+}
+
+function fnName(node) {
+  if (node.name && ts.isIdentifier(node.name)) return node.name.text;
+  if (ts.isVariableDeclaration(node.parent) && ts.isIdentifier(node.parent.name)) return node.parent.name.text;
+  if (ts.isPropertyAssignment(node.parent) && ts.isIdentifier(node.parent.name)) return node.parent.name.text;
+  return '<anonymous>';
+}
+
+const fileInfo = new Map();
+const functions = [];
+const escapeHatches = [];
+
+for (const abs of allFiles) {
+  const r = rel(abs);
+  const raw = fs.readFileSync(abs, 'utf8');
+  const isSvelte = r.endsWith('.svelte');
+  const extracted = isSvelte ? extractSvelteScript(raw) : { code: raw, lineOffset: 0 };
+  const sf = ts.createSourceFile(abs, extracted.code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+
+  const rawLines = raw.split('\n');
+  const nonBlankLoc = rawLines.filter((l) => l.trim().length > 0).length;
+
+  const imports = [];
+  const importedNamesByTarget = new Map();
+  const exports = [];
+
+  function addImportedName(target, name) {
+    if (!target) return;
+    if (!importedNamesByTarget.has(target)) importedNamesByTarget.set(target, new Set());
+    importedNamesByTarget.get(target).add(name);
+  }
+
+  for (const stmt of sf.statements) {
+    if (ts.isImportDeclaration(stmt) && ts.isStringLiteral(stmt.moduleSpecifier)) {
+      const spec = stmt.moduleSpecifier.text;
+      const res = resolveImport(r, spec);
+      imports.push(res);
+      if (res.target && stmt.importClause) {
+        if (stmt.importClause.name) addImportedName(res.target, 'default');
+        const nb = stmt.importClause.namedBindings;
+        if (nb) {
+          if (ts.isNamespaceImport(nb)) {
+            addImportedName(res.target, '*');
+          } else if (ts.isNamedImports(nb)) {
+            for (const el of nb.elements) {
+              addImportedName(res.target, (el.propertyName || el.name).text);
+            }
+          }
+        }
+      }
+      continue;
+    }
+
+    if (ts.isExportDeclaration(stmt) && stmt.moduleSpecifier && ts.isStringLiteral(stmt.moduleSpecifier)) {
+      const spec = stmt.moduleSpecifier.text;
+      const res = resolveImport(r, spec);
+      imports.push(res);
+      if (stmt.exportClause && ts.isNamedExports(stmt.exportClause)) {
+        for (const el of stmt.exportClause.elements) {
+          const localName = (el.propertyName || el.name).text;
+          exports.push({ name: el.name.text, isType: !!stmt.isTypeOnly, isReexport: true });
+          if (res.target) addImportedName(res.target, localName);
+        }
+      } else if (res.target) {
+        addImportedName(res.target, '*');
+      }
+      continue;
+    }
+
+    const hasExport = stmt.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
+    const hasDefault = stmt.modifiers?.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword);
+    if (hasExport) {
+      if (hasDefault) {
+        exports.push({ name: 'default', isType: false, isReexport: false });
+      }
+      if (ts.isFunctionDeclaration(stmt) || ts.isClassDeclaration(stmt) || ts.isEnumDeclaration(stmt)) {
+        if (stmt.name) exports.push({ name: stmt.name.text, isType: false, isReexport: false });
+      } else if (ts.isInterfaceDeclaration(stmt) || ts.isTypeAliasDeclaration(stmt)) {
+        exports.push({ name: stmt.name.text, isType: true, isReexport: false });
+      } else if (ts.isVariableStatement(stmt)) {
+        for (const decl of stmt.declarationList.declarations) {
+          if (ts.isIdentifier(decl.name)) exports.push({ name: decl.name.text, isType: false, isReexport: false });
+        }
+      }
+    } else if (ts.isExportAssignment(stmt)) {
+      exports.push({ name: 'default', isType: false, isReexport: false });
+    } else if (ts.isExportDeclaration(stmt) && stmt.exportClause && ts.isNamedExports(stmt.exportClause)) {
+      for (const el of stmt.exportClause.elements) {
+        exports.push({ name: el.name.text, isType: !!stmt.isTypeOnly, isReexport: false });
+      }
+    }
+  }
+
+  function scanDynamicImports(node) {
+    if (
+      ts.isCallExpression(node) &&
+      node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+      node.arguments.length >= 1 &&
+      ts.isStringLiteral(node.arguments[0])
+    ) {
+      const spec = node.arguments[0].text;
+      const res = resolveImport(r, spec);
+      imports.push(res);
+      if (res.target) addImportedName(res.target, '*');
+    }
+    ts.forEachChild(node, scanDynamicImports);
+  }
+  scanDynamicImports(sf);
+
+  if (!checkOnly && !isTestFile(r) && !isConfigFile(r)) {
+    function scanNode(node) {
+      if (
+        ts.isFunctionDeclaration(node) ||
+        ts.isMethodDeclaration(node) ||
+        ts.isArrowFunction(node) ||
+        ts.isFunctionExpression(node)
+      ) {
+        const m = getCyclomaticAndDepth(node, sf);
+        if (m.lines >= 8 || m.cc >= 4) {
+          functions.push({
+            file: r,
+            name: fnName(node),
+            line: m.startLine + extracted.lineOffset,
+            ...m,
+          });
+        }
+      }
+      if (ts.isAsExpression(node)) {
+        const txt = node.getText(sf);
+        if (/\bas\s+any\b/.test(txt) || /\bas\s+unknown\s+as\b/.test(txt)) {
+          const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1 + extracted.lineOffset;
+          escapeHatches.push({ file: r, line, kind: 'unsafe-cast', text: txt.slice(0, 80) });
+        }
+      }
+      if (ts.isNonNullExpression(node)) {
+        const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1 + extracted.lineOffset;
+        escapeHatches.push({ file: r, line, kind: 'non-null-assertion', text: node.getText(sf).slice(0, 80) });
+      }
+      ts.forEachChild(node, scanNode);
+    }
+    scanNode(sf);
+
+    rawLines.forEach((line, idx) => {
+      if (/@ts-ignore|@ts-expect-error|eslint-disable/.test(line)) {
+        escapeHatches.push({ file: r, line: idx + 1, kind: 'directive-suppression', text: line.trim().slice(0, 80) });
+      }
+    });
+  }
+
+  fileInfo.set(r, {
+    rel: r,
+    ws: workspaceOf(r),
+    isTest: isTestFile(r),
+    isSvelte,
+    code: extracted.code,
+    lineOffset: extracted.lineOffset,
+    nonBlankLoc,
+    imports,
+    importedNamesByTarget,
+    exports,
+  });
+}
+
+const prodFiles = [...fileInfo.values()].filter((f) => !f.isTest && !isConfigFile(f.rel));
+const testFiles = [...fileInfo.values()].filter((f) => f.isTest);
+
+const adj = new Map();
+const revAdj = new Map();
+const wsEdges = new Map();
+const deepImports = [];
+const crossWsSubpath = [];
+const forbiddenCrossWs = [];
+
+for (const f of prodFiles) {
+  adj.set(f.rel, new Set());
+  revAdj.set(f.rel, new Set());
+}
+
+for (const f of prodFiles) {
+  for (const imp of f.imports) {
+    if (imp.kind === 'workspace-subpath') {
+      crossWsSubpath.push({ from: f.rel, spec: imp.spec });
+    }
+    if (imp.kind === 'local' && imp.spec.includes('../..')) {
+      deepImports.push({ from: f.rel, spec: imp.spec, to: imp.target });
+    }
+    if (imp.target && adj.has(imp.target)) {
+      adj.get(f.rel).add(imp.target);
+      revAdj.get(imp.target).add(f.rel);
+      const toWs = workspaceOf(imp.target);
+      if (toWs !== f.ws) {
+        const key = `${f.ws} -> ${toWs}`;
+        wsEdges.set(key, (wsEdges.get(key) || 0) + 1);
+        if (imp.kind === 'local' && (f.ws.startsWith('apps/') || f.ws.startsWith('packages/')) && (toWs.startsWith('apps/') || toWs.startsWith('packages/'))) {
+          forbiddenCrossWs.push({ from: f.rel, to: imp.target, reason: 'relative cross-workspace import' });
+        }
+        if (f.ws.startsWith('packages/') && toWs.startsWith('apps/')) {
+          forbiddenCrossWs.push({ from: f.rel, to: imp.target, reason: 'package imports app' });
+        }
+        if (f.ws === 'apps/server' && toWs === 'apps/web') {
+          forbiddenCrossWs.push({ from: f.rel, to: imp.target, reason: 'server imports web' });
+        }
+        if (f.ws === 'apps/web' && toWs === 'apps/server') {
+          forbiddenCrossWs.push({ from: f.rel, to: imp.target, reason: 'web imports server' });
+        }
+      }
+    }
+  }
+}
+
+function findCycles(graph) {
+  let idx = 0;
+  const indices = new Map();
+  const lowlink = new Map();
+  const stack = [];
+  const onStack = new Set();
+  const sccs = [];
+
+  function strongConnect(v) {
+    indices.set(v, idx);
+    lowlink.set(v, idx);
+    idx++;
+    stack.push(v);
+    onStack.add(v);
+    for (const w of graph.get(v) || []) {
+      if (!indices.has(w)) {
+        strongConnect(w);
+        lowlink.set(v, Math.min(lowlink.get(v), lowlink.get(w)));
+      } else if (onStack.has(w)) {
+        lowlink.set(v, Math.min(lowlink.get(v), indices.get(w)));
+      }
+    }
+    if (lowlink.get(v) === indices.get(v)) {
+      const comp = [];
+      while (true) {
+        const w = stack.pop();
+        onStack.delete(w);
+        comp.push(w);
+        if (w === v) break;
+      }
+      if (comp.length > 1) sccs.push(comp);
+    }
+  }
+
+  for (const v of graph.keys()) {
+    if (!indices.has(v)) strongConnect(v);
+  }
+  return sccs;
+}
+
+const cycles = findCycles(adj);
+
+if (checkOnly) {
+  const failures = [];
+  for (const c of cycles) {
+    failures.push(`Circular dependency (${c.length} files): ${c.join(' <-> ')}`);
+  }
+  for (const x of crossWsSubpath) {
+    failures.push(`Forbidden workspace subpath import: ${x.from} -> ${x.spec}`);
+  }
+  for (const x of forbiddenCrossWs) {
+    failures.push(`Forbidden cross-workspace import (${x.reason}): ${x.from} -> ${x.to}`);
+  }
+  if (failures.length > 0) {
+    console.log(`Structural boundary check failed (${failures.length} violations):`);
+    for (const f of failures) console.log(`  ${f}`);
+    process.exit(1);
+  }
+  console.log('Structural boundary check passed (0 cycles, 0 boundary violations).');
+  process.exit(0);
+}
+
+console.log('=== 1. INVENTORY ===');
+const byWs = new Map();
+for (const f of fileInfo.values()) {
+  if (isConfigFile(f.rel)) continue;
+  if (!byWs.has(f.ws)) byWs.set(f.ws, { prodFiles: 0, prodLoc: 0, testFiles: 0, testLoc: 0 });
+  const s = byWs.get(f.ws);
+  if (f.isTest) { s.testFiles++; s.testLoc += f.nonBlankLoc; }
+  else { s.prodFiles++; s.prodLoc += f.nonBlankLoc; }
+}
+console.log(`Total: ${prodFiles.length} prod files (${prodFiles.reduce((a, b) => a + b.nonBlankLoc, 0)} non-blank LOC), ${testFiles.length} test files (${testFiles.reduce((a, b) => a + b.nonBlankLoc, 0)} non-blank LOC)`);
+for (const [ws, s] of [...byWs.entries()].sort()) {
+  console.log(`  ${ws.padEnd(26)} prod: ${String(s.prodFiles).padStart(3)} files (${String(s.prodLoc).padStart(5)} LOC) | test: ${String(s.testFiles).padStart(3)} files (${String(s.testLoc).padStart(5)} LOC)`);
+}
+
+console.log('\n=== 2. DEPENDENCY GRAPH & BOUNDARIES ===');
+console.log('Workspace edges (prod -> prod):');
+for (const [edge, count] of [...wsEdges.entries()].sort()) {
+  console.log(`  ${edge} (${count} imports)`);
+}
+console.log(`File-level cycles: ${cycles.length}`);
+for (const c of cycles) console.log(`  CYCLE: ${c.join(' <-> ')}`);
+console.log(`Cross-workspace subpath imports: ${crossWsSubpath.length}`);
+for (const x of crossWsSubpath) console.log(`  ${x.from} -> ${x.spec}`);
+console.log(`Forbidden cross-workspace imports: ${forbiddenCrossWs.length}`);
+for (const x of forbiddenCrossWs) console.log(`  ${x.from} -> ${x.to} (${x.reason})`);
+console.log(`Deep relative imports (../..+): ${deepImports.length}`);
+for (const x of deepImports.slice(0, 15)) console.log(`  ${x.from} -> ${x.spec}`);
+
+console.log('\nTop 10 Fan-In (most depended-on prod files):');
+for (const [f, callers] of [...revAdj.entries()].sort((a, b) => b[1].size - a[1].size).slice(0, 10)) {
+  console.log(`  ${String(callers.size).padStart(3)} <- ${f}`);
+}
+console.log('\nTop 10 Fan-Out (highest coupling prod files):');
+for (const [f, deps] of [...adj.entries()].sort((a, b) => b[1].size - a[1].size).slice(0, 10)) {
+  console.log(`  ${String(deps.size).padStart(3)} -> ${f}`);
+}
+
+const tinyFiles = prodFiles.filter(
+  (f) => f.nonBlankLoc <= 15 && !f.rel.endsWith('/index.ts') && !f.rel.endsWith('/main.ts')
+);
+console.log(`\nTiny prod files (<= 15 non-blank LOC, excluding index/main): ${tinyFiles.length}`);
+for (const f of tinyFiles.sort((a, b) => a.nonBlankLoc - b.nonBlankLoc)) {
+  console.log(`  ${String(f.nonBlankLoc).padStart(2)} LOC | in=${revAdj.get(f.rel).size} out=${adj.get(f.rel).size} | ${f.rel}`);
+}
+
+console.log('\n=== 3. SIZE & COMPLEXITY OUTLIERS ===');
+console.log('Top 12 largest prod files (non-blank LOC):');
+for (const f of [...prodFiles].sort((a, b) => b.nonBlankLoc - a.nonBlankLoc).slice(0, 12)) {
+  console.log(`  ${String(f.nonBlankLoc).padStart(4)} LOC | in=${revAdj.get(f.rel).size} out=${adj.get(f.rel).size} | ${f.rel}`);
+}
+console.log('\nTop 12 highest cyclomatic complexity functions (prod):');
+for (const fn of [...functions].sort((a, b) => b.cc - a.cc || b.lines - a.lines).slice(0, 12)) {
+  console.log(`  CC=${String(fn.cc).padStart(2)} depth=${fn.maxDepth} lines=${String(fn.lines).padStart(3)} params=${fn.params} | ${fn.file}:${fn.line} ${fn.name}`);
+}
+console.log('\nTop 10 longest functions (prod):');
+for (const fn of [...functions].sort((a, b) => b.lines - a.lines).slice(0, 10)) {
+  console.log(`  lines=${String(fn.lines).padStart(3)} CC=${String(fn.cc).padStart(2)} depth=${fn.maxDepth} params=${fn.params} | ${fn.file}:${fn.line} ${fn.name}`);
+}
+
+console.log('\n=== 4. UNUSED EXPORTS & ORPHAN PROD FILES ===');
+const prodImportedBy = new Map();
+const testImportedBy = new Map();
+for (const f of fileInfo.values()) {
+  const bucket = f.isTest ? testImportedBy : prodImportedBy;
+  for (const [target, names] of f.importedNamesByTarget.entries()) {
+    if (!bucket.has(target)) bucket.set(target, new Set());
+    for (const n of names) bucket.get(target).add(n);
+  }
+}
+
+const entrypoints = new Set([
+  'apps/server/src/index.ts',
+  'apps/web/src/main.ts',
+  ...pkgNameToEntry.values(),
+]);
+
+const orphanProd = prodFiles.filter(
+  (f) => !entrypoints.has(f.rel) && revAdj.get(f.rel).size === 0
+);
+console.log(`Orphan prod files (0 prod importers, non-entrypoint): ${orphanProd.length}`);
+for (const f of orphanProd) {
+  const testUsed = testImportedBy.has(f.rel) ? ' (imported by tests only)' : ' (imported NOWHERE)';
+  console.log(`  ${f.rel}${testUsed}`);
+}
+
+const unusedExportsEverywhere = [];
+const testOnlyExports = [];
+for (const f of prodFiles) {
+  const pUsed = prodImportedBy.get(f.rel) || new Set();
+  const tUsed = testImportedBy.get(f.rel) || new Set();
+  if (pUsed.has('*')) continue;
+  for (const ex of f.exports) {
+    if (ex.name === 'default' && f.isSvelte) continue;
+    const inProd = pUsed.has(ex.name);
+    const inTest = tUsed.has(ex.name) || tUsed.has('*');
+    if (!inProd && !inTest) {
+      unusedExportsEverywhere.push({ file: f.rel, ...ex });
+    } else if (!inProd && inTest) {
+      testOnlyExports.push({ file: f.rel, ...ex });
+    }
+  }
+}
+console.log(`Exports unused anywhere (prod or test): ${unusedExportsEverywhere.length}`);
+for (const x of unusedExportsEverywhere.slice(0, 25)) {
+  console.log(`  ${x.file} :: ${x.name}${x.isType ? ' (type)' : ''}${x.isReexport ? ' (re-export)' : ''}`);
+}
+if (unusedExportsEverywhere.length > 25) console.log(`  ... +${unusedExportsEverywhere.length - 25} more`);
+
+console.log(`Exports used ONLY by tests (not imported by any prod file): ${testOnlyExports.length}`);
+for (const x of testOnlyExports.slice(0, 25)) {
+  console.log(`  ${x.file} :: ${x.name}${x.isType ? ' (type)' : ''}`);
+}
+if (testOnlyExports.length > 25) console.log(`  ... +${testOnlyExports.length - 25} more`);
+
+console.log('\n=== 5. STRUCTURAL CODE CLONES (PROD FILES, NON-TABLE NORMALIZED TOKENS) ===');
+function tokenizeForClones(f) {
+  const sf = ts.createSourceFile(f.rel, f.code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const skipRanges = [];
+  for (const stmt of sf.statements) {
+    if (ts.isImportDeclaration(stmt) || (ts.isExportDeclaration(stmt) && stmt.moduleSpecifier)) {
+      skipRanges.push([stmt.getFullStart(), stmt.getEnd()]);
+    }
+  }
+  function collectDataTables(node) {
+    if (ts.isArrayLiteralExpression(node) && node.elements.length >= 6) {
+      skipRanges.push([node.getStart(sf), node.getEnd()]);
+      return;
+    }
+    ts.forEachChild(node, collectDataTables);
+  }
+  collectDataTables(sf);
+
+  const inSkip = (pos) => skipRanges.some(([a, b]) => pos >= a && pos < b);
+  const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard, f.code);
+  const tokens = [];
+  let tok = scanner.scan();
+  while (tok !== ts.SyntaxKind.EndOfFileToken) {
+    const pos = scanner.getTokenPos();
+    if (!inSkip(pos)) {
+      let norm;
+      if (tok === ts.SyntaxKind.Identifier) norm = 'ID';
+      else if (tok === ts.SyntaxKind.StringLiteral || tok === ts.SyntaxKind.NoSubstitutionTemplateLiteral) norm = 'STR';
+      else if (tok === ts.SyntaxKind.NumericLiteral) norm = 'NUM';
+      else norm = String(tok);
+      const line = sf.getLineAndCharacterOfPosition(pos).line + 1 + f.lineOffset;
+      tokens.push({ norm, raw: scanner.getTokenText(), line });
+    }
+    tok = scanner.scan();
+  }
+  return tokens;
+}
+
+const WINDOW = 50;
+const tokenMap = new Map();
+const fileTokens = new Map();
+for (const f of prodFiles) {
+  const toks = tokenizeForClones(f);
+  fileTokens.set(f.rel, toks);
+  for (let i = 0; i <= toks.length - WINDOW; i++) {
+    const key = toks.slice(i, i + WINDOW).map((t) => t.norm).join(',');
+    if (!tokenMap.has(key)) tokenMap.set(key, []);
+    tokenMap.get(key).push({ file: f.rel, idx: i });
+  }
+}
+
+const seenPairRegions = new Set();
+const clones = [];
+for (const hits of tokenMap.values()) {
+  if (hits.length < 2 || hits.length > 10) continue;
+  for (let a = 0; a < hits.length; a++) {
+    for (let b = a + 1; b < hits.length; b++) {
+      const h1 = hits[a], h2 = hits[b];
+      if (h1.file === h2.file && Math.abs(h1.idx - h2.idx) < WINDOW) continue;
+      const t1 = fileTokens.get(h1.file);
+      const t2 = fileTokens.get(h2.file);
+      if (h1.idx > 0 && h2.idx > 0 && t1[h1.idx - 1].norm === t2[h2.idx - 1].norm) continue;
+      let len = WINDOW;
+      while (h1.idx + len < t1.length && h2.idx + len < t2.length && t1[h1.idx + len].norm === t2[h2.idx + len].norm) {
+        len++;
+      }
+      const l1Start = t1[h1.idx].line, l1End = t1[h1.idx + len - 1].line;
+      const l2Start = t2[h2.idx].line, l2End = t2[h2.idx + len - 1].line;
+      if (l1End - l1Start < 5 || l2End - l2Start < 5) continue;
+      const sig = `${h1.file}:${l1Start}-${l1End}|${h2.file}:${l2Start}-${l2End}`;
+      if (seenPairRegions.has(sig)) continue;
+      seenPairRegions.add(sig);
+      let same = 0;
+      for (let k = 0; k < len; k++) if (t1[h1.idx + k].raw === t2[h2.idx + k].raw) same++;
+      clones.push({
+        tokens: len,
+        f1: h1.file, l1: `${l1Start}-${l1End}`,
+        f2: h2.file, l2: `${l2Start}-${l2End}`,
+        exactRatio: Math.round((same / len) * 100),
+      });
+    }
+  }
+}
+clones.sort((a, b) => b.tokens - a.tokens);
+console.log(`Found ${clones.length} structural clone pairs (>= ${WINDOW} normalized tokens, >= 6 lines):`);
+for (const c of clones.slice(0, 15)) {
+  console.log(`  ${String(c.tokens).padStart(4)} toks (${String(c.exactRatio).padStart(3)}% exact) | ${c.f1}:${c.l1} <-> ${c.f2}:${c.l2}`);
+}
+
+console.log('\n=== 6. GIT HISTORY SIGNALS (CHURN, FIX HOTSPOTS, CO-CHANGE COUPLING) ===');
+const gitLog = execFileSync(
+  'git',
+  ['-C', repoRoot, 'log', '--name-only', '--pretty=format:COMMIT:%h:%s'],
+  { encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 }
+);
+
+const commits = [];
+let cur = null;
+for (const line of gitLog.split('\n')) {
+  if (line.startsWith('COMMIT:')) {
+    const [, hash, ...rest] = line.split(':');
+    cur = { hash, subject: rest.join(':'), files: [] };
+    commits.push(cur);
+  } else if (line.trim() && cur) {
+    cur.files.push(line.trim());
+  }
+}
+
+const churn = new Map();
+const fixChurn = new Map();
+const coChange = new Map();
+const prodSet = new Set(prodFiles.map((f) => f.rel));
+const fixRe = /\b(fix|bug|stale|race|guard|refuse|stop|ignore|audit|broken|leak|crash|error|obsolete)\b/i;
+
+for (const c of commits) {
+  const touchedProd = [...new Set(c.files.filter((f) => prodSet.has(f)))].sort();
+  if (!touchedProd.length) continue;
+  const isFix = fixRe.test(c.subject);
+  for (const f of touchedProd) {
+    churn.set(f, (churn.get(f) || 0) + 1);
+    if (isFix) fixChurn.set(f, (fixChurn.get(f) || 0) + 1);
+  }
+  if (touchedProd.length >= 2 && touchedProd.length <= 12) {
+    for (let i = 0; i < touchedProd.length; i++) {
+      for (let j = i + 1; j < touchedProd.length; j++) {
+        const key = `${touchedProd[i]} <-> ${touchedProd[j]}`;
+        coChange.set(key, (coChange.get(key) || 0) + 1);
+      }
+    }
+  }
+}
+
+console.log(`Analyzed ${commits.length} commits.`);
+console.log('\nTop 10 Churn Hotspots (prod files):');
+for (const [f, n] of [...churn.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10)) {
+  const fn = fixChurn.get(f) || 0;
+  console.log(`  ${String(n).padStart(3)} commits (${String(fn).padStart(2)} fix-like) | ${f}`);
+}
+
+console.log('\nTop 12 Co-Change Pairs (temporal coupling, >= 3 shared commits, excluding >12-file commits):');
+const pairs = [...coChange.entries()]
+  .filter(([, n]) => n >= 3)
+  .map(([k, n]) => {
+    const [a, b] = k.split(' <-> ');
+    const minCommits = Math.min(churn.get(a), churn.get(b));
+    const ratio = Math.round((n / minCommits) * 100);
+    const crossDir = path.dirname(a) !== path.dirname(b);
+    const crossWs = workspaceOf(a) !== workspaceOf(b);
+    return { a, b, n, ratio, crossDir, crossWs };
+  })
+  .sort((x, y) => y.n - x.n || y.ratio - x.ratio);
+
+for (const p of pairs.slice(0, 12)) {
+  const tag = p.crossWs ? '[CROSS-WS]' : p.crossDir ? '[cross-dir]' : '[same-dir]';
+  console.log(`  ${String(p.n).padStart(2)}x (${String(p.ratio).padStart(3)}%) ${tag.padEnd(11)} ${p.a} <-> ${p.b}`);
+}
+
+console.log('\n=== 7. TYPE-SAFETY & SUPPRESSION ESCAPE HATCHES (PROD) ===');
+console.log(`Total found: ${escapeHatches.length}`);
+for (const e of escapeHatches.slice(0, 20)) {
+  console.log(`  [${e.kind}] ${e.file}:${e.line} -> ${e.text}`);
+}
+"""
+
+
+def build_env() -> dict[str, str]:
+    env = os.environ.copy()
+    if shutil.which("node"):
+        return env
+    fnm_bin = Path.home() / ".local" / "share" / "fnm" / "aliases" / "default" / "bin"
+    if (fnm_bin / "node").exists():
+        env["PATH"] = f"{fnm_bin}{os.pathsep}{env.get('PATH', '')}"
+    return env
+
+
+def main() -> int:
+    env = build_env()
+    args = ["node", "--input-type=module", "-e", XRAY_JS, str(ROOT_DIR), *sys.argv[1:]]
+    result = subprocess.run(args, cwd=ROOT_DIR, env=env)
+    return result.returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main())

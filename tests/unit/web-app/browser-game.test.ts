@@ -2,11 +2,8 @@ import type { GameResult } from '@local/game-server-api';
 import { describe, expect, it, vi } from 'vitest';
 import { describeResultDetails } from '../../../apps/web/src/components/format-game-result.js';
 import { describeBlockGameDetails } from '../../../apps/web/src/games/block-game/block-game-module.js';
-import {
-  BrowserGameRegistry,
-  createBrowserGameRegistry,
-  type BrowserGame,
-} from '../../../apps/web/src/games/browser-game.js';
+import { BrowserGameRegistry, type BrowserGame } from '../../../apps/web/src/games/browser-game.js';
+import { createBrowserGameRegistry } from '../../../apps/web/src/games/create-browser-game-registry.js';
 import {
   colourGameBrowserModule,
   describeColourGameDetails,

@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { describeError } from './api/api-request.js';
   import SoundToggle from './components/SoundToggle.svelte';
-  import { createBrowserGameRegistry } from './games/browser-game.js';
+  import { createBrowserGameRegistry } from './games/create-browser-game-registry.js';
   import DashboardPage from './pages/DashboardPage.svelte';
   import GamePage from './pages/GamePage.svelte';
   import NotFoundPage from './pages/NotFoundPage.svelte';
