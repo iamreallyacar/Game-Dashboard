@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixture.js';
 
 test.beforeEach(({ page }) => {
   page.setDefaultTimeout(5_000);

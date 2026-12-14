@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixture.js';
 import { colourCellsFromRows } from '../helpers/game-fixtures.js';
 import {
   audioEvents,

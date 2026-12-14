@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixture.js';
 import { seedBlockSave } from './block-game-helpers.js';
 import {
   OTHER_SAVE_ID,

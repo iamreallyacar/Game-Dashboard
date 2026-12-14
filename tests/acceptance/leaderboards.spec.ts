@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixture.js';
 import { dragFirstShapeToBoard, seedBlockResult, seedBlockSave } from './block-game-helpers.js';
 import {
   SAVE_ID,

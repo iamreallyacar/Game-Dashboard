@@ -3,7 +3,11 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { Locator, Page, TestInfo } from '@playwright/test';
 import { openDatabase } from '../../apps/server/src/database/open-database.js';
 
-export const DATA_DIR = join(process.cwd(), '.playwright-data');
+export const DATA_DIR = join(
+  process.cwd(),
+  '.playwright-data',
+  `w${process.env['TEST_PARALLEL_INDEX'] ?? '0'}`,
+);
 export const SEED_DEVICE = { 'x-device-id': 'seed-device-aaaa' };
 export const OTHER_DEVICE = { 'x-device-id': 'other-device-bbbb' };
 export const SAVE_ID = '123e4567-e89b-12d3-a456-426614174000';

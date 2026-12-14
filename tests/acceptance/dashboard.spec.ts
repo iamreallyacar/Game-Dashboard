@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixture.js';
 
 test('REQ_1_1_SYS_1_dashboard_lists_both_games_with_names_and_descriptions', async ({ page }) => {
   await page.goto('/');

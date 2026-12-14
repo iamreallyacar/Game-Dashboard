@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixture.js';
 import { findValidPair } from '../../packages/number-game/src/find-pair.js';
 import {
   clearSlot,

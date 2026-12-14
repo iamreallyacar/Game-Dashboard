@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixture.js';
 import { dragFirstShapeToBoard, seedBlockSave } from './block-game-helpers.js';
 import {
   clearSlot,
