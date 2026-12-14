@@ -1,5 +1,12 @@
 # Requirements
 
+## Non-Goals
+
+- Public internet hosting, user accounts or passwords, and leaderboards shared across servers.
+- Native mobile apps.
+- The Survivor Game (lives in its own project with its own server and database).
+- Undo, shuffle, and helper actions in the Colour Game.
+
 ## USERS
 
 - Household player: a person in a household or small group who opens the dashboard from a phone or a laptop to play a game.

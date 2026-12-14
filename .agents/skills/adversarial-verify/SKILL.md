@@ -22,7 +22,7 @@ Run once a slice's delivered items are marked `[x]` in `REQUIREMENTS.md` and the
 >
 > Slice under test: `<SLICE_NAME>`
 >
-> Start from `git status` and `git diff` (plus `README.md`, `REQUIREMENTS.md`, and `AGENTS.md`). Read only the changed files and files directly connected to them—do not audit unrelated parts of the codebase. The parent just ran the repo's `Verify` command to green; do **not** re-run the full `Verify` suite—spend your time on targeted tests and live repros for this slice.
+> Start from `git status` and `git diff` (plus `REQUIREMENTS.md` and `AGENTS.md`). Read only the changed files and files directly connected to them—do not audit unrelated parts of the codebase. The parent just ran the repo's `Verify` command to green; do **not** re-run the full `Verify` suite—spend your time on targeted tests and live repros for this slice.
 >
 > Check all `[x]` requirements affected by this slice and ignore `[ ]` items. Look for spec or invariant violations, regressions caused by the diff, edge-case or ordering/timing bugs, Non-Goal scope creep, weak/white-box tests, and structural red flags.
 >
